@@ -1,0 +1,2 @@
+# Optional: only needed for --provider openai. Mock uses the standard library.
+openai>=1.30,<3
