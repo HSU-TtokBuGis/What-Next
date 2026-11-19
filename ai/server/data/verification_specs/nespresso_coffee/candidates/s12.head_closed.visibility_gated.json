@@ -1,0 +1,166 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s12.head_closed.visibility_gated.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s12",
+  "verifier_type": "focus_area_choice",
+  "trigger": "user_check",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine"
+    ]
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "target_object": {
+    "label": "head",
+    "note": "설명용"
+  },
+  "focus_area": {
+    "frame": "reference",
+    "box": {
+      "x": [
+        -0.049,
+        0.988
+      ],
+      "y": [
+        -1.219,
+        -0.206
+      ]
+    },
+    "min_visible_fraction": 0.5,
+    "source_max_edge": 2048,
+    "description": "기계 윗부분(덮개와 그 주변)을 확대한 사진"
+  },
+  "question": {
+    "state": "관찰 대상: 사진에 보이는 기계 윗부분 덮개(헤드). 지금 보이는 모습만 보고 아래 중 하나를 고른다."
+  },
+  "choices": [
+    {
+      "id": "fully_closed",
+      "description": "덮개가 끝까지 내려와 본체와 빈틈 없이 맞닿아 닫혀 있다.",
+      "evidence": "COMPLETE_EVIDENCE"
+    },
+    {
+      "id": "open",
+      "description": "덮개가 위로 들려 있어 그 아래 안쪽 부품(둥근 홀더)이 드러나 보인다.",
+      "evidence": "INCOMPLETE_EVIDENCE"
+    },
+    {
+      "id": "partly_open",
+      "description": "덮개가 중간 높이에 있다. 본체와의 사이에 틈이 보이거나 비스듬하다.",
+      "evidence": "INCOMPLETE_EVIDENCE"
+    },
+    {
+      "id": "hand_on_head",
+      "description": "손이 덮개나 손잡이를 잡거나 누르고 있다.",
+      "evidence": "UNKNOWN"
+    },
+    {
+      "id": "not_visible",
+      "description": "덮개가 잘리거나 가려져 닫힘 여부를 판단할 수 없다.",
+      "evidence": "UNKNOWN"
+    }
+  ],
+  "confidence_policy": {
+    "complete_min_prob": 0.5,
+    "complete_min_margin": null,
+    "incomplete_min_prob": null
+  },
+  "model": {
+    "provider": "d1",
+    "name": "d1-2b-q8_0",
+    "endpoint": "/v1/systemone",
+    "max_edge": 768
+  },
+  "provenance": {
+    "status": "CANDIDATE — offline 통과 (variant B: geometry gate + 3상태 중립 질문). prototype 승격 전",
+    "dataset": "v2\\data\\dev\\state_head_visibility_v1\\manifest.json",
+    "run": "head_visibility_20261108_225111",
+    "policy_rule": "max(0.50, floor_0.05(dev 음성 top1=fully_closed 최대 p)+0.05)",
+    "offline_summary": {
+      "dev": {
+        "n": 112,
+        "closed_n": 41,
+        "closed_recall": 0.732,
+        "closed_recall_iphone": 0.867,
+        "fc": {
+          "OPEN": "0/18",
+          "PARTIAL": "0/13",
+          "NOT_VISIBLE": "0/18",
+          "AMBIGUOUS": "0/2"
+        },
+        "fc_ids": [],
+        "unknown_rate": 0.643,
+        "hand_on_head_closed_complete": 0,
+        "hand_on_head_closed_n": 20,
+        "closed_n_iphone": 15,
+        "fc_total": 0
+      },
+      "regression": {
+        "n": 47,
+        "closed_n": 4,
+        "closed_recall": 1.0,
+        "closed_recall_iphone": 1.0,
+        "fc": {
+          "OPEN": "0/23",
+          "PARTIAL": "0/0",
+          "NOT_VISIBLE": "0/18",
+          "AMBIGUOUS": "0/0"
+        },
+        "fc_ids": [],
+        "unknown_rate": 0.872,
+        "hand_on_head_closed_complete": 0,
+        "hand_on_head_closed_n": 2,
+        "closed_n_iphone": 4,
+        "fc_total": 0
+      },
+      "all": {
+        "n": 159,
+        "closed_n": 45,
+        "closed_recall": 0.756,
+        "closed_recall_iphone": 0.895,
+        "fc": {
+          "OPEN": "0/41",
+          "PARTIAL": "0/13",
+          "NOT_VISIBLE": "0/36",
+          "AMBIGUOUS": "0/2"
+        },
+        "fc_ids": [],
+        "unknown_rate": 0.711,
+        "hand_on_head_closed_complete": 0,
+        "hand_on_head_closed_n": 22,
+        "closed_n_iphone": 19,
+        "fc_total": 0
+      }
+    },
+    "gate": {
+      "dev_fc0": true,
+      "regression_fc0": true,
+      "recall_ge_0.5": true,
+      "iphone_recall_ge_0.5": true,
+      "latency_p90_le_2000": true,
+      "policy_not_rejected": true,
+      "offline_pass": true
+    },
+    "shared_with": [
+      "s05",
+      "s12"
+    ],
+    "note": "s05·s12는 같은 질문·같은 영역·같은 정책 (step_id·spec_id만 다름)",
+    "created": "2026-11-09 09:27:35"
+  },
+  "observability": {
+    "reference_edge_margin": 0.005,
+    "min_region_visible_fraction": 0.95,
+    "note": "기준 box가 화면 경계에 닿지 않고(잘리지 않음), 판단 영역이 화면 안에 95% 이상일 때만 state를 묻는다"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s01.prototype.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s01",
+  "verifier_type": "spatial_relation",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine",
+      "cup"
+    ]
+  },
+  "target_object": {
+    "label": "cup",
+    "complete_min_score": 0.45,
+    "candidate_min_score": 0.3
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "relation": {
+    "type": "target_zone",
+    "features": [
+      "dx",
+      "dtop",
+      "wr"
+    ],
+    "normalize_by": "reference_width"
+  },
+  "reference_features": {
+    "complete_feature_range": {
+      "dx": [
+        -0.052,
+        0.1238
+      ],
+      "dtop": [
+        -0.2111,
+        0.0197
+      ],
+      "wr": [
+        0.5905,
+        0.7148
+      ]
+    },
+    "zone_inner": {
+      "dx": [
+        -0.152,
+        0.224
+      ],
+      "dtop": [
+        -0.311,
+        0.12
+      ],
+      "wr": [
+        0.491,
+        0.815
+      ]
+    },
+    "zone_outer": {
+      "dx": [
+        -0.302,
+        0.374
+      ],
+      "dtop": [
+        -0.461,
+        0.27
+      ],
+      "wr": [
+        0.341,
+        0.965
+      ]
+    }
+  },
+  "safety_gates": [],
+  "provenance": {
+    "status": "FROZEN prototype (2026-11-05). 이후 threshold·viewpoint·hand heuristic 튜닝 없음",
+    "base_reference": "v2\\data\\dev\\s01_expert_v1\\s01_reference.json (sha256 a0b812490493faafcad1c7d76f122d299a75a7391cbfaac2802d4eaca1d9e919) 값을 그대로 옮김, 재계산 없음",
+    "derived_from": "v2\\data\\verification_specs\\nespresso_coffee\\s01.decoupled.json (sha256 648e90d6b1cba8b9f7f982fad215f7ebd8883dab100e9a61b05a4b9f72544216) 의 base만, gate 제거",
+    "policy": "trigger=user_check: 사용자가 작업을 마치고 손을 뗀 뒤 [상태 확인]을 누를 때 1회 판정. 자동 Step 전환 없음",
+    "hand_detection": "필수 safety requirement 아님. ActorProvider/ObjectInteractionGate는 코드에 보존(선택). MediaPipe를 쓰더라도 best-effort positive evidence: hand 미검출 ≠ hand 없음",
+    "regression_reference": "legacy GDINO+Geometry와 같은 base: s01 test 0.786, false COMPLETE 0/8, coverage 0.786"
+  },
+  "trigger": "user_check"
+}

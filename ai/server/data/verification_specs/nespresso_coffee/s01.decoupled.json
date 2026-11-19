@@ -1,0 +1,150 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s01.decoupled.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s01",
+  "verifier_type": "spatial_relation",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine",
+      "cup"
+    ],
+    "safety_actor": [
+      "human hand"
+    ]
+  },
+  "target_object": {
+    "label": "cup",
+    "complete_min_score": 0.45,
+    "candidate_min_score": 0.3
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "relation": {
+    "type": "target_zone",
+    "features": [
+      "dx",
+      "dtop",
+      "wr"
+    ],
+    "normalize_by": "reference_width"
+  },
+  "reference_features": {
+    "complete_feature_range": {
+      "dx": [
+        -0.052,
+        0.1238
+      ],
+      "dtop": [
+        -0.2111,
+        0.0197
+      ],
+      "wr": [
+        0.5905,
+        0.7148
+      ]
+    },
+    "zone_inner": {
+      "dx": [
+        -0.152,
+        0.224
+      ],
+      "dtop": [
+        -0.311,
+        0.12
+      ],
+      "wr": [
+        0.491,
+        0.815
+      ]
+    },
+    "zone_outer": {
+      "dx": [
+        -0.302,
+        0.374
+      ],
+      "dtop": [
+        -0.461,
+        0.27
+      ],
+      "wr": [
+        0.341,
+        0.965
+      ]
+    }
+  },
+  "safety_gates": [
+    {
+      "id": "interaction_gate_0",
+      "type": "object_interaction",
+      "actor": "human hand",
+      "target": "cup",
+      "detection_group": "safety_actor",
+      "thresholds": {
+        "actor_candidate_score": 0.3,
+        "actor_strong_score": 0.7,
+        "expand_x": 0.488,
+        "expand_y": 0.1
+      },
+      "on_strong": "INCOMPLETE_EVIDENCE",
+      "on_ambiguous": "UNKNOWN",
+      "on_unknown_strong": "INCOMPLETE_EVIDENCE"
+    }
+  ],
+  "provenance": {
+    "base_reference": "v2\\data\\dev\\s01_expert_v1\\s01_reference.json (sha256 a0b812490493faafcad1c7d76f122d299a75a7391cbfaac2802d4eaca1d9e919) 값을 그대로 옮김, 재계산 없음",
+    "dev_set": "server/data/dev/s01_expert_v1 (전수자 영상 30장). static_spatial_v1 미사용",
+    "gate_calibration": {
+      "detector_request": "actor-only query (base query와 분리)",
+      "block": "A (t < 7.25 s 또는 9.0 ≤ t < 25.0 s)",
+      "positive_frames": [
+        "s01dev_t006_25",
+        "s01dev_t006_50",
+        "s01dev_t006_75",
+        "s01dev_t007_00"
+      ],
+      "measured": {
+        "min_actor_score": 0.7878,
+        "need_x": 0.238,
+        "need_y": 0.0
+      },
+      "rule": "strong = 최소 actor score − 0.05 (0.05 단위 내림), expand_x = 필요 x + 0.25, expand_y = 필요 y + 0.10, candidate 0.30",
+      "previous_shared_query_thresholds": {
+        "actor_candidate_score": 0.3,
+        "actor_strong_score": 0.6,
+        "expand_x": 0.478,
+        "expand_y": 0.1
+      },
+      "changed_vs_shared_query": {
+        "actor_strong_score": [
+          0.6,
+          0.7
+        ],
+        "expand_x": [
+          0.478,
+          0.488
+        ]
+      }
+    },
+    "on_unknown_strong_justification": {
+      "enabled": true,
+      "dev_support_frames(base UNKNOWN + action_in_progress + strong)": [
+        "s01dev_t006_25",
+        "s01dev_t008_25"
+      ],
+      "dev_support_in_calibration_block_A": [
+        "s01dev_t006_25"
+      ],
+      "dev_harm_frames(base UNKNOWN + GT COMPLETE + strong)": []
+    },
+    "created": "2026-11-05 00:14:06"
+  }
+}

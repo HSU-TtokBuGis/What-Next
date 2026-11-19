@@ -1,0 +1,64 @@
+# 진짜 ↔ 가짜 AI 서버 응답 비교
+
+요청 59개 · 같음 58 · 허용된 차이 1 · **차이 0**
+
+- 같음 `skills.list`
+- 같음 `skills.get`
+- 같음 `skills.step`
+- 같음 `recognize`
+- 같음 `sessions.start`
+- 같음 `sessions.get`
+- 같음 `events`
+- 같음 `baseline`
+- 같음 `check.claim_too_early`
+- 같음 `check.stream_before`
+- 같음 `check.stream_done_1`
+- 같음 `check.stream_done_2`
+- 같음 `check.stream_done_3`
+- 같음 `check.stream_done_4`
+- 같음 `check.claim_done`
+- 같음 `locate`
+- 같음 `check.stale_step`
+- 같음 `check.no_image`
+- 같음 `media.reference`
+- 같음 `media.before`
+- 같음 `media.lesson_clip_range`
+- 같음 `sessions.next`
+- 같음 `sessions.previous`
+- 같음 `sessions.next_again`
+- 같음 `ask.fast_next`
+- 같음 `ask.fast_how`
+- 같음 `ask.fast_done`
+- 같음 `ask.grounded`
+- 같음 `ask.escalated`
+- 같음 `ask.safety`
+- 같음 `escalate`
+- 같음 `answers.before`
+- 같음 `sessions.start_nespresso`
+- 같음 `sessions.next(move)`
+- 같음 `sessions.next(move)`
+- 같음 `sessions.next(move)`
+- 같음 `sessions.next(move)`
+- 같음 `sessions.next_to_manual_step`
+- 같음 `check.manual_step_1`
+- 같음 `check.manual_step_2`
+- 같음 `check.manual_step_3`
+- 같음 `manual_confirm`
+- 허용 `expert.skills` — 진짜 서버는 예전 방식 Skill에 legacy=true를 붙인다
+  - `[].legacy` 진짜 "bool" / 가짜 (없음)
+- 같음 `expert.review`
+- 같음 `expert.edits_bad`
+- 같음 `expert.edits_good`
+- 같음 `expert.draft_reference`
+- 같음 `expert.requests_open`
+- 같음 `expert.requests_all`
+- 같음 `expert.answer`
+- 같음 `answers.after`
+- 같음 `ask.after_expert_answer`
+- 같음 `expert.approve`
+- 같음 `skills.list_after_approve`
+- 같음 `expert.upload_video`
+- 같음 `expert.job_running`
+- 같음 `expert.job_finished`
+- 같음 `error.unknown_skill`
+- 같음 `error.unknown_session`

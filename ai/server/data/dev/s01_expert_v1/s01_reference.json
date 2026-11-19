@@ -1,0 +1,72 @@
+{
+  "version": "s01_ref_v1",
+  "source": "server/data/dev/s01_expert_v1 COMPLETE 프레임 (전수자 영상). Test Set 미사용",
+  "detector": {
+    "model": "IDEA-Research/grounding-dino-tiny@a2bb814d",
+    "queries": [
+      "coffee machine",
+      "cup"
+    ],
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "complete_feature_range": {
+    "dx": [
+      -0.052,
+      0.1238
+    ],
+    "dtop": [
+      -0.2111,
+      0.0197
+    ],
+    "wr": [
+      0.5905,
+      0.7148
+    ]
+  },
+  "zone_inner": {
+    "dx": [
+      -0.152,
+      0.224
+    ],
+    "dtop": [
+      -0.311,
+      0.12
+    ],
+    "wr": [
+      0.491,
+      0.815
+    ]
+  },
+  "zone_outer": {
+    "dx": [
+      -0.302,
+      0.374
+    ],
+    "dtop": [
+      -0.461,
+      0.27
+    ],
+    "wr": [
+      0.341,
+      0.965
+    ]
+  },
+  "machine_min_score": 0.3,
+  "cup_complete_score": 0.45,
+  "cup_candidate_score": 0.3,
+  "dev_score_stats": {
+    "complete_top_cup_score_min": 0.505,
+    "machine_score_min_all_dev": 0.384
+  },
+  "rationale": [
+    "feature는 machine bbox 폭 단위. 컵 아랫변은 프레임 밖으로 잘려 사용하지 않음",
+    "zone_inner = dev COMPLETE 17장의 feature 범위 ± 0.10, zone_outer = ± 0.25 (그 사이는 UNKNOWN)",
+    "cup_complete_score 0.45: dev COMPLETE의 최저 cup score(0.51)보다 낮게",
+    "cup_candidate_score 0.30: dev cup_missing 프레임의 드립 트레이 오검출(0.24)을 후보에서 제외",
+    "machine_min_score 0.30: dev 30장 machine score 최저(0.38)보다 낮게",
+    "캡슐 그릇 'cup' 오검출(score 최대 0.54)은 dx≈+0.4~+0.6, dtop≈−0.6~−0.9로 zone 밖 → geometry로 배제"
+  ],
+  "created": "2026-11-04 23:45:42"
+}

@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>What-Next 레슨</title>
+<style>
+:root {
+  --bg: #ffffff; --surface: #f5f6fa; --line: #e6e8ef; --text: #12141c; --muted: #6b7180;
+  --primary: #3b5bfd; --primary-ink: #ffffff; --primary-soft: #eaeeff;
+  --pass: #16b364; --pass-soft: #e7f8ef; --warn: #f59e0b; --warn-soft: #fff5e0; --danger: #e5484d;
+  --radius: 18px; --shadow: 0 10px 30px rgba(18, 20, 28, .12);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+body { overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; background: var(--bg); }
+.screen.on { display: flex; }
+.pad { padding: 0 20px; }
+.grow { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px;
+  font-size: 17px; font-weight: 700; letter-spacing: -.2px; transition: transform .08s; }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--primary); color: var(--primary-ink); }
+.btn.ghost { background: var(--surface); color: var(--text); }
+.btn.pass { background: var(--pass); color: #fff; }
+.btn:disabled { opacity: .5; }
+.foot { padding: 12px 20px calc(16px + var(--safe-b)); display: grid; gap: 10px; }
+.foot.two { grid-template-columns: 1fr 2fr; }
+h1 { font-size: 26px; line-height: 1.3; letter-spacing: -.6px; margin: 0; }
+h2 { font-size: 23px; line-height: 1.35; letter-spacing: -.5px; margin: 0; }
+.muted { color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: var(--surface); color: var(--muted); }
+.chip.ai { background: var(--primary-soft); color: var(--primary); }
+.chip.self { background: var(--surface); color: var(--muted); }
+
+/* 상단: 닫기 + 단계 진행 막대 (스픽 레슨 상단 진행 표시) */
+.topbar { display: flex; align-items: center; gap: 12px; padding: calc(10px + var(--safe-t)) 16px 10px; }
+.icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; color: var(--muted); flex: none; }
+.progress { flex: 1; display: flex; gap: 4px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress i.done { background: var(--pass); }
+.progress i.now { background: linear-gradient(90deg, var(--primary) var(--fill, 33%), var(--line) var(--fill, 33%)); }
+.topbar.dark { position: absolute; top: 0; left: 0; right: 0; z-index: 3; background: linear-gradient(rgba(0,0,0,.55), transparent); }
+.topbar.dark .icon { color: #fff; }
+.topbar.dark .progress i { background: rgba(255,255,255,.3); }
+.topbar.dark .progress i.done { background: var(--pass); }
+.topbar.dark .progress i.now { background: linear-gradient(90deg, #fff var(--fill, 66%), rgba(255,255,255,.3) var(--fill, 66%)); }
+
+/* 홈 */
+.brand { padding: calc(28px + var(--safe-t)) 20px 8px; }
+.brand b { color: var(--primary); }
+.cards { display: grid; gap: 12px; padding: 16px 20px 24px; }
+.card { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: var(--radius); background: var(--surface); text-align: left; width: 100%; }
+.card img, .card .ph { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; background: var(--line); flex: none; }
+.card b { display: block; font-size: 16px; margin-bottom: 4px; }
+.card small { color: var(--muted); }
+.scanbtn { margin: 8px 20px 0; }
+
+/* 인식 */
+.cam { position: relative; flex: 1; background: #000; overflow: hidden; }
+.cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam canvas.ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scanmsg { position: absolute; left: 16px; right: 16px; bottom: calc(24px + var(--safe-b)); padding: 16px; border-radius: var(--radius);
+  background: rgba(255,255,255,.95); box-shadow: var(--shadow); }
+
+/* 배우기 */
+.media { margin: 4px 20px 0; border-radius: var(--radius); overflow: hidden; background: #0d0f14; position: relative; aspect-ratio: 16 / 10;
+  max-height: 46dvh; }
+.media.portrait { aspect-ratio: auto; height: 46dvh; }
+.media video, .media img { width: 100%; height: 100%; object-fit: contain; display: block; background: #0d0f14; }
+.media .badge { position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: rgba(0,0,0,.55); color: #fff; }
+.media .unmute { position: absolute; right: 10px; bottom: 10px; padding: 8px 12px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff;
+  font-size: 13px; font-weight: 700; }
+.media .replay { position: absolute; left: 10px; bottom: 10px; padding: 8px 12px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff;
+  font-size: 13px; font-weight: 700; }
+.ba { display: grid; grid-template-columns: 1fr 1fr; height: 100%; gap: 2px; }
+.ba figure { margin: 0; position: relative; }
+.ba figcaption { position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(0,0,0,.55);
+  padding: 3px 8px; border-radius: 999px; }
+.stepno { margin: 20px 20px 6px; font-size: 14px; font-weight: 700; color: var(--primary); }
+.goal { margin: 16px 20px 0; padding: 14px; border-radius: 16px; background: var(--pass-soft); display: flex; gap: 12px; align-items: center; }
+.goal img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; }
+.goal b { display: block; font-size: 13px; color: var(--pass); margin-bottom: 2px; }
+.tips { margin: 12px 20px 16px; display: grid; gap: 8px; }
+.tip { padding: 12px 14px; border-radius: 14px; font-size: 15px; line-height: 1.45; background: var(--surface); }
+.tip.warn { background: var(--warn-soft); }
+.tip .k { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 2px; }
+.tip.warn .k { color: #b45309; }
+.quote { font-style: normal; color: var(--muted); }
+
+/* 해보기 (카메라) */
+#try .cam { flex: 1; }
+.instr { position: absolute; left: 12px; right: 12px; top: calc(64px + var(--safe-t)); z-index: 2; padding: 12px 14px; border-radius: 16px;
+  background: rgba(255,255,255,.94); box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; }
+.instr p { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; flex: 1; }
+.instr img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; border: 2px solid var(--pass); }
+.status { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(150px + var(--safe-b)); z-index: 2;
+  padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.meter { width: 64px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; flex: none; }
+.meter i { display: block; height: 100%; background: var(--pass); transition: width .4s; }
+.status.busy .dot { background: #8ea2ff; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pass); animation: pulse 1.2s infinite; }
+.dot.idle { background: #aab; animation: none; }
+@keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 14px 20px calc(18px + var(--safe-b));
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+.side { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font-size: 12px; font-weight: 600; }
+.side .ic { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 20px; }
+.done-btn { width: 96px; height: 96px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 16px; font-weight: 800;
+  box-shadow: 0 0 0 6px rgba(255,255,255,.3), var(--shadow); display: grid; place-items: center; line-height: 1.2; }
+.done-btn:active { transform: scale(.96); }
+.done-btn.busy { background: #6b7cff; }
+.done-btn .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 바텀 시트 (통과 · 다시 · 직접 확인 · 질문) */
+.sheet-bg { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.35); display: none; }
+.sheet-bg.on { display: block; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--bg); border-radius: 24px 24px 0 0;
+  padding: 22px 20px calc(18px + var(--safe-b)); transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+  max-height: 88dvh; display: flex; flex-direction: column; overflow-y: auto; }
+.sheet.on { transform: translateY(0); }
+.sheet.pass { background: var(--pass-soft); }
+.sheet.warn { background: var(--warn-soft); }
+.sheet h2 { margin-bottom: 6px; }
+.big-check { width: 64px; height: 64px; border-radius: 50%; background: var(--pass); color: #fff; display: grid; place-items: center;
+  font-size: 34px; font-weight: 900; margin-bottom: 12px; animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 6px; }
+.cmp figure { margin: 0; }
+.cmp img { width: 100%; aspect-ratio: 4 / 3; max-height: 22dvh; object-fit: cover; border-radius: 12px; background: var(--line); display: block; }
+.cmp figcaption { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 4px; text-align: center; }
+.sheet .acts { display: grid; gap: 10px; margin-top: 8px; }
+.autobar { height: 4px; border-radius: 2px; background: rgba(22,179,100,.2); overflow: hidden; margin-top: 12px; }
+.autobar i { display: block; height: 100%; width: 0; background: var(--pass); }
+.qa-log { flex: 1; min-height: 120px; overflow-y: auto; display: grid; gap: 10px; align-content: start; padding: 4px 0 12px; }
+.bubble { padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 1.45; max-width: 88%; }
+.bubble.me { justify-self: end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+.bubble.ai { background: var(--surface); border-bottom-left-radius: 4px; }
+.bubble.wait { background: var(--warn-soft); }
+.bubble small { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.qa-row { display: flex; gap: 8px; }
+.qa-row input { flex: 1; min-width: 0; height: 52px; border-radius: 14px; border: 1px solid var(--line); padding: 0 14px; font-size: 16px; background: var(--bg); color: var(--text); }
+.qa-row button { width: 52px; height: 52px; border-radius: 14px; background: var(--surface); font-size: 20px; flex: none; }
+.qa-row button.send { background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; width: 64px; }
+.suggest { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
+.suggest button { white-space: nowrap; padding: 8px 12px; border-radius: 999px; background: var(--surface); font-size: 14px; }
+
+/* 완료 */
+.trophy { font-size: 64px; text-align: center; margin-top: calc(40px + var(--safe-t)); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px; }
+.stat { background: var(--surface); border-radius: 16px; padding: 14px 8px; text-align: center; }
+.stat b { display: block; font-size: 24px; }
+.stat small { color: var(--muted); font-size: 12px; }
+.recap { display: grid; gap: 8px; margin: 0 20px 20px; }
+.recap div { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; background: var(--surface); font-size: 14px; }
+.recap img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--line); flex: none; }
+.recap span:not(.chip) { flex: 1; }
+.recap .chip { flex: none; }
+.toast { position: fixed; left: 50%; top: calc(16px + var(--safe-t)); transform: translateX(-50%); z-index: 20; background: #12141c; color: #fff;
+  padding: 10px 16px; border-radius: 12px; font-size: 14px; display: none; max-width: 90vw; }
+.toast.on { display: block; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- 홈: 레슨(Skill) 선택 -->
+<section id="home" class="screen on">
+  <div class="brand"><h1><b>What-Next</b> 레슨</h1><p class="muted" style="margin:6px 0 0">전수자 시연을 보고, 카메라로 따라 하고, 통과하면 다음 단계로.</p></div>
+  <button class="btn primary scanbtn" style="width:auto" id="scanBtn">📷 카메라로 장비 찾기</button>
+  <div class="cards grow" id="cards"></div>
+</section>
+
+<!-- 장비 인식 -->
+<section id="scan" class="screen">
+  <div class="cam"><video id="scanVideo" playsinline muted autoplay></video>
+    <div class="topbar dark"><button class="icon" id="scanClose">✕</button><div class="progress"></div></div>
+    <div class="scanmsg" id="scanMsg"><b>장비를 화면 가운데에 비춰 주세요</b><div class="muted" style="margin-top:4px">찾는 중…</div></div>
+  </div>
+</section>
+
+<!-- 레슨 소개 -->
+<section id="intro" class="screen">
+  <div class="topbar"><button class="icon" data-exit>✕</button><div class="progress"></div></div>
+  <div class="grow">
+    <div class="media" id="introMedia"></div>
+    <div class="pad" style="margin-top:20px"><h1 id="introTitle"></h1><p class="muted" id="introMeta" style="margin:8px 0 0"></p></div>
+    <div class="tips" id="introSteps" style="margin-top:20px"></div>
+  </div>
+  <div class="foot"><button class="btn primary" id="introStart">레슨 시작하기</button></div>
+</section>
+
+<!-- 배우기: 전수자 시연 + 핵심 문장 + 완료 장면 -->
+<section id="learn" class="screen">
+  <div class="topbar"><button class="icon" data-exit>✕</button><div class="progress" data-progress></div>
+    <button class="icon" id="ttsBtn" title="읽어 주기">🔈</button></div>
+  <div class="grow">
+    <div class="media" id="learnMedia"></div>
+    <div class="stepno" id="learnNo"></div>
+    <div class="pad"><h2 id="learnInstr"></h2></div>
+    <div class="goal hidden" id="learnGoal"><img alt="완료 장면"><div><b>이렇게 되면 완료</b><span></span></div></div>
+    <div class="tips" id="learnTips"></div>
+  </div>
+  <div class="foot two"><button class="btn ghost" id="learnAsk">💬 질문</button><button class="btn primary" id="learnGo">해볼게요</button></div>
+</section>
+
+<!-- 해보기: 카메라 + 영역 + [다 했어요] -->
+<section id="try" class="screen">
+  <div class="cam"><video id="tryVideo" playsinline muted autoplay></video><canvas class="ov" id="tryOv"></canvas>
+    <div class="topbar dark"><button class="icon" data-exit>✕</button><div class="progress" data-progress></div></div>
+    <div class="instr"><p id="tryInstr"></p><img id="tryGoal" alt="완료 장면" class="hidden"></div>
+    <div class="status" id="tryStatus"><span class="dot idle"></span><span>카메라 준비 중</span></div>
+    <div class="dock">
+      <button class="side" id="tryBack"><span class="ic">↺</span>다시 보기</button>
+      <button class="done-btn" id="tryDone">다 했어요</button>
+      <button class="side" id="tryAsk"><span class="ic">💬</span>질문</button>
+    </div>
+  </div>
+</section>
+
+<!-- 레슨 완료 -->
+<section id="done" class="screen">
+  <div class="grow">
+    <div class="trophy">🎉</div>
+    <div class="pad" style="text-align:center"><h1>인수인계 완료!</h1><p class="muted" id="doneTitle" style="margin:8px 0 0"></p></div>
+    <div class="stats" id="doneStats"></div>
+    <div class="recap" id="doneRecap"></div>
+  </div>
+  <div class="foot two"><button class="btn ghost" id="doneAgain">다시 하기</button><button class="btn primary" id="doneHome">처음으로</button></div>
+</section>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<!-- 통과 -->
+<div class="sheet pass" id="passSheet">
+  <div class="big-check">✓</div>
+  <h2 id="passTitle">좋아요!</h2>
+  <div><span class="chip" id="passBadge"></span></div>
+  <p class="muted" id="passMsg" style="margin:10px 0 0"></p>
+  <div class="autobar"><i id="passBar"></i></div>
+  <div class="acts"><button class="btn pass" id="passNext">계속</button></div>
+</div>
+<!-- 다시 / 직접 확인 -->
+<div class="sheet warn" id="checkSheet">
+  <h2 id="checkTitle"></h2>
+  <p class="muted" id="checkMsg" style="margin:4px 0 0"></p>
+  <div class="cmp"><figure><img id="cmpMine" alt=""><figcaption>내 화면</figcaption></figure>
+    <figure><img id="cmpRef" alt=""><figcaption>전수자 완료 장면</figcaption></figure></div>
+  <div class="acts"><button class="btn primary" id="checkRetry">다시 해볼게요</button><button class="btn ghost" id="checkSelf">맞게 했어요</button></div>
+</div>
+<!-- 질문 -->
+<div class="sheet" id="qaSheet">
+  <div style="display:flex;align-items:center;justify-content:space-between"><h2>질문하기</h2><button class="icon" id="qaClose">✕</button></div>
+  <p class="muted" style="margin:0 0 8px;font-size:14px">전수자 영상·설명서·답변에서 찾아 드려요. 없으면 전수자에게 전달합니다.</p>
+  <div class="qa-log" id="qaLog"></div>
+  <div class="suggest" id="qaSuggest"></div>
+  <div class="qa-row"><input id="qaInput" placeholder="궁금한 것을 물어보세요" enterkeyhint="send"><button id="qaMic" title="말로 질문">🎤</button><button class="send" id="qaSend">보내기</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/static/motion_estimator.js"></script>
+<script>
+"use strict";
+/* What-Next 레슨 (튜토리얼 모드, E27)
+ * 스픽의 Learn → Practice → (즉시 피드백) 흐름을 작업 인수인계에 옮겼다.
+ *   배우기  : 전수자 시연 클립(Step 구간) + 핵심 문장 + '이렇게 되면 완료' 장면 + 주의·설명서
+ *   해보기  : 카메라. [해볼게요] 직후 작업 전 화면을 기준으로 등록(/baseline) → AI가 지켜보다 연속 2회 확인되면 통과,
+ *            또는 [다 했어요] → 그 화면 1장을 확인(user_claim) → 통과 / '다시 해볼게요 · 맞게 했어요'
+ *   통과    : AI 확인 · 직접 확인을 구분해 표시하고 다음 Step의 배우기로.
+ * 판정·좌표 계산은 서버(PerformerSession)에 있다. 이 페이지는 그리기와 흐름만 맡는다. */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const S = { skills: [], skill: null, session: null, view: null, stream: null, phase: "home", records: [], startedAt: 0,
+  baseline: false, consec: 0, checkBusy: false, autoTimer: null, locTimer: null, motionTimer: null, overlay: null,
+  stableSince: 0, prevSig: null, lastCapture: null, buffer: [], bufTimer: null, tts: false, unmuted: false, passTimer: null,
+  answersTimer: null, seen: new Set(), gen: 0 };
+try { S.tts = localStorage.getItem("wn_learn_tts") === "1"; } catch (_) {}
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function event(e) { if (S.session) fetch(`/api/sessions/${S.session}/events`, { method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ type: "user_action", client_ts: Date.now(), ...e }) }).catch(() => {}); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); S.phase = id; }
+function toast(msg, ms = 2400) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), ms); }
+const step = () => S.view && S.view.step;
+
+/* ---------- 소리·진동·읽어 주기 (스픽의 즉시 피드백) ---------- */
+let AC = null;
+function tone(freqs, dur = .12) {
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.value = f;
+      const t0 = AC.currentTime + i * dur; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + .02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 1.6); o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + dur * 1.8); });
+  } catch (_) {}
+}
+function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} }
+function speak(text) {
+  if (!S.tts || !text || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 1.02; speechSynthesis.speak(u); } catch (_) {}
+}
+function renderTts() { $("ttsBtn").textContent = S.tts ? "🔊" : "🔈"; }
+$("ttsBtn").onclick = () => { S.tts = !S.tts; try { localStorage.setItem("wn_learn_tts", S.tts ? "1" : "0"); } catch (_) {} renderTts();
+  if (S.tts) speak(step() && step().instruction); else try { speechSynthesis.cancel(); } catch (_) {} };
+
+/* ---------- 홈 ---------- */
+async function loadHome() {
+  show("home");
+  const box = $("cards"); box.innerHTML = "";
+  try { S.skills = await api("GET", "/api/skills"); } catch (e) { box.append(el("p", "muted", "서버에 연결하지 못했습니다: " + e.message)); return; }
+  for (const sk of S.skills) {
+    const c = el("button", "card");
+    const first = (sk.steps || [])[0];
+    const img = document.createElement("img"); img.alt = ""; img.loading = "lazy";
+    img.src = first ? `/api/skills/${sk.skill_id}/steps/${first.step_id}/reference.jpg` : "";
+    img.onerror = () => img.replaceWith(el("div", "ph"));
+    const t = el("div"); t.append(el("b", null, sk.title));
+    t.append(el("small", null, `${sk.n_steps}단계${sk.equipment ? " · " + sk.equipment : ""}`));
+    c.append(img, t); c.onclick = () => openIntro(sk.skill_id); box.append(c);
+  }
+}
+
+/* ---------- 카메라 ---------- */
+async function camera() {
+  if (S.stream && S.stream.active) return S.stream;
+  if (!window.isSecureContext || !navigator.mediaDevices) throw new Error("카메라는 https 주소에서만 켜집니다.");
+  S.stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  return S.stream;
+}
+function stopCamera() { if (S.stream) S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+function grab(video, maxEdge = 960, q = .85) {
+  if (!video.videoWidth) return null;
+  const s = Math.min(1, maxEdge / Math.max(video.videoWidth, video.videoHeight));
+  const c = document.createElement("canvas"); c.width = Math.round(video.videoWidth * s); c.height = Math.round(video.videoHeight * s);
+  c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q);
+}
+
+/* ---------- 장비 인식 ---------- */
+$("scanBtn").onclick = async () => {
+  show("scan");
+  try { $("scanVideo").srcObject = await camera(); } catch (e) { toast(e.message); loadHome(); return; }
+  const gen = ++S.gen;
+  const loop = async () => {
+    if (S.gen !== gen || S.phase !== "scan") return;
+    const img = grab($("scanVideo"), 800);
+    if (img) {
+      try {
+        const r = await api("POST", "/api/recognize", { image_base64: img });
+        if (S.gen !== gen) return;
+        if (r.recognized && r.skill_id) {
+          const m = $("scanMsg"); m.innerHTML = "";
+          m.append(el("b", null, `${r.title}`), el("div", "muted", "이 장비의 레슨을 시작할까요?"));
+          const row = el("div"); row.style.cssText = "display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px";
+          const no = el("button", "btn ghost", "아니요"), yes = el("button", "btn primary", "시작");
+          no.onclick = () => { m.innerHTML = "<b>장비를 화면 가운데에 비춰 주세요</b>"; setTimeout(loop, 600); };
+          yes.onclick = () => { S.gen++; openIntro(r.skill_id); };
+          row.append(no, yes); m.append(row); return;
+        }
+      } catch (e) { $("scanMsg").innerHTML = `<b>장비를 화면 가운데에 비춰 주세요</b><div class="muted" style="margin-top:4px">${e.status === 503 ? "인식기를 쓸 수 없어요. 목록에서 골라 주세요." : "찾는 중…"}</div>`; }
+    }
+    setTimeout(loop, 1200);
+  };
+  setTimeout(loop, 600);
+};
+$("scanClose").onclick = () => { S.gen++; stopCamera(); loadHome(); };
+
+/* ---------- 레슨 소개 ---------- */
+async function openIntro(skillId) {
+  S.gen++;
+  const sk = S.skills.find(s => s.skill_id === skillId) || await api("GET", `/api/skills/${skillId}`);
+  S.skill = sk; show("intro");
+  $("introTitle").textContent = sk.title;
+  $("introMeta").textContent = `${sk.n_steps}단계 · 약 ${Math.max(2, Math.round(sk.n_steps * 0.7))}분 · 전수자 시연을 보고 따라 해요`;
+  const m = $("introMedia"); m.innerHTML = "";
+  const last = (sk.steps || []).slice(-1)[0];
+  if (last) { const im = document.createElement("img"); im.src = `/api/skills/${skillId}/steps/${last.step_id}/reference.jpg`; im.alt = "완성 장면";
+    im.onerror = () => m.classList.add("hidden"); m.classList.remove("hidden"); m.append(im, el("span", "badge", "완성하면 이렇게 돼요")); }
+  const list = $("introSteps"); list.innerHTML = "";
+  (sk.steps || []).forEach((s, i) => { const d = el("div", "tip"); d.append(el("span", "k", `${i + 1}단계`), document.createTextNode(s.title)); list.append(d); });
+}
+$("introStart").onclick = async () => {
+  $("introStart").disabled = true;
+  try { S.view = await api("POST", "/api/sessions", { skill_id: S.skill.skill_id }); S.session = S.view.session_id; }
+  catch (e) { toast("시작하지 못했어요: " + e.message); $("introStart").disabled = false; return; }
+  $("introStart").disabled = false;
+  S.records = []; S.startedAt = Date.now(); S.seen = new Set();
+  camera().catch(() => {});                       // 권한을 미리 받아 둔다 (해보기 화면에서 바로 켜지게)
+  openLearn();
+};
+
+/* ---------- 진행 막대 ---------- */
+function renderProgress() {
+  const n = S.view.n_steps, cur = S.view.step_index;
+  document.querySelectorAll("[data-progress]").forEach(p => {
+    p.innerHTML = "";
+    for (let i = 0; i < n; i++) { const b = el("i", i < cur ? "done" : (i === cur ? "now" : ""));
+      if (i === cur) b.style.setProperty("--fill", S.phase === "try" ? "66%" : "33%"); p.append(b); }
+  });
+}
+
+/* ---------- 배우기 ---------- */
+function openLearn() {
+  stopTry(); closeSheets();
+  const st = step(); show("learn"); renderProgress(); renderTts();
+  $("learnNo").textContent = `${S.view.step_index + 1} / ${S.view.n_steps}단계`;
+  $("learnInstr").textContent = st.instruction;
+  const m = $("learnMedia"); m.innerHTML = ""; m.classList.remove("hidden", "portrait");
+  if (st.lesson_clip) {
+    const v = document.createElement("video"); v.src = st.lesson_clip.url; v.setAttribute("playsinline", ""); v.playsInline = true;
+    v.muted = !S.unmuted; v.autoplay = true; v.preload = "auto"; v.loop = false;
+    v.onerror = () => fallbackMedia(m, st);
+    v.onloadedmetadata = () => m.classList.toggle("portrait", v.videoHeight > v.videoWidth * 1.05);
+    const badge = el("span", "badge", "전수자 시연"), un = el("button", "unmute", S.unmuted ? "🔊" : "🔇 소리 켜기");
+    un.onclick = () => { S.unmuted = !S.unmuted; v.muted = !S.unmuted; un.textContent = S.unmuted ? "🔊" : "🔇 소리 켜기"; v.play().catch(() => {}); };
+    const rp = el("button", "replay", "↻ 다시 보기"); rp.onclick = () => { v.currentTime = 0; v.play().catch(() => {}); event({ action: "lesson_replay" }); };
+    m.append(v, badge, un, rp); v.play().catch(() => {});
+  } else fallbackMedia(m, st);
+  const g = $("learnGoal");
+  if (st.reference_image_url) { g.classList.remove("hidden"); g.querySelector("img").src = st.reference_image_url;
+    g.querySelector("span").textContent = (st.completion_criteria || [])[0] || "전수자 완료 장면과 같아지면 완료"; }
+  else g.classList.add("hidden");
+  const tips = $("learnTips"); tips.innerHTML = "";
+  for (const c of st.cautions || []) { const d = el("div", "tip warn"); d.append(el("span", "k", c.origin === "manual" ? "⚠ 주의 (설명서)" : "⚠ 주의"),
+    document.createTextNode(c.text + (c.correction ? ` → ${c.correction}` : ""))); tips.append(d); }
+  for (const n of st.manual_notes || []) { const d = el("div", "tip"); d.append(el("span", "k", "📘 설명서"), document.createTextNode(n.text)); tips.append(d); }
+  if (st.expert_tip) { const d = el("div", "tip"); d.append(el("span", "k", "💡 전수자 팁"), document.createTextNode(st.expert_tip)); tips.append(d); }
+  if (st.expert_speech) { const d = el("div", "tip"); d.append(el("span", "k", "🎙 전수자 설명"), el("span", "quote", `“${st.expert_speech}”`)); tips.append(d); }
+  speak(st.instruction);
+  event({ action: "lesson_learn", step_id: st.step_id, has_clip: !!st.lesson_clip });
+}
+function fallbackMedia(m, st) {          // 클립이 없으면 '시작 전 → 완료' 사진 두 장
+  m.innerHTML = "";
+  if (!st.reference_image_url) { m.classList.add("hidden"); return; }
+  const ba = el("div", "ba");
+  for (const [src, cap] of [[st.reference_before_url, "시작 전"], [st.reference_image_url, "완료"]]) {
+    if (!src) continue; const f = el("figure"); const im = document.createElement("img"); im.src = src; im.alt = cap;
+    f.append(im, el("figcaption", null, cap)); ba.append(f);
+  }
+  if (!st.reference_before_url) ba.style.gridTemplateColumns = "1fr";
+  m.append(ba);
+}
+$("learnGo").onclick = () => { const v = document.querySelector("#learnMedia video"); if (v) v.pause(); openTry(); };
+$("learnAsk").onclick = () => openQa();
+
+/* ---------- 해보기 ---------- */
+const checkable = st => st.visual_check && st.visual_check.available;
+const assistable = st => !checkable(st) && st.capability === "ASSISTED_MANUAL" && !!st.reference_image_url;   // AI 참고 의견 (E32)
+function setStatus(text, live, level) {
+  const box = $("tryStatus"); box.innerHTML = ""; box.classList.remove("busy");
+  box.append(el("span", "dot" + (live ? "" : " idle")), el("span", null, text));
+  if (level != null) { const m = el("span", "meter"), i = el("i"); i.style.width = Math.round(level * 100) + "%"; m.append(i); box.append(m); }
+}
+/* 판정 결과 → '완료까지' 막대와 한 줄 설명 (서버 값만 쓴다 — 모바일 앱도 같은 규칙) */
+function showMeter(r) {
+  const ev = r.evidence || {}, rule = ev.rule || "", sc = ev.selfcal || {};
+  if (r.assist) {
+    return r.assist.similar ? setStatus("AI가 보기에 완료 장면과 비슷해요 · 맞으면 [다 했어요]", true, 0.85)
+                            : setStatus("AI가 완료 장면과 비교하는 중", true, sc.rule === "selfcal_no_change" ? 0.1 : 0.4);
+  }
+  if (rule === "no_target" || rule === "target_outside_zone") return setStatus("대상이 화면 안에 보이게 해 주세요", true, 0.1);
+  if (r.status === "COMPLETE") return setStatus("거의 됐어요! 그대로 잠깐만요", true, 0.9);
+  if (rule.startsWith("complete_low")) return setStatus("거의 됐어요", true, 0.7);
+  if (ev.choice === "in_progress") return setStatus("진행 중이에요", true, 0.45);
+  if (sc.rule === "selfcal_no_change") return setStatus("아직 시작 전이에요 · 시연대로 해 보세요", true, 0.12);
+  setStatus("AI가 지켜보고 있어요", true, 0.25);
+}
+async function openTry() {
+  const st = step(); const gen = ++S.gen;
+  show("try"); renderProgress(); closeSheets();
+  $("tryInstr").textContent = st.instruction;
+  const goal = $("tryGoal"); if (st.reference_image_url) { goal.src = st.reference_image_url; goal.classList.remove("hidden"); } else goal.classList.add("hidden");
+  S.baseline = false; S.ready = false; S.consec = 0; S.overlay = null; S.track = null; S.trackCur = null; S.buffer = []; S.prevSig = null; S.stableSince = 0; drawOverlay();
+  setStatus("카메라 준비 중", false); $("tryDone").innerHTML = "다 했어요"; $("tryDone").classList.remove("busy");
+  const v = $("tryVideo");
+  try { v.srcObject = await camera(); await v.play().catch(() => {}); }
+  catch (e) { setStatus("카메라를 켤 수 없어요", false); toast(e.message + " — [다 했어요]로 직접 확인할 수 있어요.", 4000); return; }
+  if (S.gen !== gen) return;
+  setStatus("작업할 곳이 화면에 보이게 해 주세요", false);
+  await waitFrames(v, 900);
+  if (S.gen !== gen) return;
+  // 작업 전 화면 = 이 수행자 시점의 기준 (E27). AI 확인 Step만 서버에 등록한다
+  if ((checkable(st) && st.capability === "AI_ASSIST") || assistable(st)) {
+    const img = grab(v);
+    try { const r = await api("POST", `/api/sessions/${S.session}/baseline`, { image_base64: img }); S.baseline = !!r.baseline; } catch (_) {}
+  }
+  if (S.gen !== gen) return;
+  S.ready = true;                                  // 기준 등록 실패(자기 보정 꺼짐 등)여도 자동 확인은 d1으로 계속한다
+  setStatus(checkable(st) ? "AI가 지켜보고 있어요" : (assistable(st) ? "AI가 완료 장면과 비교해 볼게요" : "끝나면 [다 했어요]를 눌러 주세요"),
+            checkable(st) || assistable(st));
+  startMotion(gen);
+  S.locMiss = 0;
+  if (checkable(st) || assistable(st)) S.autoTimer = setInterval(() => autoCheck(gen), 500);
+  if (st.target && st.target.locatable) { S.locBusy = false; S.lastBox = null; S.locTimer = setInterval(() => locate(gen), 200); }
+  if (st.check_input === "window") S.bufTimer = setInterval(() => pushBuffer(st), 250);
+}
+function waitFrames(v, ms) { return new Promise(res => { const t0 = Date.now(); const f = () => (v.videoWidth && Date.now() - t0 >= ms) ? res() : setTimeout(f, 100); f(); }); }
+function stopTry() {
+  for (const k of ["autoTimer", "locTimer", "motionTimer", "bufTimer"]) { if (S[k]) { clearInterval(S[k]); S[k] = null; } }
+}
+/* 손·카메라가 멈췄을 때만 자동 확인 (스트림 판정 안정화: 기존 HANDHELD 게이트의 단순판) */
+function startMotion(gen) {
+  const c = document.createElement("canvas"); c.width = 32; c.height = 24; const ctx = c.getContext("2d", { willReadFrequently: true });
+  const tc = document.createElement("canvas"); const tctx = tc.getContext("2d", { willReadFrequently: true });
+  S.motionTimer = setInterval(() => {
+    const v = $("tryVideo"); if (S.gen !== gen || !v.videoWidth) return;
+    ctx.drawImage(v, 0, 0, 32, 24); const d = ctx.getImageData(0, 0, 32, 24).data; const sig = new Float32Array(32 * 24);
+    for (let i = 0; i < sig.length; i++) sig[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 765;
+    if (S.prevSig) { let s = 0; for (let i = 0; i < sig.length; i++) s += Math.abs(sig[i] - S.prevSig[i]); s /= sig.length;
+      if (s > 0.035) S.stableSince = 0; else if (!S.stableSince) S.stableSince = Date.now(); }
+    S.prevSig = sig;
+    // "여기" 상자 따라가기 (E30): 상자를 찾은 순간의 작은 회색 화면 대비 전역 이동을 추정해 상자를 옮긴다. 실패하면 숨긴다
+    const tw = 128, th = Math.max(16, Math.round(128 * v.videoHeight / v.videoWidth));
+    if (tc.width !== tw || tc.height !== th) { tc.width = tw; tc.height = th; }
+    tctx.drawImage(v, 0, 0, tw, th); const td = tctx.getImageData(0, 0, tw, th).data; const g = new Float32Array(tw * th);
+    for (let i = 0; i < g.length; i++) g[i] = (td[i * 4] + td[i * 4 + 1] + td[i * 4 + 2]) / 3;
+    S.trackCur = { g, w: tw, h: th };
+    if (S.track && S.overlay && window.WhatNextMotion && S.track.w === tw && S.track.h === th) {
+      const r = WhatNextMotion.estimateShift(S.track.g, g, tw, th, { center: S.track.center, coarseSearch: 6 });
+      if (r.edge || r.residual > 0.1) { S.overlay = null; S.lastBox = null; S.track = null; }
+      else { S.track.center = [r.dx, r.dy]; const b = S.track.box;
+        S.overlay = Object.assign({}, b, { x: b.x + r.sx / tw, y: b.y + r.sy / th }); }
+      drawOverlay();
+    }
+  }, 200);
+}
+function pushBuffer(st) {
+  const img = grab($("tryVideo"), 512, .7); if (!img) return;
+  const n = Math.min(40, Math.max(4, Math.round(((st.window && st.window.seconds) || 3) * 4)));
+  S.buffer.push(img); if (S.buffer.length > n) S.buffer.shift();
+}
+async function autoCheck(gen) {
+  const st = step();
+  if (S.checkBusy || S.gen !== gen || $("passSheet").classList.contains("on") || $("checkSheet").classList.contains("on")) return;
+  if (!S.ready) return;
+  if (!S.stableSince || Date.now() - S.stableSince < 250) return;     // 실기기: 0.6초 멈춤은 너무 길었다 (E32)
+  const body = st.check_input === "window" ? (S.buffer.length >= 4 ? { frames: S.buffer.slice() } : null) : { image_base64: grab($("tryVideo")) };
+  if (!body || (!body.frames && !body.image_base64)) return;
+  S.checkBusy = true;
+  $("tryStatus").classList.add("busy");            // "AI가 확인하는 중" (점 색이 바뀐다)
+  let r = null;
+  try { r = await api("POST", `/api/sessions/${S.session}/check`, { ...body, meta: { step_id: st.step_id, check_mode: "LESSON_AUTO", trigger_reason: "stream" } }); }
+  catch (_) {} finally { S.checkBusy = false; }
+  if (!r || S.gen !== gen) return;
+  // 통과 확정은 서버가 정한다 (r.confirmed, E32 — 모바일 앱도 같은 값을 쓴다). 예전 서버면 연속 2회
+  if (r.status === "COMPLETE") S.consec += 1; else S.consec = 0;
+  const ok = r.confirmed !== undefined ? r.confirmed : S.consec >= 2;
+  if (ok) { S.lastCapture = body.image_base64 || body.frames.slice(-1)[0]; pass("ai", r); return; }
+  if (S.locMiss >= 4 && st.target && st.target.locatable) return setStatus("대상이 화면에 보이게 해 주세요", true, 0.1);
+  showMeter(r);
+}
+$("tryDone").onclick = async () => {
+  const st = step(); if (S.checkBusy && checkable(st)) return;
+  const img = grab($("tryVideo")); S.lastCapture = img;
+  event({ action: "lesson_claim", step_id: st.step_id });
+  if (!img || (!checkable(st) && !assistable(st))) { openCheckSheet(false, null); return; }
+  const gen = S.gen; S.checkBusy = true; $("tryDone").classList.add("busy"); $("tryDone").innerHTML = '<span class="spin"></span>';
+  setStatus("확인하고 있어요", true);
+  let r = null, err = null;
+  try {
+    let body = { image_base64: img };
+    if (st.check_input === "window") {               // 시간 상태 Step: 최근 몇 초를 묶어 보낸다 (모자라면 그만큼 더 본다)
+      const need = Math.min(40, Math.max(4, Math.round(((st.window && st.window.seconds) || 3) * 4)));
+      while (S.buffer.length < need && S.gen === gen) await new Promise(res => setTimeout(res, 250));
+      body = { frames: S.buffer.slice() };
+    }
+    r = await api("POST", `/api/sessions/${S.session}/check`, { ...body, meta: { step_id: st.step_id, check_mode: "LESSON_CLAIM", trigger_reason: "user_claim" } });
+  } catch (e) { err = e; } finally { S.checkBusy = false; $("tryDone").classList.remove("busy"); $("tryDone").innerHTML = "다 했어요"; }
+  if (S.gen !== gen) return;
+  if (r && (r.confirmed === true || (r.confirmed === undefined && r.status === "COMPLETE"))) pass("ai", r);
+  else if (r && r.status === "MANUAL") openCheckSheet(false, r);              // 직접 확인 Step (AI 참고 의견 포함)
+  else openCheckSheet(true, r, err);
+};
+$("tryBack").onclick = () => { event({ action: "lesson_back_to_learn" }); openLearn(); };
+$("tryAsk").onclick = () => openQa();
+
+/* 작업 위치 상자 (전수자가 확인한 영역을 서버가 옮겨 준다. 확신 없으면 그리지 않는다) */
+/* 화면이 멈춘 뒤에만 찾고(1.2초 간격), 연속 두 번 비슷한 자리일 때만 그린다 (E29: 일시적인 엉뚱한 대응 방지) */
+async function locate(gen) {
+  const st = step();
+  if (S.locBusy || S.gen !== gen || !S.stableSince || Date.now() - S.stableSince < 150 || Date.now() - (S.lastLocAt || 0) < 900) return;
+  const img = grab($("tryVideo"), 896); if (!img) return;
+  S.locBusy = true; S.lastLocAt = Date.now(); const stableAt = S.stableSince;
+  try { const r = await api("POST", `/api/sessions/${S.session}/locate`, { image_base64: img, meta: { step_id: st.step_id } });
+    if (S.gen !== gen || S.stableSince !== stableAt) return;            // 찾는 동안 화면이 움직였으면 버린다
+    const b = (r.guidance && r.guidance.target_region) || null;
+    S.locMiss = b ? 0 : (S.locMiss || 0) + 1;
+    const near = (p, q) => p && q && Math.abs((p.x + p.width / 2) - (q.x + q.width / 2)) < 0.08 && Math.abs((p.y + p.height / 2) - (q.y + q.height / 2)) < 0.08;
+    const prev = S.overlay;
+    // 정밀한 방법(SIFT·작업 위치 주변 SIFT·물체 단위)은 바로 그린다. DINOv2 패치만 두 번 연속 비슷할 때 (E32)
+    const precise = ["sift_homography", "sift_local", "object_match"].includes((r.match || {}).method);
+    S.overlay = b && (precise || near(b, S.lastBox) || near(b, S.overlay)) ? b : (b && S.overlay ? S.overlay : null);
+    S.lastBox = b;
+    if (S.overlay && S.overlay !== prev && S.trackCur) S.track = { box: S.overlay, g: S.trackCur.g, w: S.trackCur.w, h: S.trackCur.h, center: [0, 0] };
+    else if (!S.overlay) S.track = null;
+    drawOverlay();
+  } catch (_) {} finally { S.locBusy = false; }
+}
+function drawOverlay() {
+  const cv = $("tryOv"), v = $("tryVideo"); const dpr = window.devicePixelRatio || 1;
+  cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
+  const b = S.overlay; if (!b || !v.videoWidth) return;
+  const W = cv.clientWidth, H = cv.clientHeight, s = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
+  const ox = (W - v.videoWidth * s) / 2, oy = (H - v.videoHeight * s) / 2;
+  const x = (ox + b.x * v.videoWidth * s) * dpr, y = (oy + b.y * v.videoHeight * s) * dpr, w = b.width * v.videoWidth * s * dpr, h = b.height * v.videoHeight * s * dpr;
+  ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "#ffffff"; ctx.shadowColor = "rgba(59,91,253,.9)"; ctx.shadowBlur = 12 * dpr;
+  const r = 14 * dpr; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.fillStyle = "rgba(59,91,253,.92)"; ctx.font = `700 ${13 * dpr}px sans-serif`;
+  const label = "여기"; const tw = ctx.measureText(label).width + 16 * dpr;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, Math.max(0, y - 28 * dpr), tw, 24 * dpr, 12 * dpr) : ctx.rect(x, y - 28 * dpr, tw, 24 * dpr); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.fillText(label, x + 8 * dpr, Math.max(17 * dpr, y - 11 * dpr));
+}
+window.addEventListener("resize", drawOverlay);
+
+/* ---------- 통과 · 다시 · 직접 확인 ---------- */
+const PRAISE = ["좋아요!", "잘했어요!", "완벽해요!", "정확해요!"];
+function closeSheets() { ["passSheet", "checkSheet", "qaSheet"].forEach(id => $(id).classList.remove("on")); $("sheetBg").classList.remove("on");
+  if (S.passTimer) { clearTimeout(S.passTimer); S.passTimer = null; } }
+function pass(kind, r) {
+  const st = step(); S.gen++; stopTry();
+  S.records.push({ step_id: st.step_id, instruction: st.instruction, kind, capture: S.lastCapture });
+  $("passTitle").textContent = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+  $("passBadge").className = "chip " + (kind === "ai" ? "ai" : "self");
+  $("passBadge").textContent = kind === "ai" ? "✓ AI가 확인했어요" : "✓ 직접 확인";
+  $("passMsg").textContent = S.view.is_last ? "마지막 단계까지 끝냈어요." : `다음: ${S.view.step_index + 2}단계`;
+  $("passNext").textContent = S.view.is_last ? "결과 보기" : "다음 단계";
+  $("sheetBg").classList.add("on"); $("passSheet").classList.add("on");
+  tone([660, 880, 1320]); buzz([30, 40, 60]); speak($("passTitle").textContent);
+  event({ action: "lesson_pass", step_id: st.step_id, kind, rule: r && r.evidence && r.evidence.rule });
+  const bar = $("passBar"); bar.style.transition = "none"; bar.style.width = "0";
+  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = "width 1.8s linear"; bar.style.width = "100%"; }));
+  S.passTimer = setTimeout(goNext, 1900);
+}
+async function goNext() {
+  closeSheets();
+  if (S.view.is_last) { finish(); return; }
+  try { S.view = await api("POST", `/api/sessions/${S.session}/next`); } catch (e) { toast("다음 단계로 가지 못했어요: " + e.message); return; }
+  openLearn();
+}
+$("passNext").onclick = goNext;
+function openCheckSheet(aiTried, r, err) {
+  const st = step();
+  $("cmpMine").src = S.lastCapture || ""; $("cmpRef").src = st.reference_image_url || "";
+  $("cmpRef").closest("figure").classList.toggle("hidden", !st.reference_image_url);
+  $("cmpMine").closest("figure").classList.toggle("hidden", !S.lastCapture);
+  if (aiTried) {
+    $("checkTitle").textContent = "AI가 아직 확인하지 못했어요";
+    const why = err ? "확인 중 문제가 생겼어요." : ((r && r.guidance && r.guidance.message) || (r && r.ui && r.ui.message) || "");
+    $("checkMsg").textContent = (r && r.hint) ? r.hint.message : `전수자 완료 장면과 비교해 보세요. ${why}`.trim();
+    tone([440, 330], .1); buzz(40);
+  } else {
+    $("checkTitle").textContent = (r && r.hint) ? "아직 바뀐 게 없어 보여요" : "전수자 완료 장면과 같나요?";
+    const crit = (st.completion_criteria || [])[0] || "직접 비교해 확인해 주세요.";
+    const ai = r && r.assist && r.assist.similar ? "AI도 완료 장면과 비슷하다고 봐요 · " : "";
+    $("checkMsg").textContent = (r && r.hint) ? r.hint.message : ai + crit;
+  }
+  $("checkSelf").textContent = aiTried ? "맞게 했어요 (직접 확인)" : "네, 같아요";
+  $("checkSelf").classList.toggle("hidden", st.manual_allowed === false);
+  $("sheetBg").classList.add("on"); $("checkSheet").classList.add("on");
+  event({ action: aiTried ? "lesson_retry_sheet" : "lesson_self_sheet", step_id: st.step_id, status: r && r.status });
+}
+$("checkRetry").onclick = () => { closeSheets(); S.consec = 0; setStatus(checkable(step()) ? "AI가 지켜보고 있어요" : "끝나면 [다 했어요]를 눌러 주세요", checkable(step())); };
+$("checkSelf").onclick = async () => {
+  try { await api("POST", `/api/sessions/${S.session}/manual_confirm`, {}); } catch (e) { toast(e.message); return; }
+  closeSheets(); pass("self");
+};
+$("sheetBg").onclick = () => { if ($("qaSheet").classList.contains("on")) closeSheets(); };
+
+/* ---------- 완료 ---------- */
+function finish() {
+  S.gen++; stopTry(); stopCamera(); show("done");
+  const ai = S.records.filter(r => r.kind === "ai").length, self = S.records.length - ai;
+  const min = Math.max(1, Math.round((Date.now() - S.startedAt) / 60000));
+  $("doneTitle").textContent = S.view.skill_title;
+  const st = $("doneStats"); st.innerHTML = "";
+  for (const [n, l] of [[S.records.length, "단계 완료"], [ai, "AI 확인"], [`${min}분`, "걸린 시간"]]) { const d = el("div", "stat"); d.append(el("b", null, n), el("small", null, l)); st.append(d); }
+  const rc = $("doneRecap"); rc.innerHTML = "";
+  S.records.forEach((r, i) => { const d = el("div"); const im = document.createElement("img"); im.alt = ""; if (r.capture) im.src = r.capture;
+    d.append(im, el("span", null, `${i + 1}. ${r.instruction}`), el("span", "chip " + (r.kind === "ai" ? "ai" : "self"), r.kind === "ai" ? "AI" : "직접")); rc.append(d); });
+  tone([523, 659, 784, 1047], .14); buzz([40, 60, 40, 60, 120]);
+  event({ action: "lesson_done", ai, self });
+}
+$("doneHome").onclick = () => { S.session = null; loadHome(); };
+$("doneAgain").onclick = () => openIntro(S.skill.skill_id);
+document.querySelectorAll("[data-exit]").forEach(b => b.onclick = () => {
+  if (S.session && !confirm("레슨을 그만둘까요? 진행 상황은 저장되지 않아요.")) return;
+  S.gen++; stopTry(); stopCamera(); closeSheets(); S.session = null; loadHome();
+});
+
+/* ---------- 질문 (전수자 영상·설명서 근거 → 없으면 전수자에게) ---------- */
+const SRC = { fast_path: "작업 순서 안내", expert_video: "전수자 영상", expert_qna: "전수자 답변", escalated: "전수자에게 전달됨" };
+function openQa() {
+  $("sheetBg").classList.add("on"); $("qaSheet").classList.add("on");
+  const sg = $("qaSuggest"); sg.innerHTML = "";
+  for (const q of ["이거 어떻게 해요?", "잘못하면 어떻게 돼요?", "다 됐는지 어떻게 알아요?"]) {
+    const b = el("button", null, q); b.onclick = () => { $("qaInput").value = q; ask(); }; sg.append(b); }
+  setTimeout(() => $("qaInput").focus(), 300);
+}
+$("qaClose").onclick = closeSheets;
+function bubble(text, cls, meta) { const b = el("div", "bubble " + cls, text); if (meta) b.append(el("small", null, meta)); $("qaLog").append(b); b.scrollIntoView({ block: "end" }); return b; }
+async function ask() {
+  const q = $("qaInput").value.trim(); if (!q || !S.session) return;
+  $("qaInput").value = ""; bubble(q, "me");
+  const wait = bubble("찾고 있어요…", "ai");
+  try {
+    const r = await api("POST", `/api/sessions/${S.session}/ask`, { question: q });
+    wait.remove();
+    const b = bubble(r.answer, r.status === "ANSWERED" ? "ai" : "wait", SRC[r.source] || r.source);
+    const clip = r.clip || (r.related && r.related.clip);
+    if (clip) { const v = document.createElement("video"); v.src = clip.url; v.controls = true; v.setAttribute("playsinline", "");
+      v.style.cssText = "width:100%;border-radius:12px;margin-top:8px"; b.append(v); }
+    speak(r.answer);
+    if (r.status === "NEEDS_EXPERT") pollAnswers();
+  } catch (e) { wait.textContent = "지금은 답할 수 없어요: " + e.message; }
+}
+$("qaSend").onclick = ask;
+$("qaInput").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+function pollAnswers() {
+  if (S.answersTimer) return;
+  S.answersTimer = setInterval(async () => {
+    if (!S.session) { clearInterval(S.answersTimer); S.answersTimer = null; return; }
+    try { const r = await api("GET", `/api/sessions/${S.session}/answers`);
+      for (const a of r.answers || []) { if (S.seen.has(a.request_id)) continue; S.seen.add(a.request_id);
+        toast("전수자가 답했어요: " + a.answer, 5000); bubble(`${a.question}\n→ ${a.answer}`, "ai", "전수자 답변"); speak(a.answer); tone([880, 1175]); } } catch (_) {}
+  }, 4000);
+}
+(function mic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("qaMic").classList.add("hidden"); return; }
+  $("qaMic").onclick = () => { try { const r = new SR(); r.lang = "ko-KR"; r.interimResults = false;
+    r.onresult = e => { $("qaInput").value = e.results[0][0].transcript; ask(); }; r.onerror = () => toast("음성을 듣지 못했어요");
+    $("qaMic").textContent = "…"; r.onend = () => { $("qaMic").textContent = "🎤"; }; r.start(); } catch (_) {} };
+})();
+
+renderTts();
+loadHome().then(() => { if (params.get("skill")) openIntro(params.get("skill")); });
+</script>
+</body>
+</html>

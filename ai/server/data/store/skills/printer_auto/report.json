@@ -1,0 +1,96 @@
+{
+ "skill_id": "printer_auto",
+ "video": "test/inputs/printer_assembly.mp4",
+ "started_at": 1794658363.2911267,
+ "timings": {
+  "probe": 0.04,
+  "stt": 0.0,
+  "activity": 4.01,
+  "observe": 0.0,
+  "structure": 32.44,
+  "references": 8.93,
+  "capability": 0.01
+ },
+ "models": {
+  "stt": "faster-whisper-medium@cpu",
+  "observer": "local_vlm_keyframes:openai-compat:qwen3-vl-8b",
+  "structurer": "anchored:openai-compat:qwen3-vl-8b"
+ },
+ "media": {
+  "duration": 101.448,
+  "width": 1080,
+  "height": 1920,
+  "fps": 29.996,
+  "has_audio": true
+ },
+ "n_units": 10,
+ "n_observations": 10,
+ "observation_errors": [],
+ "skeleton_skipped": [
+  {
+   "k": 0,
+   "text": "삼성 프린트 조립 방법입니다.",
+   "reason": "소개·인사"
+  },
+  {
+   "k": 1,
+   "text": "먼저 코드 2개와 받침대 하나가 있습니다.",
+   "reason": "설명 (행동 지시 없음) → Q&A 지식으로만 사용"
+  },
+  {
+   "k": 3,
+   "text": "그 이후에",
+   "reason": "소개·인사"
+  },
+  {
+   "k": 5,
+   "text": "",
+   "reason": "화면 활동 큼(0.766) → 앞 행동 Step(k 4)이 말없이 이어짐"
+  },
+  {
+   "k": 6,
+   "text": "잘 꽂아주면 이렇게 받침대가 손잡이와 함께 이렇게 부착이 된 것을 확인하실 수 있습니다.",
+   "reason": "결과 설명 → 앞 Step(k 4)의 완료 기준 근거"
+  },
+  {
+   "k": 7,
+   "text": "그리고 이 코드 2개를 프린터의 반대쪽 뒷편에 담고 같이 콘센트를 꽂을 수 있는 구멍 2개가 있습니다.",
+   "reason": "설명 (행동 지시 없음) → Q&A 지식으로만 사용"
+  },
+  {
+   "k": 10,
+   "text": "이렇게 하시면 컴퓨터와 전원 콘센트에만 꽂으면 프린터 조립이 완료가 됩니다.",
+   "reason": "결과 설명 → 앞 Step(k 9)의 완료 기준 근거"
+  }
+ ],
+ "skeleton_llm_missing": [],
+ "structure_problems": [],
+ "validation": {
+  "errors": [],
+  "warnings": [
+   "[s01] 완료 기준에 위치·기준 물체가 없음 → 말하지 않은 조건(예: '추출구 바로 아래', '뒷면 아래쪽 단자')을 보강하세요: \"손잡이가 내려져 케이스가 완전히 분리되어 바닥에 놓여 있다.\"",
+   "[s02] 완료 기준에 위치·기준 물체가 없음 → 말하지 않은 조건(예: '추출구 바로 아래', '뒷면 아래쪽 단자')을 보강하세요: \"받침대가 손잡이와 함께 부착되어 있다.\"",
+   "[s03] 완료 기준에 위치·기준 물체가 없음 → 말하지 않은 조건(예: '추출구 바로 아래', '뒷면 아래쪽 단자')을 보강하세요: \"콘센트가 프린터 뒷면의 단자에 꽂혀 있다.\"",
+   "[s04] 완료 기준에 위치·기준 물체가 없음 → 말하지 않은 조건(예: '추출구 바로 아래', '뒷면 아래쪽 단자')을 보강하세요: \"전원 콘센트가 프린터 뒷면의 단자에 꽂혀 있다.\"",
+   "발화 관찰 0 (0.7s \"삼성 프린트 조립 방법입니다.\")이 어떤 Step에도 쓰이지 않음",
+   "발화 관찰 1 (4.7s \"먼저 코드 2개와 받침대 하나가 있습니다.\")이 어떤 Step에도 쓰이지 않음",
+   "발화 관찰 6 (53.2s \"그리고 이 코드 2개를 프린터의 반대쪽 뒷편에 담고 같\")이 어떤 Step에도 쓰이지 않음"
+  ],
+  "ok": true
+ },
+ "criteria_grounding": {
+  "s01": 0.95,
+  "s02": 0.909,
+  "s03": 0.857,
+  "s04": 0.562
+ },
+ "temporal_calibration": {},
+ "finished_at": 1794658408.72181,
+ "total_sec": 45.4,
+ "capabilities": {
+  "s01": "AI_ASSIST",
+  "s02": "AI_ASSIST",
+  "s03": "AI_ASSIST",
+  "s04": "AI_ASSIST"
+ }
+}

@@ -1,0 +1,739 @@
+{
+ "dataset_id": "state_focus_v1",
+ "role": "development — head/holder 결과 상태 후보 verifier의 정책 결정 전용. 기존 dev 이미지를 참조만 한다 (복사·수정 없음)",
+ "not_test_set": "static_spatial_v1 benchmark와 별개. 그 이미지는 held-out 평가에만 쓴다",
+ "labels": {
+  "head": [
+   "open",
+   "closed",
+   "partial"
+  ],
+  "holder": [
+   "empty",
+   "capsule",
+   "capsule_partial",
+   "used_capsule_visible",
+   "capsule_in_hand_above",
+   "not_visible"
+  ],
+  "hand": [
+   "none",
+   "near",
+   "on_target"
+  ]
+ },
+ "labeling": "s04 Focus Area crop contact sheet 육안 확인 + 원 dev annotation note 대조. 같은 timestamp 중복 프레임은 한 번만",
+ "counts": {
+  "n": 78,
+  "iphone": 15,
+  "head_open": 20,
+  "head_closed": 54,
+  "head_partial": 4,
+  "holder_empty": 8
+ },
+ "samples": [
+  {
+   "frame_id": "s04_expert_v1:s04dev_t012_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t012_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t013_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t013_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t014_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t014_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t015_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t015_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t015_50",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t015_50.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t016_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t016_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t016_50",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t016_50.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t017_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t017_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule_in_hand_above",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t017_50",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t017_50.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule_partial",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t018_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t018_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule_partial",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t018_50",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t018_50.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t018_75",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t018_75.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t019_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t019_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t019_25",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t019_25.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t019_50",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t019_50.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t020_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t020_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t020_50",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t020_50.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "capsule",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t020_75",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t020_75.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "partial",
+   "holder": "capsule",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t021_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t021_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "partial",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t156_75",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t156_75.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "partial",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t157_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t157_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "used_capsule_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t157_25",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t157_25.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "used_capsule_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t158_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t158_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s04_expert_v1:s04dev_t159_00",
+   "image": "server/data/dev/s04_expert_v1/images/s04dev_t159_00.jpg",
+   "source_dataset": "s04_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "open",
+   "holder": "empty",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t009_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t009_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t010_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t010_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t012_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t012_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t021_50",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t021_50.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t022_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t022_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t022_75",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t022_75.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t023_50",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t023_50.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t024_50",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t024_50.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t025_50",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t025_50.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t026_75",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t026_75.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t027_25",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t027_25.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t030_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t030_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t040_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t040_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t060_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t060_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t100_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t100_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t140_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t140_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t150_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t150_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t152_50",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t152_50.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t153_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t153_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t153_25",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t153_25.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t154_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t154_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t155_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t155_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t156_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t156_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t156_50",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t156_50.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "partial",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t161_50",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t161_50.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_expert_v1:s06dev_t163_00",
+   "image": "server/data/dev/s06_expert_v1/images/s06dev_t163_00.jpg",
+   "source_dataset": "s06_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t000_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t000_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t004_50",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t004_50.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t006_50",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t006_50.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t008_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t008_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t008_75",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t008_75.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t009_50",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t009_50.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t011_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t011_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "on_target"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t055_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t055_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "near"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t075_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t075_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t130_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t130_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t145_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t145_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t152_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t152_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s01_expert_v1:s01dev_t162_00",
+   "image": "server/data/dev/s01_expert_v1/images/s01dev_t162_00.jpg",
+   "source_dataset": "s01_expert_v1",
+   "viewpoint": "expert_video",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:lock9_01",
+   "image": "server/data/dev/s06_nohand_state_v1/images/lock9_01.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:lock9_02",
+   "image": "server/data/dev/s06_nohand_state_v1/images/lock9_02.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:lock9_03",
+   "image": "server/data/dev/s06_nohand_state_v1/images/lock9_03.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un5_01",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un5_01.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un5_02",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un5_02.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un5_03",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un5_03.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un6_01",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un6_01.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un6_02",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un6_02.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un6_03",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un6_03.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un7_01",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un7_01.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un7_02",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un7_02.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un7_03",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un7_03.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un8_01",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un8_01.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un8_02",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un8_02.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  },
+  {
+   "frame_id": "s06_nohand_state_v1:un8_03",
+   "image": "server/data/dev/s06_nohand_state_v1/images/un8_03.jpg",
+   "source_dataset": "s06_nohand_state_v1",
+   "viewpoint": "iphone",
+   "head": "closed",
+   "holder": "not_visible",
+   "hand": "none"
+  }
+ ],
+ "created": "2026-11-08 21:39:48"
+}

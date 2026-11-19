@@ -1,0 +1,30 @@
+{
+ "_note": "Q&A 4차 held-out 세트 — 세트 C의 한 문항('차가운 바람')을 디버깅에 써서 C가 부분 오염된 뒤, 6라운드 최종 평가 전에 작성. 이 세트로 고치지 않는다.",
+ "nespresso_auto": [
+  {"q": "손잡이는 어느 방향으로 돌려야 열려요?", "answerable": true, "kw": ["오른쪽"]},
+  {"q": "커피 내리는 버튼은 언제 눌러요?", "answerable": true, "kw": ["깜빡", "멈"]},
+  {"q": "덮개 닫고 잠그는 법 알려주세요", "answerable": true, "kw": ["왼쪽", "누르"]},
+  {"q": "물은 어디에 넣어요?", "answerable": false}
+ ],
+ "dyson_auto": [
+  {"q": "찬바람 버튼은 누르고 있어야 해요?", "answerable": true, "kw": ["누른 상태", "계속", "누른"]},
+  {"q": "노즐은 어떻게 끼워요?", "answerable": true, "kw": ["자석"]},
+  {"q": "온도 버튼은 무슨 색이에요?", "answerable": true, "kw": ["빨간"]},
+  {"q": "전원 켜는 레버는 어디로 올려요?", "answerable": true, "kw": ["위", "일자"]},
+  {"q": "드라이기 보관은 어떻게 해요?", "answerable": false}
+ ],
+ "buds_auto": [
+  {"q": "초록 불은 무슨 뜻이에요?", "answerable": true, "kw": ["완료"]},
+  {"q": "케이스 충전 구멍은 어디 있어요?", "answerable": true, "kw": ["뒷", "C타입"]},
+  {"q": "이어폰을 넣고 나면 뭐 해요?", "answerable": true, "kw": ["닫"]},
+  {"q": "준비물이 뭐예요?", "answerable": true, "kw": ["콘센트", "이어폰"]},
+  {"q": "이어팁은 어떻게 바꿔요?", "answerable": false}
+ ],
+ "printer_auto": [
+  {"q": "전원선은 위 구멍이에요 아래 구멍이에요?", "answerable": true, "kw": ["아래"]},
+  {"q": "트레이는 어떻게 다는 거예요?", "answerable": true, "kw": ["구멍", "양쪽"]},
+  {"q": "받침대 다 끼웠는지 어떻게 알아요?", "answerable": true, "kw": ["손잡이", "부착"]},
+  {"q": "인쇄 테스트는 어떻게 해요?", "answerable": false},
+  {"q": "종이 걸리면 어떻게 빼요?", "answerable": false}
+ ]
+}

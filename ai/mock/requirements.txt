@@ -1,0 +1,4 @@
+# 가짜 AI 서버 (ai/mock) — GPU·torch·모델 없이 동작
+numpy>=1.26
+pillow>=10
+opencv-python-headless>=4.8

@@ -1,0 +1,380 @@
+{
+ "procedure_id": "buds_auto",
+ "version": "0.1.0-draft",
+ "title": "Samsung Buds Charging Procedure",
+ "status": "draft",
+ "source": {
+  "video": "test/inputs/buds_charge.mp4",
+  "video_duration_sec": 98.415,
+  "equipment": "earbuds case",
+  "equipment_en": "earbuds case",
+  "pipeline": {
+   "stt": "faster-whisper-medium@cpu",
+   "observer": "local_vlm_keyframes:openai-compat:qwen3-vl-8b"
+  },
+  "conversion": "AI 초안 (전수자 검토 전)"
+ },
+ "steps": [
+  {
+   "step_id": "s01",
+   "order": 1,
+   "instruction": "케이스를 열어주세요.",
+   "visual_target": {
+    "name": "earbuds case",
+    "where": "바닥",
+    "name_en": "earbuds case"
+   },
+   "criteria": {
+    "complete": [
+     "케이스 뚜껑이 열려 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 11.54,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 20.78,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     14.79,
+     18.91
+    ],
+    "observation_range": [
+     13.04,
+     21.28
+    ],
+    "observation_ids": [
+     2,
+     3
+    ],
+    "source_speech": "먼저 삼성 버즈 이어폰의 케이스를 보신 마와 같이 열어주고",
+    "observed_after": [
+     "케이스가 열려 있고, 내부의 이어폰이 보이지 않으며, 케이스의 뚜껑이 손가락으로 잡혀 있다.",
+     "케이스는 열려 있고, 내부에 이어폰이 보인다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "expert_edited",
+    "by": "claude_as_expert(E27)",
+    "at": 1794744185.245814
+   }
+  },
+  {
+   "step_id": "s02",
+   "order": 2,
+   "instruction": "이어폰을 케이스에 각각 알맞게 꽂아주세요.",
+   "visual_target": {
+    "name": "earbuds case",
+    "where": "바닥",
+    "name_en": "earbuds case"
+   },
+   "criteria": {
+    "complete": [
+     "이어폰 두 개가 케이스 안에 꽂혀 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 20.78,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 52.87,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     23.38,
+     28.81,
+     35.05,
+     51.56
+    ],
+    "observation_range": [
+     21.28,
+     53.37
+    ],
+    "observation_ids": [
+     4,
+     5,
+     6,
+     9
+    ],
+    "source_speech": "양쪽 귀에 꽂는 버즈 이어폰 2개를 이어폰 케이스에 각각 알맞게 꽂아줍니다.",
+    "observed_after": [
+     "손이 이어폰을 잡고 있으며, 이어폰은 캡슐 홀더 위에 놓여 있다",
+     "케이스는 열려 있고, 손이 이어폰을 케이스 안에 넣고 있다.",
+     "케이스는 열려 있고, 이어폰이 케이스 안에 있다. 손가락이 케이스 내부의 이어폰을 만지고 있다.",
+     "손가락이 케이스의 이어폰을 누르고 있으며, 케이스는 열려 있고 이어폰이 안에 놓여 있음"
+    ],
+    "tip": "",
+    "spoken_results": [
+     "잘 꽂히게 되면 다음과 같이 녹색 불이 이렇게 들어오게 됩니다.",
+     "하지만 잘 꽂힌 경우에 불이 이렇게 들어옵니다."
+    ]
+   },
+   "review": {
+    "status": "expert_edited",
+    "by": "claude_as_expert(E27)",
+    "at": 1794744185.245816
+   }
+  },
+  {
+   "step_id": "s03",
+   "order": 3,
+   "instruction": "케이스를 닫아주세요.",
+   "visual_target": {
+    "name": "earbuds case",
+    "where": "바닥",
+    "name_en": "earbuds case"
+   },
+   "criteria": {
+    "complete": [
+     "케이스 뚜껑이 닫혀 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 59.75,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 67.23,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     62.99
+    ],
+    "observation_range": [
+     61.25,
+     64.73
+    ],
+    "observation_ids": [
+     12
+    ],
+    "source_speech": "이후 케이스를 닫아주고",
+    "observed_after": [
+     "케이스가 완전히 닫혀 있으며 이어폰이 보이지 않는다"
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "expert_edited",
+    "by": "claude_as_expert(E27)",
+    "at": 1794744185.2458172
+   }
+  },
+  {
+   "step_id": "s04",
+   "order": 4,
+   "instruction": "C타입 충전기의 콘센트를 케이스 뒷부분에 꽂아주세요.",
+   "visual_target": {
+    "name": "earbuds case",
+    "where": "바닥",
+    "name_en": "earbuds case"
+   },
+   "criteria": {
+    "complete": [
+     "케이스 뒷면 단자에 C타입 케이블이 꽂혀 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 74.97,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 93.7,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     78.96,
+     84.75,
+     90.63
+    ],
+    "observation_range": [
+     75.97,
+     93.7
+    ],
+    "observation_ids": [
+     15,
+     16,
+     17
+    ],
+    "source_speech": "C타입의 충전기에 케이스의 뒷부분에 콘센트를 꽂아줍니다.",
+    "observed_after": [
+     "충전 케이스는 바닥에 있고, C타입 충전기가 케이스 뒷부분에 연결되어 있다.",
+     "케이스가 충전 케이블로 연결되어 있으며, 케이스는 바닥에 놓여 있다.",
+     "손이 콘센트를 잡고 있고, 콘센트의 플러그가 콘센트에 꽂혀 있다."
+    ],
+    "tip": "",
+    "spoken_results": [
+     "이렇게 잘 꽂아진 후에"
+    ]
+   },
+   "review": {
+    "status": "expert_edited",
+    "by": "claude_as_expert(E27)",
+    "at": 1794744185.2458184
+   }
+  },
+  {
+   "step_id": "s05",
+   "order": 5,
+   "instruction": "콘센트를 전원에 연결해주세요.",
+   "visual_target": {
+    "name": "earbuds case",
+    "where": "바닥",
+    "name_en": "earbuds case"
+   },
+   "criteria": {
+    "complete": [
+     "충전기가 전원 콘센트에 꽂혀 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 86.31,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/buds_charge.mp4",
+     "t": 98.17,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     90.63,
+     96.06
+    ],
+    "observation_range": [
+     87.56,
+     98.42
+    ],
+    "observation_ids": [
+     17,
+     18
+    ],
+    "source_speech": "콘센트를 전원에 연결하기만 하면 충전이 완료가 됩니다.",
+    "observed_after": [
+     "손이 콘센트를 잡고 있고, 콘센트의 플러그가 콘센트에 꽂혀 있다.",
+     "충전기와 케이블이 바닥에 놓여 있으며, 케이블 끝이 보이는 빨간색 장치에 연결되어 있다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "expert_edited",
+    "by": "claude_as_expert(E27)",
+    "at": 1794744185.2458193
+   }
+  }
+ ]
+}

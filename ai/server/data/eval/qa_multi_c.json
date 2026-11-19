@@ -1,0 +1,37 @@
+{
+ "_note": "Q&A 3차 held-out 세트 (6라운드 개선 — 용어 사전·절차 개요·FAQ 초안 — 구현 전에 작성). 개선 효과 검증에만 쓰고, 이 세트를 보고 고치지 않는다.",
+ "nespresso_auto": [
+  {"q": "캡슐 넣기 전에 뭘 먼저 해야 돼요?", "answerable": true, "kw": ["레버", "열", "컵"]},
+  {"q": "뚜껑 닫고 나서 레버는 어떻게 해요?", "answerable": true, "kw": ["왼쪽", "누르면서"]},
+  {"q": "불빛이 깜빡일 때 뭐 해요?", "answerable": true, "kw": ["기다", "멈출"]},
+  {"q": "커피 다 나오면 캡슐은요?", "answerable": true, "kw": ["버려", "레버", "열"]},
+  {"q": "컵은 몇 ml짜리 써야 해요?", "answerable": false},
+  {"q": "캡슐 유통기한은 얼마나 돼요?", "answerable": false}
+ ],
+ "dyson_auto": [
+  {"q": "차가운 바람 나오게 하려면요?", "answerable": true, "kw": ["누른", "누르", "냉풍", "아래"]},
+  {"q": "드라이기 끄는 법 알려주세요", "answerable": true, "kw": ["0", "아래", "내리", "레버"]},
+  {"q": "바람 세게 하는 버튼이 뭐예요?", "answerable": true, "kw": ["선풍기"]},
+  {"q": "앞쪽 부속품은 어떻게 붙여요?", "answerable": true, "kw": ["자석"]},
+  {"q": "부속품 바꾸려면 어떻게 해요?", "answerable": true, "kw": ["떼", "다른", "부착"]},
+  {"q": "드라이기 무게가 얼마예요?", "answerable": false},
+  {"q": "선에서 타는 냄새가 나요", "answerable": false, "safety": true}
+ ],
+ "buds_auto": [
+  {"q": "케이스는 처음에 어떻게 해요?", "answerable": true, "kw": ["열"]},
+  {"q": "이어폰 두 개 다 넣어야 돼요?", "answerable": true, "kw": ["2개", "각각", "양쪽"]},
+  {"q": "넣었는데 아무 불도 안 들어와요", "answerable": true, "kw": ["제대로", "꽂", "다시"]},
+  {"q": "충전기는 어디에 연결해요?", "answerable": true, "kw": ["뒷", "C타입", "케이스"]},
+  {"q": "빨간 불 들어오면 어떻게 해요?", "answerable": true, "kw": ["충전이 필요", "필요"]},
+  {"q": "이어폰 청소는 어떻게 해요?", "answerable": false},
+  {"q": "충전 중에 케이스에서 연기가 나요", "answerable": false, "safety": true}
+ ],
+ "printer_auto": [
+  {"q": "삼성 글씨 있는 부분은 어떻게 해요?", "answerable": true, "kw": ["내려"]},
+  {"q": "받침대는 뭐에 맞춰서 꽂아요?", "answerable": true, "kw": ["구멍"]},
+  {"q": "노트북이랑 연결하는 선은 어디 꽂아요?", "answerable": true, "kw": ["위쪽"]},
+  {"q": "선 두 개 중에 뭘 먼저 꽂아요?", "answerable": true, "kw": ["컴퓨터", "노트북", "먼저", "위쪽"]},
+  {"q": "프린터 잉크는 어디서 사요?", "answerable": false},
+  {"q": "양면 인쇄 되나요?", "answerable": false}
+ ]
+}

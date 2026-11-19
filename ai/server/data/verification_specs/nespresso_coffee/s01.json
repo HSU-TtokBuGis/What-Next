@@ -1,0 +1,158 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s01.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s01",
+  "verifier_type": "spatial_relation",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024,
+    "labels": [
+      "coffee machine",
+      "cup",
+      "human hand"
+    ]
+  },
+  "target_object": {
+    "label": "cup",
+    "complete_min_score": 0.45,
+    "candidate_min_score": 0.3
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "relation": {
+    "type": "target_zone",
+    "features": [
+      "dx",
+      "dtop",
+      "wr"
+    ],
+    "normalize_by": "reference_width"
+  },
+  "reference_features": {
+    "complete_feature_range": {
+      "dx": [
+        -0.0119,
+        0.1296
+      ],
+      "dtop": [
+        -0.2291,
+        0.0172
+      ],
+      "wr": [
+        0.5248,
+        0.6765
+      ]
+    },
+    "zone_inner": {
+      "dx": [
+        -0.112,
+        0.23
+      ],
+      "dtop": [
+        -0.329,
+        0.117
+      ],
+      "wr": [
+        0.425,
+        0.776
+      ]
+    },
+    "zone_outer": {
+      "dx": [
+        -0.262,
+        0.38
+      ],
+      "dtop": [
+        -0.479,
+        0.267
+      ],
+      "wr": [
+        0.275,
+        0.926
+      ]
+    }
+  },
+  "safety_gates": [
+    {
+      "type": "object_interaction",
+      "actor": "human hand",
+      "target": "cup",
+      "thresholds": {
+        "actor_candidate_score": 0.3,
+        "actor_strong_score": 0.6,
+        "expand_x": 0.478,
+        "expand_y": 0.1
+      },
+      "on_strong": "INCOMPLETE_EVIDENCE",
+      "on_ambiguous": "UNKNOWN"
+    }
+  ],
+  "provenance": {
+    "dev_set": "server/data/dev/s01_expert_v1 (전수자 영상 30장). static_spatial_v1 Test Set 미사용",
+    "zone": "dev COMPLETE 17장 feature 범위 ± 0.10(inner) / ± 0.25(outer), legacy s01_ref_v1과 같은 절차 (3-label 검출)",
+    "gate_calibration": {
+      "block": "A (t < 7.25 s 또는 9.0 ≤ t < 25.0 s)",
+      "frames": [
+        "s01dev_t006_50",
+        "s01dev_t006_75",
+        "s01dev_t007_00"
+      ],
+      "rule": {
+        "actor_strong_score": "block A interaction 프레임 최고 actor score의 최솟값 − 0.05 (0.05 단위 내림)",
+        "expand_x": "block A interaction 프레임에서 actor 중심을 포함하는 데 필요한 x 확장 + 0.25",
+        "expand_y": "같은 방식 y 확장 + 0.10",
+        "actor_candidate_score": "0.30 (target 후보 기준과 동일)"
+      },
+      "measured": {
+        "min_actor_score": 0.68,
+        "need_x": 0.228,
+        "need_y": 0.0
+      },
+      "block_a_complete_with_hand_check": [
+        {
+          "frame_id": "s01dev_t009_50",
+          "score": 0.639,
+          "center_in_region": false,
+          "actor_center_rel_y": -0.3187
+        },
+        {
+          "frame_id": "s01dev_t011_00",
+          "score": 0.573,
+          "center_in_region": false,
+          "actor_center_rel_y": -1.2164
+        },
+        {
+          "frame_id": "s01dev_t014_00",
+          "score": 0.867,
+          "center_in_region": false,
+          "actor_center_rel_y": -4.3277
+        },
+        {
+          "frame_id": "s01dev_t018_00",
+          "score": 0.453,
+          "center_in_region": false,
+          "actor_center_rel_y": -0.6132
+        },
+        {
+          "frame_id": "s01dev_t018_00",
+          "score": 0.333,
+          "center_in_region": false,
+          "actor_center_rel_y": -1.0401
+        },
+        {
+          "frame_id": "s01dev_t022_00",
+          "score": 0.51,
+          "center_in_region": false,
+          "actor_center_rel_y": -2.7729
+        }
+      ]
+    },
+    "validation": "block B (7.25 ≤ t < 9.0 s 또는 t ≥ 25.0 s)로 검증. 한 번의 컵 놓기 동작만 있어 A/B interaction 프레임은 같은 동작의 다른 시점",
+    "created": "2026-11-05 00:02:20"
+  }
+}
