@@ -52,6 +52,7 @@ class GPUModels:
             model_server.kill_orphans()          # 이전 서버가 강제로 꺼지며 남긴 llama-server (GPU 메모리를 잡고 있다)
 
     def up(self, *names):
+        names = [n for n in names if not model_server.is_remote(n)]          # 원격 GPU 서버 모델은 여기서 띄우지 않는다
         if not self.start:
             return
         for n in names:
@@ -61,6 +62,7 @@ class GPUModels:
             print(f"{n} ready {model_server.wait_ready(n, self.procs[n]):.1f}s", flush=True)
 
     def down(self, *names):
+        names = [n for n in names if not model_server.is_remote(n)]
         for n in names:
             p = self.procs.pop(n, None)
             if p is not None:
@@ -101,9 +103,24 @@ def main():
                     help="--experiment-log에 판정한 화면(jpg)도 저장 (테스트 참가자 동의 필요). 실기기 결과를 다시 돌려 볼 수 있다")
     ap.add_argument("--access-key", default=os.environ.get("WHATNEXT_ACCESS_KEY") or None,
                     help="팀 공용 AI 서버 접속 키 (환경 변수 WHATNEXT_ACCESS_KEY). 설정하면 X-Access-Key 헤더가 맞는 요청만 받는다")
+    ap.add_argument("--remote-gpu", default=os.environ.get("WHATNEXT_REMOTE_GPU") or None,
+                    help="원격 GPU 서버(model_gateway.py) 주소. 예: https://xxxx.trycloudflare.com (환경 변수 WHATNEXT_REMOTE_GPU)")
+    ap.add_argument("--remote-key", default=os.environ.get("WHATNEXT_REMOTE_KEY") or None,
+                    help="원격 GPU 서버 키 (환경 변수 WHATNEXT_REMOTE_KEY)")
+    ap.add_argument("--remote-models", default="analysis",
+                    help="원격으로 돌릴 모델: analysis(전수자 분석 Qwen3-VL-8B만, 권장) · all(모든 llama 모델) · 이름,이름")
     ap.add_argument("--https", action="store_true",
                     help="자체 서명 인증서로 HTTPS (같은 Wi-Fi 휴대폰 카메라용, 인증서는 runs/certs에 자동 생성)")
     a = ap.parse_args()
+    if a.remote_gpu:
+        from whatnext import remote
+        names = (remote.ANALYSIS_MODELS if a.remote_models == "analysis" else tuple(model_server.MODELS) if a.remote_models == "all"
+                 else tuple(x.strip() for x in a.remote_models.split(",") if x.strip()))
+        unknown = [n for n in names if n not in model_server.MODELS]
+        if unknown:
+            sys.exit(f"모르는 모델 이름: {unknown} (가능: {', '.join(model_server.MODELS)})")
+        remote.configure(a.remote_gpu, a.remote_key, names)
+        print(remote.describe(), flush=True)
     gpu = GPUModels(a.start_models)
     if a.preset == "gpu8":
         a.second_opinion, a.qa_llm = "lfm3", "lfm3"
@@ -121,7 +138,7 @@ def main():
     if a.second_opinion == "lfm3":
         from whatnext.verifiers.second_opinion import SecondOpinionVLM
         second = SecondOpinionVLM(OpenAICompatClient(model_server.url("lfm3-vl-2b"), model="lfm3-vl-2b", timeout_s=1.5, image_max_edge=768))
-    check = build_real_check_service(SpecRegistry([]), detector=det, second_opinion=second)
+    check = build_real_check_service(SpecRegistry([]), d1_url=model_server.url("d1-2b"), detector=det, second_opinion=second)
 
     def pipeline_factory():
         return _Swap(gpu, a, lambda: store)
@@ -155,7 +172,7 @@ def main():
                             save_frames=a.save_frames)
     from whatnext.d1_verifier import D1ServerClient
     from whatnext.qa import D1Answerability
-    app = WhatNextApp(store, check_service=check, qa_llm=qa_llm, qa_verifier=D1Answerability(D1ServerClient(timeout_s=2.0)),
+    app = WhatNextApp(store, check_service=check, qa_llm=qa_llm, qa_verifier=D1Answerability(D1ServerClient(model_server.url("d1-2b"), timeout_s=2.0)),
                       detector=det, pipeline_factory=pipeline_factory,
                       legacy_skill_files=LEGACY, experiment_log=log, recognizer_factory=recognizer_factory,
                       collect_examples=a.collect_examples, qa_glossary=a.qa_glossary,
@@ -184,16 +201,34 @@ def main():
 
 
 class _Swap:
-    """전수자 분석이 도는 동안 실시간 모델(d1, Qwen2B)을 내리고 Qwen3-VL-8B를 올렸다가, 끝나면 되돌린다 (8 GB GPU)."""
+    """전수자 분석이 도는 동안 실시간 모델(d1, Qwen2B)을 내리고 Qwen3-VL-8B를 올렸다가, 끝나면 되돌린다 (8 GB GPU).
+    분석은 한 번에 하나씩 한다: 둘이 동시에 돌면 같은 포트에 8B를 두 번 띄우거나, 먼저 끝난 쪽이 8B를 끄고 실시간 모델을
+    올려 다른 분석이 깨진다. 뒤에 온 영상은 '앞 분석을 기다리는 중'으로 줄을 선다."""
+
+    _lock = threading.Lock()
+    _waiting = 0
 
     def __init__(self, gpu, a, store_fn):
         self.gpu, self.a, self.store_fn = gpu, a, store_fn
 
     def run(self, *args, **kw):
+        progress = kw.get("progress") or (lambda *_: None)
+        if not _Swap._lock.acquire(blocking=False):
+            _Swap._waiting += 1
+            progress("queued", f"앞 영상 분석이 끝나길 기다리는 중 (대기 {_Swap._waiting}개)")
+            _Swap._lock.acquire()
+            _Swap._waiting -= 1
+        try:
+            return self._run(*args, **kw)
+        finally:
+            _Swap._lock.release()
+
+    def _run(self, *args, **kw):
         import argparse as _a
 
         import expert_pipeline
-        local = self.a.expert_observer == "local" and self.a.expert_vlm == "qwen8b"   # Qwen3-VL-8B만 GPU 교체
+        local = (self.a.expert_observer == "local" and self.a.expert_vlm == "qwen8b"   # Qwen3-VL-8B만 GPU 교체
+                 and not model_server.is_remote("qwen3-vl-8b"))                        # 원격 GPU로 분석하면 교체 없음 → 판정 계속
         if local:
             self.gpu.down(*realtime_models(self.a))
         srv = None

@@ -29,7 +29,7 @@
 
 ```text
 [전수자]  작업 영상 촬영 → POST /api/expert/videos (업로드)
-                                │  AI 서버가 분석 (진짜: 1~5분, 가짜: 20초)
+                                │  AI 서버가 분석 (진짜: 영상 길이의 약 2~5배, 가짜: 20초)
                                 │  음성 인식 → Step 나누기 → 완료 기준 → 참고 장면 → 자동 확인 방식 → "여기" 영역
                                 ▼
           초안(draft) 검토 화면  GET /review → 고치기 POST /edits → 승인 POST /approve
@@ -101,7 +101,7 @@
 ### 2-3. 휴대폰 앱에서 알아 둘 것
 
 AI 서버는 평범한 HTTP + JSON 서버라서 **개발 도구와 상관없이** 같은 방식으로 부른다. Android Studio(Kotlin·OkHttp·Retrofit), Xcode(Swift·URLSession), Flutter(`http`·Dio), React Native·Expo 모두 같다.
-AI 담당이 Expo 앱(iPhone·Android)으로 실제로 연동했고, 다른 HTTP 라이브러리가 보내는 방식도 시험했다. 시험한 방식은 길이를 미리 안 알리는 본문(chunked), `HEAD`, `Expect: 100-continue`, 연결 재사용, ExoPlayer·AVPlayer의 Range 요청이다.
+길이를 미리 안 알리는 본문(chunked), `HEAD`, `Expect: 100-continue`, 연결 재사용, ExoPlayer·AVPlayer의 Range 요청도 모두 지원한다(시험 완료).
 
 | 항목 | 내용 |
 |---|---|
@@ -656,6 +656,10 @@ AI가 답했어도 수행자가 [도움 요청]을 누르면, 그 질문을 전�
 
 `stage` 순서는 `stt` → `activity` → `observe` → `structure` → `validate` → `references` → `recognition` → `refine` → `capability` → `targets` → `done`이다. 진짜 서버는 일부 단계를 건너뛸 수 있다.
 진행률 %는 stage로 계산하면 된다(§9의 표).
+
+진짜 서버에서 분석은 **한 번에 하나씩** 돈다. 앞 분석이 끝나기를 기다리는 동안 `stage`는 `queued`이고 마지막 메시지는 "앞 영상 분석이 끝나길 기다리는 중 (대기 n개)"이다 (화면은 '대기 중'으로 보여 주면 된다).
+
+job에 붙는 `payload.upload`(업로드 크기·속도)와 `timing`(분석 시간)은 AI 담당 측정용이다. 화면에 쓰지 않아도 된다.
 
 ### 8-3. 전수자 Skill 목록 `GET /api/expert/skills`
 

@@ -36,6 +36,8 @@ class LLMUnavailable(LLMError):
 def _post(url, payload, timeout, headers=None, raw=None, method="POST"):
     data = raw if raw is not None else json.dumps(payload).encode("utf-8")
     h = {"Content-Type": "application/json"} if raw is None else {}
+    from .remote import auth_headers
+    h.update(auth_headers(url))                       # 원격 GPU 서버(model_gateway)로 가는 요청에만 키
     h.update(headers or {})
     req = urllib.request.Request(url, data=data, headers=h, method=method)
     try:

@@ -1,7 +1,7 @@
 # 진짜 AI 서버 (`ai/server`)
 
 > 앱이 실제로 쓰는 AI 서버예요. 전수자 영상 분석, 단계 완료 판정, "여기" 작업 위치, 장비 인식, 질문 답변이 모두 여기 있어요.
-> 예전 이름은 `v2_branch`였어요. 2차 설계 실험(v2)의 코드를 바탕으로 **전수자 → 수행자 시나리오 전체가 동작하도록** 이어 만들었어요. (v1·v2 실험 결과 요약: [../README.md §7](../README.md#7-v1--v2--server-이렇게-발전했어요))
+> AI 담당이 운영·개발하는 서버예요. 프론트·백엔드 팀원은 이 서버 대신 [가짜 AI 서버](../mock/README.md)로 개발하면 돼요.
 
 | 이런 걸 찾는다면 | 여기를 보세요 |
 |---|---|
@@ -38,11 +38,11 @@ server/
 ├─ whatnext/          서버 코드 (Python 패키지)
 │  ├─ expert/            전수자: 영상 → 레슨 초안 → 검토·승인
 │  ├─ verifiers/         완료 판정기 (범용 선택지 판정, 시간 상태, 자기 보정 …)
-│  └─ static/            웹 시험 화면 (수행자 learn.html, 전수자 expert.html)
+│  └─ static/            웹 시험 화면 (수행자 learn.html, 전수자 expert.html, 업로드·분석 측정 measure.html)
 ├─ scripts/           서버·모델 실행기, 전수자 분석 CLI, 실험 스크립트(exp_*)
 ├─ data/              레슨·평가 세트·설명서 (일부만 git에 올라가요, §5)
 ├─ docs/              라운드별 실험 기록, 설계 결정, 백엔드 계약
-├─ tests/             Python 278개 + js/ 48개 (GPU·네트워크 없이)
+├─ tests/             Python 282개 + js/ 48개 (GPU·네트워크 없이)
 ├─ runs/              실행 결과·로그 (git 제외)
 └─ requirements.txt   Python 패키지 목록
 ```
@@ -118,6 +118,8 @@ GPU가 8 GB라서 서버는 **실시간 모델과 전수자 분석 모델(Qwen3-
 | `--second-opinion lfm3` | `none` | 두 번째 의견 판정 (d1 + LFM3-VL-2B) |
 | `--expert-vlm` | `qwen8b` | 전수자 분석 모델. `gemini`면 GPU 교체가 없어 분석 중에도 판정이 계속돼요 (`ai/.env`에 `GEMINI_API_KEY`) |
 | `--expert-observer` | `local` | 관찰 단계: `local` · `gemini` · `replay`(저장된 관찰 재사용) |
+| `--remote-gpu URL`, `--remote-key 키` | 끔 | 모델을 원격 GPU 서버(`scripts/gpu/start_gpu.sh`의 게이트웨이)로 보내요 ([docs/gpu_server.md](docs/gpu_server.md)) |
+| `--remote-models` | `analysis` | 원격으로 보낼 모델: `analysis`(전수자 분석 Qwen3-VL-8B만 → 분석 중에도 판정이 안 멈춤) · `all` · 모델 이름 쉼표 목록 |
 | `--https` | 끔 | 자체 서명 인증서로 HTTPS (같은 Wi-Fi 휴대폰 브라우저 카메라용) |
 | `--collect-examples`, `--qa-glossary`, `--qa-manual-reference` | 끔 | 실험용 (현장 예시 수집, 용어 사전, 승인 안 된 설명서 참고) |
 
@@ -196,7 +198,7 @@ skills/buds_auto/
 
 ```powershell
 cd ai
-.\.venv\Scripts\python -m unittest discover -s server/tests     # 278개 (GPU·네트워크 없음, 약 30초)
+.\.venv\Scripts\python -m unittest discover -s server/tests     # 282개 (GPU·네트워크 없음, 약 30초)
 node --test server/tests/js/*.test.js                           # 48개 (손떨림 보정, 자동 관찰, 웹 화면 규칙)
 ```
 
@@ -232,15 +234,7 @@ node --test server/tests/js/*.test.js                           # 48개 (손떨�
 | 11R (11-15) | "여기"·AI 완료 판정 정확도 | [accuracy_round11.md](docs/accuracy_round11.md) |
 | 12R (11-16) | 남은 약점 (영역 이중 확인, 상자 따라가기) | [accuracy_round12.md](docs/accuracy_round12.md) |
 | 13R (11-16~17) | 실기기 반영 (물체 단위 "여기", 모든 단계 AI, 잘못된 행동 안내) | [realtime_round13.md](docs/realtime_round13.md) |
-| 14R (11-18) | 모바일 앱·앱 백엔드와 연동 (AI 담당이 연동 확인용으로 만든 임시 구현, 저장소에는 올리지 않음) | [backend_contract.md §3-1](docs/backend_contract.md) |
+| 14R (11-18) | 모바일 앱·백엔드 연동 계약 | [backend_contract.md](docs/backend_contract.md) |
 | 15R (11-18~19) | 휴대폰 시연 반영 ("여기" 배경 매칭 차단), 질문 답 보강, 팀 개발 (가짜 서버·공용 서버·접속 키) | [phone_demo_round15.md](docs/phone_demo_round15.md) |
 
-그 밖의 문서: [backend_contract.md](docs/backend_contract.md)(AI ↔ 백엔드 계약) · [filming_guide.md](docs/filming_guide.md)(전수자 촬영 가이드) · [mobile_test.md](docs/mobile_test.md)(휴대폰 실기기 테스트) · [visual_check_review.md](docs/visual_check_review.md) · [handheld_review.md](docs/handheld_review.md) · [research.md](docs/research.md)(사례·연구 조사) · [확장고려사항.md](docs/확장고려사항.md)(지금 범위 밖)
-
-### 지금 상태 (2026-11-19)
-
-- 시나리오 전체가 실제 모델로 동작해요(영상 4개 전체 흐름 44/44).
-- 휴대폰 시연에서 찾은 "여기"가 물체 옆에 그려지던 문제를 고쳤어요(잘못 22 → 4).
-- 팀 개발: 가짜 AI 서버(진짜와 형식 차이 0), 공용 진짜 서버(cloudflared + 접속 키), AI API 가이드.
-- 시연 저장소를 만들 때 설명서 제안(주의·사실)도 승인해요. 그래서 앱에서 "주의 · 설명서"와 "설명서" 출처 답이 보여요.
-- 테스트: Python 278, JS 48, 가짜 서버 18. (연동 확인: 임시 앱으로 Figma 화면 상태 44개, 앱 전체 흐름 E2E 통과)
+그 밖의 문서: [backend_contract.md](docs/backend_contract.md)(AI ↔ 백엔드 계약) · [filming_guide.md](docs/filming_guide.md)(전수자 촬영 가이드) · [mobile_test.md](docs/mobile_test.md)(휴대폰 실기기 테스트) · [gpu_server.md](docs/gpu_server.md)(업로드·분석 측정, GPU 서버 연결) · [visual_check_review.md](docs/visual_check_review.md) · [handheld_review.md](docs/handheld_review.md) · [research.md](docs/research.md)(사례·연구 조사) · [확장고려사항.md](docs/확장고려사항.md)(지금 범위 밖)

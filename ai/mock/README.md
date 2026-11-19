@@ -173,8 +173,7 @@ Invoke-RestMethod -Method Post http://127.0.0.1:8800/mock/config -ContentType "a
 | [mock_ai_server.py](mock_ai_server.py) | 서버 본체. 진짜 `WhatNextApp`에 가짜 부품을 끼우고, `/mock/*` 경로를 더해요 |
 | [fakes.py](fakes.py) | 가짜 부품: 판정(`ScriptedCheck`), 자기 보정(`FakeSelfCal`), "여기"(`FakeMatcher`), 장비 인식(`FakeRecognizer`), 영상 분석(`FakePipeline`), 설정(`MockConfig`) |
 | [placeholder_clip.mp4](placeholder_clip.mp4) | 대체 시연 영상 (3초, 회색 화면). 팀원 PC에서 모든 시연 영상 자리에 쓰여요 |
-| `clips/` | 실제 시연 영상 조각 (git 제외, AI 담당 PC에만. 있으면 대체 영상 대신 써요) |
-| [build_clips.py](build_clips.py) | 위 영상 조각을 다시 만드는 스크립트 (AI 담당용, 원본 영상 필요) |
+| [build_clips.py](build_clips.py) | (AI 담당용) 원본 영상에서 실제 시연 영상 조각 `clips/`를 만들어요. 팀원은 필요 없어요 |
 | [test_mock.py](test_mock.py) | 단위 테스트 18개 |
 | [check_figma_flows.py](check_figma_flows.py) | **Figma 화면 흐름 점검 70개**: 앱·백엔드 없이 AI API 가이드의 요청과 화면 규칙만으로 확인 |
 | [contract_probe.py](contract_probe.py) · [compare_contract.py](compare_contract.py) | 진짜·가짜 서버에 같은 요청 59개를 보내 응답 형식을 비교해요 |
@@ -190,7 +189,7 @@ ai\mock\.venv\Scripts\python -m unittest ai/mock/test_mock.py        # 단위 �
 ai\mock\.venv\Scripts\python ai/mock/check_figma_flows.py             # Figma 화면 흐름 70개 (앱·백엔드 없이)
 ```
 
-**AI 서버 API를 바꿨다면 (AI 담당)** 진짜와 가짜가 여전히 같은지 꼭 확인해요.
+**AI 서버 API를 바꿨다면 (AI 담당만)** 진짜와 가짜가 여전히 같은지 꼭 확인해요.
 
 1. 진짜 서버를 **버려도 되는 저장소**로 켜요. 질문 전달·수정·승인을 실제로 해요. 가짜와 같은 레슨 구성으로 만들려면 `mock_ai_server.prepare_store(경로)`를 쓰면 돼요.
 2. `python ai/mock/contract_probe.py <진짜 주소> real.json [--key 접속키]`
@@ -198,7 +197,6 @@ ai\mock\.venv\Scripts\python ai/mock/check_figma_flows.py             # Figma �
 4. `python ai/mock/compare_contract.py real.json mock.json > ai/mock/CONTRACT_REPORT.md` → **차이 0**이어야 해요
 5. [AI_API_GUIDE.md](../AI_API_GUIDE.md)를 고쳐요
 
-마지막 결과(2026-11-19): 요청 59개 · 같음 58 · 허용된 차이 1(예전 방식 Skill 표시) · **형식 차이 0**
 
 ---
 

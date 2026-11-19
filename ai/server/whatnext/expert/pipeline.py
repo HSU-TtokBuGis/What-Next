@@ -265,6 +265,23 @@ def change_point(xs, min_left=3, min_right=2):
     return bk
 
 
+def _timing(job, rep=None):
+    """분석 측정값: 업로드 뒤 대기, 단계별 시간, 분석 전체, 영상 길이 대비 배수."""
+    prog = job.get("progress") or []
+    end = time.time()
+    starts = [p for p in prog if p.get("stage") not in ("queued", "done")]
+    t_start = starts[0]["t"] if starts else job.get("created_at", end)
+    stages = {}
+    for a, b in zip(starts, starts[1:] + [{"t": end}]):
+        stages[a["stage"]] = round(stages.get(a["stage"], 0) + b["t"] - a["t"], 1)
+    video_s = ((rep or {}).get("media") or {}).get("duration")
+    out = {"queue_seconds": round(t_start - job.get("created_at", t_start), 1), "analysis_seconds": round(end - t_start, 1),
+           "stages": stages, "video_seconds": video_s}
+    if video_s:
+        out["analysis_per_video_second"] = round((end - t_start) / video_s, 2)
+    return out
+
+
 def _scrub(text):
     """응답(작업 기록)에 AI 담당 PC의 폴더 경로·사용자 이름이 보이지 않게 바꾼다."""
     from ..paths import AI_ROOT
@@ -293,6 +310,7 @@ def run_job(store, job_id, pipeline_factory):
         rep = pipeline_factory().run(str(video), p["skill_id"], title_hint=p.get("title"),
                                      equipment_hint=p.get("equipment"), progress=progress)
         job.update(status="done", result={"skill_id": p["skill_id"], "report": rep})
+        job["timing"] = _timing(job, rep)
     except Exception as e:
         traceback.print_exc()                             # 원인 추적은 AI 서버 창에 (전체 경로 포함)
         job.update(status="failed", error=_scrub(f"{type(e).__name__}: {e}")[:500], traceback=_scrub(traceback.format_exc())[-2000:])
