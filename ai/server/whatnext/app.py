@@ -325,14 +325,16 @@ class WhatNextApp:
         return {"answers": self.qa.session_updates(sess.skill.skill_id, sid)}
 
     # ---------- expert ----------
-    def start_job(self, video_path, skill_id, title=None, equipment=None, *, retry=False):
+    def start_job(self, video_path, skill_id, title=None, equipment=None, *, retry=False, upload=None):
         if self.pipeline_factory is None:
             raise ApiError(503, "전수자 분석 파이프라인이 설정되지 않았다")
         partial = retry and not (self.store.skill_path(skill_id) / "skill.json").is_file()   # 실패한 분석이 남긴 반쯤 만든 폴더
         if skill_id in self.performer.skills or (self.store.skill_path(skill_id).exists() and not partial):
             raise ApiError(409, f"이미 있는 skill_id: {skill_id}")
-        job = self.store.new_job("expert_video", {"video_path": self.store.rel(video_path), "skill_id": skill_id, "title": title,
-                                                  "equipment": equipment})
+        payload = {"video_path": self.store.rel(video_path), "skill_id": skill_id, "title": title, "equipment": equipment}
+        if upload:
+            payload["upload"] = upload                      # 업로드 측정 (크기·시간·속도) — 실제 휴대폰 업로드 속도 확인용
+        job = self.store.new_job("expert_video", payload)
         threading.Thread(target=run_job, args=(self.store, job["job_id"], self.pipeline_factory), daemon=True).start()
         return job
 
@@ -348,7 +350,7 @@ class WhatNextApp:
         ext = {"video/quicktime": ".mov", "video/webm": ".webm"}.get((handler.headers.get("Content-Type") or "").split(";")[0].strip(), ".mp4")
         dst = Path(self.upload_dir()) / f"{sid}_{int(time.time())}{ext}"
         dst.parent.mkdir(parents=True, exist_ok=True)
-        total = 0
+        total, t0 = 0, time.perf_counter()
         try:
             with open(dst, "wb") as f:
                 for chunk in read_body(handler, MAX_VIDEO, "영상이 너무 큽니다 (최대 2 GB). 1080p 이하로 찍거나 앱에서 줄여 올려 주세요"):
@@ -360,7 +362,7 @@ class WhatNextApp:
         if not total:
             dst.unlink(missing_ok=True)
             raise ApiError(400, "영상이 비어 있습니다 (본문 = 영상 bytes, Content-Type: video/mp4)")
-        return self.start_job(dst, sid, q.get("title"), q.get("equipment"))
+        return self.start_job(dst, sid, q.get("title"), q.get("equipment"), upload=_upload_stats("single", total, time.perf_counter() - t0))
 
     # ---------- 큰 영상 나눠 올리기 ----------
     def _upload_parts_dir(self, upload_id):
@@ -391,7 +393,7 @@ class WhatNextApp:
         d, n = self._upload_parts_dir(m[1]), int(m[2])
         if n > 9999:
             raise ApiError(400, "조각 번호는 0~9999")
-        tmp, total = d / f"part_{n:05d}.{uuid.uuid4().hex[:6]}.tmp", 0
+        tmp, total, t0 = d / f"part_{n:05d}.{uuid.uuid4().hex[:6]}.tmp", 0, time.perf_counter()
         try:
             with open(tmp, "wb") as f:
                 for chunk in read_body(handler, UPLOAD_PART_MAX, "조각이 너무 큽니다 (최대 100 MB)"):
@@ -404,6 +406,8 @@ class WhatNextApp:
             tmp.unlink(missing_ok=True)
             raise ApiError(400, "조각이 비어 있습니다")
         tmp.replace(d / f"part_{n:05d}")
+        with open(d / "timing.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"part": n, "bytes": total, "seconds": round(time.perf_counter() - t0, 3), "at": time.time()}) + "\n")
         return self.upload_status(m[1])
 
     def upload_complete(self, upload_id, body):
@@ -422,8 +426,11 @@ class WhatNextApp:
             for i in range(n):
                 with open(d / f"part_{i:05d}", "rb") as f:
                     shutil.copyfileobj(f, out, 1 << 20)
+        parts_t = [json.loads(x) for x in (d / "timing.jsonl").read_text(encoding="utf-8").splitlines()] if (d / "timing.jsonl").is_file() else []
+        wall = (max(p["at"] for p in parts_t) - meta["created_at"]) if parts_t else 0.0
+        up = _upload_stats("split", st["bytes"], wall, parts=n, receive_seconds=sum(p["seconds"] for p in parts_t))
         try:
-            job = self.start_job(dst, meta["skill_id"], meta.get("title"), meta.get("equipment"))
+            job = self.start_job(dst, meta["skill_id"], meta.get("title"), meta.get("equipment"), upload=up)
         except BaseException:
             dst.unlink(missing_ok=True)
             raise
@@ -721,8 +728,18 @@ class WhatNextApp:
 
     def serve(self, host="127.0.0.1", port=8800, *, access_key=None):
         return serve(self.performer, host, port, extra_routes=self.routes(), raw_routes=self.raw_routes(), access_key=access_key,
-                     pages={"/expert": "expert.html", "/": "learn.html", "/index.html": "learn.html", "/learn": "learn.html",
+                     pages={"/expert": "expert.html", "/measure": "measure.html", "/": "learn.html", "/index.html": "learn.html", "/learn": "learn.html",
                             "/demo": "performer_demo.html"})        # 기본 = 레슨(튜토리얼, E27). 기존 연속 확인 화면은 /demo
+
+
+def _upload_stats(mode, nbytes, seconds, **extra):
+    """업로드 측정값 + 서버 창 한 줄. seconds: single = 본문을 받은 시간, split = 시작부터 마지막 조각까지(앱 쪽 간격 포함)."""
+    mb = nbytes / 2**20
+    out = {"mode": mode, "bytes": nbytes, "mb": round(mb, 1), "seconds": round(seconds, 2),
+           "mb_per_s": round(mb / seconds, 2) if seconds > 0 else None, **extra}
+    print(f"[{time.strftime('%H:%M:%S')}] 업로드 {mode} {mb:.1f} MB · {seconds:.1f} s · "
+          f"{out['mb_per_s'] or '-'} MB/s" + (f" · 조각 {extra['parts']}개" if "parts" in extra else ""), flush=True)
+    return out
 
 
 def _need(body, key):

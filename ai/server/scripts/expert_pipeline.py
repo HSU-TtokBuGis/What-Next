@@ -36,7 +36,10 @@ def build(a, store):
         import model_server
         url = model_server.url("qwen3-vl-8b")
         client = OpenAICompatClient(url, model="qwen3-vl-8b", timeout_s=300, image_max_edge=640)
-        if not client.health():
+        if model_server.is_remote("qwen3-vl-8b"):
+            if not client.health():
+                raise RuntimeError(f"원격 GPU 서버의 qwen3-vl-8b에 연결할 수 없어요 ({url}). GPU 서버가 켜져 있는지, 주소·키를 확인해 주세요")
+        elif not client.health():
             srv = model_server.start("qwen3-vl-8b", AI / "server/runs/expert_qwen8b_server.log")
             try:
                 print(f"qwen3-vl-8b ready {model_server.wait_ready('qwen3-vl-8b', srv):.1f}s", flush=True)

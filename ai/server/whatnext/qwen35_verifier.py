@@ -69,7 +69,10 @@ CONNECT_TIMEOUT_S = 5.0  # Windows는 닫힌 localhost 포트 거부에 ~2초가
 def _http_transport(url, payload, timeout_s):
     """연결 단계 실패 → VerifierUnavailable (서버 없음), 응답 대기 초과 → TimeoutError (추론 지연)."""
     u = urllib.parse.urlsplit(url)
-    conn = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=CONNECT_TIMEOUT_S)
+    if u.scheme == "https":                           # 원격 GPU 서버 (cloudflared 터널 등)
+        conn = http.client.HTTPSConnection(u.hostname, u.port or 443, timeout=max(CONNECT_TIMEOUT_S, 5.0))
+    else:
+        conn = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=CONNECT_TIMEOUT_S)
     try:
         try:
             conn.connect()
@@ -78,8 +81,9 @@ def _http_transport(url, payload, timeout_s):
         conn.sock.settimeout(timeout_s)
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         try:
-            conn.request("GET" if data is None else "POST", u.path or "/", body=data,
-                         headers={"Content-Type": "application/json"})
+            from .remote import auth_headers
+            conn.request("GET" if data is None else "POST", (u.path or "/") + (f"?{u.query}" if u.query else ""), body=data,
+                         headers={"Content-Type": "application/json", **auth_headers(url)})
             resp = conn.getresponse()
             raw = resp.read().decode("utf-8", "replace")
         except (socket.timeout, TimeoutError) as exc:

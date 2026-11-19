@@ -1,6 +1,6 @@
 # 진짜 ↔ 가짜 AI 서버 응답 비교
 
-요청 59개 · 같음 58 · 허용된 차이 1 · **차이 0**
+요청 59개 · 같음 57 · 허용된 차이 2 · **차이 0**
 
 - 같음 `skills.list`
 - 같음 `skills.get`
@@ -59,6 +59,8 @@
 - 같음 `skills.list_after_approve`
 - 같음 `expert.upload_video`
 - 같음 `expert.job_running`
-- 같음 `expert.job_finished`
+- 허용 `expert.job_finished` — 진짜 분석 결과(report)는 파이프라인 단계별 상세를 담는다 (가짜는 요약만). 앱·백엔드는 status·progress·error·result.skill_id만 쓴다
+  - `.timing.analysis_per_video_second` 진짜 "num" / 가짜 (없음)
+  - `.timing.stages.refine` 진짜 (없음) / 가짜 "num"
 - 같음 `error.unknown_skill`
 - 같음 `error.unknown_session`

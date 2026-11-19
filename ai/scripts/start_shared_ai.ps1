@@ -4,12 +4,17 @@
 #   powershell -ExecutionPolicy Bypass -File ai\scripts\start_shared_ai.ps1
 #   ... -NewKey      접속 키를 새로 만든다 (키가 새어 나갔을 때. 팀원에게 새 키를 다시 알려야 한다)
 #   ... -Store <폴더> 다른 store를 쓴다 (기본: ai/server/runs/team_store, Skill 4개 승인 상태로 자동 준비)
+#   ... -RemoteGpu https://xxxx -RemoteKey <키>   전수자 영상 분석을 원격 GPU 서버(ai/scripts/gpu/start_gpu.sh analysis)로 →
+#                                               이 PC GPU는 실시간 판정만 하므로 분석 중에도 판정이 멈추지 않는다
 #
 # 팀원에게 알려 줄 것: 마지막에 나오는 AI_URL, AI_KEY 두 줄 (터널 주소는 켤 때마다 바뀐다)
 param(
     [switch]$NewKey,
     [string]$Store = "",
-    [int]$Port = 8800
+    [int]$Port = 8800,
+    [string]$RemoteGpu = "",
+    [string]$RemoteKey = "",
+    [string]$RemoteModels = "analysis"
 )
 $ErrorActionPreference = "Stop"
 $AI = (Resolve-Path "$PSScriptRoot\..").Path
@@ -37,7 +42,8 @@ if (-not $cf) { Write-Host "cloudflared가 없어요: winget install --id Cloudf
 # 3) store 준비 + 진짜 AI 서버 (새 창: 모델 로그 확인용. 끝낼 때 그 창에서 Ctrl+C)
 & $Py (Join-Path $AI "server\scripts\prepare_mobile_store.py") --store $Store
 $env:WHATNEXT_ACCESS_KEY = $key
-$aiArgs = "-NoExit", "-Command", "`$env:WHATNEXT_ACCESS_KEY='$key'; & '$Py' -u '$(Join-Path $AI 'server\scripts\whatnext_server.py')' --start-models --experiment-log --save-frames --port $Port --store '$Store' --host 127.0.0.1"
+$remoteArgs = if ($RemoteGpu) { " --remote-gpu '$RemoteGpu' --remote-key '$RemoteKey' --remote-models $RemoteModels" } else { "" }
+$aiArgs = "-NoExit", "-Command", "`$env:WHATNEXT_ACCESS_KEY='$key'; & '$Py' -u '$(Join-Path $AI 'server\scripts\whatnext_server.py')' --start-models --experiment-log --save-frames --port $Port --store '$Store' --host 127.0.0.1$remoteArgs"
 $aiWin = Start-Process powershell -ArgumentList $aiArgs -PassThru
 Write-Host "AI 서버를 새 창에서 시작했어요 (모델 준비 1~2분, 'skills:' 줄이 나오면 준비 완료)"
 

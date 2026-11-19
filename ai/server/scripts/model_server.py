@@ -8,6 +8,7 @@
 RTX 3050 8 GB 기준: d1-2B(≈2.4 GB) + qwen3.5-2B(≈2 GB)는 함께 띄울 수 있다. qwen3-vl-8b(≈6 GB)는 단독으로 띄운다(offline job).
 """
 
+import os
 import subprocess
 import sys
 import time
@@ -17,7 +18,10 @@ AI = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AI / "server"))
 from whatnext.llm import OpenAICompatClient  # noqa: E402
 
-RUNTIME = AI / "runtime" / "llama-b11960" / "llama.exe"
+# llama.cpp 실행 파일: Windows는 runtime/llama-b11960/llama.exe(serve 하위 명령). Linux GPU 서버는 설치 스크립트가 만든
+# runtime/llama/llama-server를 쓴다. 다른 위치면 환경 변수 WHATNEXT_LLAMA_BIN.
+RUNTIME = Path(os.environ.get("WHATNEXT_LLAMA_BIN") or (AI / "runtime" / "llama-b11960" / "llama.exe" if sys.platform == "win32"
+                                                         else AI / "runtime" / "llama" / "llama-server"))
 MODELS = {
     "qwen3-vl-8b": {"port": 8093, "model": "models/qwen3-vl-8b/Qwen3VL-8B-Instruct-Q4_K_M.gguf",
                     "mmproj": "models/qwen3-vl-8b/mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf", "ctx": 16384,
@@ -32,7 +36,14 @@ MODELS = {
 
 
 def url(name):
-    return f"http://127.0.0.1:{MODELS[name]['port']}"
+    """로컬 llama-server 또는 원격 GPU 서버(whatnext/remote.py가 설정된 경우)의 모델 주소."""
+    from whatnext.remote import model_url
+    return model_url(name, MODELS[name]["port"])
+
+
+def is_remote(name):
+    from whatnext.remote import is_remote as _r
+    return _r(name)
 
 
 def command(name):
@@ -40,7 +51,8 @@ def command(name):
     for p in (RUNTIME, AI / m["model"], AI / m["mmproj"]):
         if not Path(p).is_file():
             raise FileNotFoundError(p)
-    return [str(RUNTIME), "serve", "-m", str(AI / m["model"]), "--mmproj", str(AI / m["mmproj"]), "--mmproj-offload",
+    sub = [] if "llama-server" in RUNTIME.name else ["serve"]      # 통합 실행 파일(llama serve) / 예전 이름(llama-server)
+    return [str(RUNTIME), *sub, "-m", str(AI / m["model"]), "--mmproj", str(AI / m["mmproj"]), "--mmproj-offload",
             "-ngl", "99", "-c", str(m["ctx"]), "-np", "1", *m["extra"], "--host", "127.0.0.1", "--port", str(m["port"])]
 
 

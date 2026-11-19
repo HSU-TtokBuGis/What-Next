@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What-Next 업로드·분석 측정</title>
+<style>
+  :root { --bg: #f7f8f3; --card: #fff; --ink: #22262b; --sub: #5b6168; --line: #e3e6dc; --ok: #5b7a2a; --warn: #b3261e; --bar: #c8e36a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 8px 0 4px; }
+  p.sub { color: var(--sub); margin: 0 0 16px; font-size: 14px; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: var(--sub); margin: 8px 0 4px; }
+  input[type=text], input[type=password] { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; }
+  input[type=file] { width: 100%; font-size: 15px; }
+  button { width: 100%; padding: 14px; margin-top: 12px; border: 0; border-radius: 12px; background: var(--ink); color: #d8f27a; font-size: 16px; font-weight: 600; }
+  button:disabled { opacity: .5; }
+  .bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .bar > div { height: 100%; width: 0; background: var(--bar); transition: width .2s; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .err { color: var(--warn); font-size: 14px; white-space: pre-wrap; }
+  .ok { color: var(--ok); font-weight: 600; }
+  textarea { width: 100%; height: 150px; font-size: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>업로드·분석 측정</h1>
+  <p class="sub">휴대폰에서 실제 영상을 올려 <b>업로드 속도</b>와 <b>분석 시간</b>을 잽니다. 큰 영상도 50 MB 조각으로 나눠 올립니다.
+    측정용 초안이 하나 만들어집니다(전수자 '내 작업'에 보임).</p>
+
+  <div class="card">
+    <label>접속 키 (팀 공용 서버일 때만, 주소 뒤 <code>?key=</code>로 열면 자동)</label>
+    <input id="key" type="password" autocomplete="off" placeholder="비워 두면 키 없이">
+    <label>제목</label>
+    <input id="title" type="text" value="업로드 측정">
+    <label>영상 (휴대폰 앨범·촬영)</label>
+    <input id="file" type="file" accept="video/*">
+    <button id="go">측정 시작</button>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div class="card" id="upCard" hidden>
+    <b>1. 업로드</b> <span id="upState"></span>
+    <div class="bar"><div id="upBar"></div></div>
+    <table>
+      <tr><td>영상 크기</td><td id="upSize">-</td></tr>
+      <tr><td>보낸 양</td><td id="upSent">-</td></tr>
+      <tr><td>평균 속도</td><td id="upSpeed">-</td></tr>
+      <tr><td>걸린 시간</td><td id="upTime">-</td></tr>
+    </table>
+  </div>
+
+  <div class="card" id="anCard" hidden>
+    <b>2. 분석</b> <span id="anState"></span>
+    <div class="bar"><div id="anBar"></div></div>
+    <table id="anTable"></table>
+  </div>
+
+  <div class="card" id="sumCard" hidden>
+    <b>결과 (복사해서 AI 담당에게)</b>
+    <textarea id="sum" readonly></textarea>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("key")) $("key").value = qs.get("key");
+  const STAGE_PCT = { queued: 2, stt: 5, activity: 15, observe: 20, structure: 60, validate: 72, references: 76, recognition: 80,
+                      refine: 85, capability: 90, targets: 95, done: 100 };
+  const mb = b => (b / 1048576).toFixed(1) + " MB";
+  const sec = s => s < 90 ? s.toFixed(1) + "초" : Math.floor(s / 60) + "분 " + Math.round(s % 60) + "초";
+  const headers = extra => Object.assign($("key").value ? { "X-Access-Key": $("key").value } : {}, extra || {});
+
+  async function call(method, path, body, ctype) {
+    const r = await fetch(path, { method, headers: headers({ "Content-Type": ctype || "application/json" }),
+                                  body: body === undefined ? undefined : (ctype ? body : JSON.stringify(body)) });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((j && j.error) || ("HTTP " + r.status + (r.status === 413 ? " (너무 큼)" : "")));
+    return j;
+  }
+
+  $("go").onclick = async () => {
+    const f = $("file").files[0];
+    $("err").textContent = "";
+    if (!f) { $("err").textContent = "영상을 골라 주세요"; return; }
+    $("go").disabled = true;
+    $("upCard").hidden = false; $("anCard").hidden = true; $("sumCard").hidden = true;
+    $("upSize").textContent = mb(f.size);
+    const result = { 영상: f.name, 크기_MB: +(f.size / 1048576).toFixed(1), 기기: navigator.userAgent, 측정_시각: new Date().toLocaleString() };
+    try {
+      const skill = "measure_" + Date.now().toString(36);
+      const up = await call("POST", "/api/expert/uploads", { skill_id: skill, title: $("title").value || "업로드 측정",
+                                                            equipment: "측정", content_type: f.type || "video/mp4" });
+      const ps = up.part_size, n = Math.ceil(f.size / ps), t0 = performance.now();
+      let sent = 0;
+      for (let i = 0; i < n; i++) {
+        const part = f.slice(i * ps, Math.min(f.size, (i + 1) * ps));
+        for (let tryNo = 1; ; tryNo++) {                 // 끊기면 그 조각만 다시 (최대 3번)
+          try { await call("POST", `/api/expert/uploads/${up.upload_id}/parts/${i}`, part, "application/octet-stream"); break; }
+          catch (e) { if (tryNo >= 3) throw e; $("upState").textContent = `조각 ${i + 1} 다시 보내는 중…`; }
+        }
+        sent += part.size;
+        const s = (performance.now() - t0) / 1000;
+        $("upBar").style.width = (100 * sent / f.size) + "%";
+        $("upSent").textContent = `${mb(sent)} (${i + 1}/${n} 조각)`;
+        $("upSpeed").textContent = (sent / 1048576 / s).toFixed(2) + " MB/s  (" + (sent * 8 / 1e6 / s).toFixed(1) + " Mbps)";
+        $("upTime").textContent = sec(s);
+      }
+      const upSec = (performance.now() - t0) / 1000;
+      Object.assign(result, { 업로드_초: +upSec.toFixed(1), 업로드_MB_per_s: +(f.size / 1048576 / upSec).toFixed(2), 조각: n });
+      $("upState").innerHTML = '<span class="ok">완료</span>';
+      let job = await call("POST", `/api/expert/uploads/${up.upload_id}/complete`, { parts: n });
+      $("anCard").hidden = false;
+      const a0 = performance.now();
+      while (job.status === "queued" || job.status === "running") {
+        await new Promise(r => setTimeout(r, 2000));
+        job = await call("GET", `/api/expert/jobs/${job.job_id}`);
+        const last = (job.progress || []).slice(-1)[0];
+        $("anBar").style.width = (STAGE_PCT[job.stage || job.status] || 2) + "%";
+        $("anState").textContent = `${last ? last.message : "준비 중"} · ${sec((performance.now() - a0) / 1000)}`;
+      }
+      if (job.status !== "done") throw new Error("분석 실패: " + (job.error || job.status));
+      $("anBar").style.width = "100%";
+      $("anState").innerHTML = '<span class="ok">완료</span>';
+      const t = job.timing || {};
+      const rows = [["대기 (앞 분석)", t.queue_seconds], ["분석 전체", t.analysis_seconds], ["영상 길이", t.video_seconds]]
+        .concat(Object.entries(t.stages || {}).map(([k, v]) => ["· " + k, v]));
+      $("anTable").innerHTML = rows.filter(r => r[1] != null).map(r => `<tr><td>${r[0]}</td><td>${sec(+r[1])}</td></tr>`).join("");
+      Object.assign(result, { 서버가_받은_업로드: (job.payload || {}).upload, 분석: t, 초안: job.result && job.result.skill_id });
+      $("sumCard").hidden = false;
+      $("sum").value = JSON.stringify(result, null, 1);
+    } catch (e) {
+      $("err").textContent = String(e.message || e);
+    } finally {
+      $("go").disabled = false;
+    }
+  };
+})();
+</script>
+</body>
+</html>
