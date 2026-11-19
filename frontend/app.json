@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "왓넥스트",
+    "slug": "whatnext",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F9FBF2",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.whatnext.prototype",
+      "infoPlist": {
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true }
+      }
+    },
+    "android": {
+      "package": "app.whatnext.prototype",
+      "adaptiveIcon": {
+        "backgroundColor": "#F9FBF2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-video",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "작업 단계를 AI가 확인하고 작업 영상을 촬영하려면 카메라가 필요해요.",
+          "microphonePermission": "작업 과정을 음성으로 설명하며 촬영하려면 마이크가 필요해요.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "갤러리의 작업 영상을 올리려면 사진 보관함 접근이 필요해요."
+        }
+      ]
+    ]
+  }
+}

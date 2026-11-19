@@ -1,0 +1,12 @@
+{
+  "name": "whatnext-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What-Next 앱 백엔드 (프로토타입): 사용자·역할, 북마크, 저장한 답변, 보낸 도움 요청, 내 작업, 레슨 기록 + AI 서버 중계",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}
