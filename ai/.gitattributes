@@ -1,0 +1,6 @@
+# ai/ 줄바꿈 규칙
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.jpg binary
+*.png binary
+*.mp4 binary
