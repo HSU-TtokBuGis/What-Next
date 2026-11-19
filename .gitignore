@@ -1,0 +1,26 @@
+# 저장소 전체 공통 (폴더별 세부 규칙은 frontend/, backend/, ai/, scripts/ 의 .gitignore)
+
+# 패키지·가상환경
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# 비밀 정보 — 절대 올리지 않는다 (키는 메신저로 공유)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 실행 기록·로컬 DB
+*.log
+*.sqlite
+*.db
+
+# OS·편집기
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

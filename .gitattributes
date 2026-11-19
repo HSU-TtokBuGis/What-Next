@@ -1,0 +1,13 @@
+# 줄바꿈: 저장소에는 LF로 저장하고, 각자 PC 설정에 맞게 꺼낸다
+* text=auto
+
+# macOS·Linux 셸 스크립트는 항상 LF (CRLF면 "bad interpreter" 오류)
+*.sh text eol=lf
+
+# Windows PowerShell 스크립트는 CRLF
+*.ps1 text eol=crlf
+
+# 바이너리 (줄바꿈 변환 금지)
+*.jpg binary
+*.png binary
+*.mp4 binary
