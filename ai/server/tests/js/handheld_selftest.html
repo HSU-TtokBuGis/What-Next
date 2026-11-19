@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Performer HANDHELD selftest</title></head>
+<body style="margin:0">
+<!-- 가짜 카메라 y4m(손떨림 / 작업 synthetic)에서 실제 UI를 돌려 motion 분류·gate·자동 check·overlay tracking을 기록한다.
+     ?mode=handheld|strict|manual &dur=20 (초) &step=s01 &manual=1 (끝에 manual Step 자동 check 0 확인) &hold=1 (screenshot용) -->
+<iframe id="f" style="width:390px;height:780px;border:0" allow="camera"></iframe>
+<script>
+const Q = new URLSearchParams(location.search);
+const MODE = Q.get("mode") || "handheld", DUR = +(Q.get("dur") || 20), STEP = Q.get("step") || "s01";
+document.getElementById("f").src = `/?debug=1&check_mode=${MODE}` + (Q.get("extra") || "");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = [];
+async function until(fn, ms, what) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (fn()) return; } catch (_) {} await sleep(100); } throw new Error("timeout: " + what); }
+async function run() {
+  const f = document.getElementById("f");
+  await until(() => f.contentWindow.location.pathname === "/" && f.contentDocument.readyState === "complete" && f.contentWindow.__whatnext && f.contentDocument.getElementById("skill"), 15000, "iframe");
+  const W = f.contentWindow, D = f.contentDocument, $ = id => D.getElementById(id), S = () => W.__whatnext;
+  const vis = id => !$(id).classList.contains("hidden");
+  await until(() => $("skill").value, 10000, "skills");
+  $("start").click(); await until(() => !$("intro").classList.contains("hidden"), 5000, "intro");
+  $("camStart").click(); await until(() => S().camera === "CAMERA_READY", 20000, "camera");
+  const toStep = async sid => { while (S().view.step.step_id !== sid) { const from = S().view.step.step_id; $("next").click(); await sleep(150);
+                                 if (S().view.step.step_id === from) $("next").click(); await until(() => S().view.step.step_id !== from, 8000, "nav"); await sleep(200); } };
+  if (STEP !== "s01") await toStep(STEP);
+  const t0 = performance.now();
+  log.push({ at: "start", step: S().view.step.step_id, checkMode: S().checkMode, mode_buttons: [...$("modeSeg").querySelectorAll("button")].map(b => b.textContent) });
+  const tl = [], cls = {}, phases = [];
+  let lastPhase = null, lastSeen = null, gateOpen = 0, gateN = 0, trackApplied = 0, trackHidden = 0, maxOff = 0, firstCheck = null, firstStable = null;
+  const strictGate = { open: 0, n: 0 };
+  while (performance.now() - t0 < DUR * 1000) {
+    const s = S(), mo = s.motion;
+    if (mo && mo.motion_sample_version !== lastSeen) {
+      lastSeen = mo.motion_sample_version;
+      cls[mo.cls] = (cls[mo.cls] || 0) + 1;
+      gateN++; if (mo.scene === "STABLE") gateOpen++;
+      strictGate.n++; if (s.scene.state === "STABLE") strictGate.open++;
+      const tr = s.overlay && s.overlay.trackingDetail;
+      if (tr && tr.mode === "apply") { trackApplied++; maxOff = Math.max(maxOff, Math.hypot(tr.offset[0], tr.offset[1])); }
+      if (tr && tr.mode === "hide") trackHidden++;
+      if (tl.length < 400) tl.push([Math.round(performance.now() - t0), mo.cls[0] + (mo.material_pending ? "?" : ""), mo.scene[0], s.calls.auto_check, s.monitor.phase, +mo.shift_x, +mo.shift_y]);
+    }
+    if (s.calls.auto_check > 0 && firstCheck === null) firstCheck = Math.round(performance.now() - t0);
+    if (s.monitor.phase !== lastPhase) { phases.push({ t: Math.round(performance.now() - t0), phase: s.monitor.phase, auto_checks: s.calls.auto_check, motion: mo && mo.cls }); lastPhase = s.monitor.phase; }
+    if (s.monitor.phase === "COMPLETE_STABLE" && firstStable === null) firstStable = Math.round(performance.now() - t0);
+    await sleep(60);
+  }
+  const s = S(), r = s.lastResult;
+  log.push({ at: "summary", mode: s.checkMode, dur_s: DUR, motion_class_counts: cls, handheld_gate_open_rate: +(gateOpen / Math.max(1, gateN)).toFixed(3),
+             strict_gate_open_rate: +(strictGate.open / Math.max(1, strictGate.n)).toFixed(3), auto_checks: s.calls.auto_check,
+             checks_per_min: +(s.calls.auto_check / (DUR / 60)).toFixed(1), stale: s.calls.stale, time_to_first_check_ms: firstCheck,
+             time_to_complete_stable_ms: firstStable, final_phase: s.monitor.phase, final_status: r && r.status,
+             material_scene_version: s.motion && s.motion.material_scene_version, overlay: s.overlay && { shapes: s.overlay.shapes, reason: s.overlay.reason, tracking: s.overlay.trackingDetail },
+             tracking_applied_samples: trackApplied, tracking_hidden_samples: trackHidden, tracking_max_offset: +maxOff.toFixed(4),
+             last_frame_age_ms: s.lastFrameAge, guidance: r && r.guidance ? { hint: r.guidance.hint, correction: r.guidance.correction, message: r.guidance.message } : null,
+             mstatus: $("mstatus").textContent, result_text: $("result").textContent, debug: $("debug").textContent.slice(0, 400) });
+  log.push({ at: "phases", phases });
+  log.push({ at: "timeline", cols: ["t_ms", "cls", "gate", "auto_checks", "phase", "dx", "dy"], rows: tl });
+  if (Q.get("hold")) return new Promise(() => {});
+  if (Q.get("manual")) {
+    const before = S().calls.auto_check;
+    const from = S().view.step.step_id; $("next").click(); await sleep(150); if (S().view.step.step_id === from) $("next").click();
+    await until(() => S().view.step.step_id !== from, 8000, "to manual");
+    await sleep(3500);
+    log.push({ at: "manual_step_3s", step: S().view.step.step_id, mode: S().mode, auto_checks_added: S().calls.auto_check - before,
+               mstatus_visible: vis("mstatus"), overlay: S().overlay && S().overlay.reason });
+  }
+}
+run().then(() => ({ ok: true, log }), e => ({ ok: false, error: String(e), log }))
+     .then(res => fetch("/__selftest/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) }));
+</script>
+</body></html>

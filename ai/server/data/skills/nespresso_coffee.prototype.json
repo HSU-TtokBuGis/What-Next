@@ -1,0 +1,196 @@
+{
+ "schema_version": "approved_skill/1",
+ "capability_schema": "step_capability/1",
+ "skill_id": "nespresso_coffee",
+ "status": "approved_prototype",
+ "procedure": "server/data/procedures/nespresso_coffee.v2.json",
+ "verification_spec_dir": "server/data/verification_specs/nespresso_coffee/prototype",
+ "reference_dir": "server/data/skills/reference_frames/nespresso_coffee",
+ "note": "Approved Skill = Procedure(Step 내용) + Step별 verification capability + 승인된 target 영역 + 전수자 완료 장면. capability(검증 가능 여부)와 trigger mode(언제 검증)는 독립 — trigger는 client 설정이다. 모든 Step은 capability를 명시한다 (spec 없음 ≠ 자동 MANUAL).",
+ "targets": {
+  "cup_place_area": {
+   "source": "REFERENCE_RELATIVE",
+   "from_spec": "nespresso_coffee.s01.prototype.v1",
+   "reference_object": "coffee machine",
+   "note": "s01 spec의 승인 상대 위치(complete_feature_range)를 머신 box에 투영. 컵 검출과 무관"
+  },
+  "head_holder_area": {
+   "source": "FOCUS_AREA",
+   "from_spec": "nespresso_coffee.s04.focus_area_choice.v1",
+   "reference_object": "coffee machine",
+   "note": "s04 Focus Area 그대로. 헤드가 닫히면 헤드 윗면(버튼·레버 포함), 열리면 캡슐 홀더가 이 영역에 들어온다 (dev contact sheet 확인)"
+  },
+  "lever_area": {
+   "source": "FOCUS_AREA",
+   "frame": "reference",
+   "box": {
+    "x": [
+     -0.111,
+     1.142
+    ],
+    "y": [
+     -1.66,
+     -0.397
+    ]
+   },
+   "reference_object": "coffee machine",
+   "reference_min_score": 0.3,
+   "from": "server/data/verification_specs/nespresso_coffee/s06.focus_area_choice.json (sha256 7a661c771d586cdc…) focus_area — 레버·헤드 윗부분",
+   "note": "s06 lever orientation 검증은 실패했지만 이 영역은 레버 위치 안내로 쓴다 (판정에는 쓰지 않음)"
+  }
+ },
+ "steps": {
+  "s01": {
+   "capability": "AUTO_VERIFY",
+   "verification_spec_id": "nespresso_coffee.s01.prototype.v1",
+   "target": {
+    "region": "cup_place_area",
+    "label": "컵 놓을 위치"
+   },
+   "capability_reason": "SpatialRelationVerifier — 실제 iPhone에서 틀린 위치 INCOMPLETE / 정상 COMPLETE 확인"
+  },
+  "s02": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "lever_area",
+    "label": "레버"
+   },
+   "capability_reason": "결과 상태(헤드 열림) 후보 verifier가 promotion gate 미통과 — state_focus 실험 참조. 레버 위치·완료 장면으로 보조"
+  },
+  "s03": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "source": "SEMANTIC_ONLY",
+    "label": "캡슐 용기"
+   },
+   "capability_reason": "결과 상태가 '손에 든 캡슐'(일시적·손에 가려짐). 같은 결과는 s04(캡슐이 홀더 안)에서 자동 검증된다. 캡슐 용기의 승인된 상대 영역이 없어 의미 안내만"
+  },
+  "s04": {
+   "capability": "AUTO_VERIFY",
+   "verification_spec_id": "nespresso_coffee.s04.focus_area_choice.v1",
+   "target": {
+    "region": "head_holder_area",
+    "label": "캡슐 홀더"
+   },
+   "capability_reason": "FocusAreaChoiceVerifier — 실제 iPhone에서 정상 캡슐 COMPLETE 확인"
+  },
+  "s05": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "head_holder_area",
+    "label": "헤드"
+   },
+   "capability_reason": "결과 상태(헤드 닫힘) 후보 verifier가 promotion gate 미통과 — state_focus 실험 참조"
+  },
+  "s06": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "lever_area",
+    "label": "레버 (약 9시 위치)"
+   },
+   "capability_reason": "레버 방향 자동 검증은 이전 실험에서 viewpoint 일반화 실패(7–9시 분리 불가) — 결론 유지. 레버 영역·완료 장면으로 보조"
+  },
+  "s07": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "head_holder_area",
+    "label": "추출 버튼 불빛"
+   },
+   "capability_reason": "완료 기준이 '깜빡임이 2초 이상 멈춤' — 한 장으로는 판정 불가한 시간 상태. 시간 관찰 verifier 없음 (이번 범위 밖). 버튼이 있는 헤드 윗면을 표시",
+   "observe_seconds": 3
+  },
+  "s08": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "head_holder_area",
+    "label": "추출 버튼"
+   },
+   "capability_reason": "순간 동작(버튼 누름). 행동 인식은 하지 않는다. 결과(추출 시작)는 s09에서 관찰된다"
+  },
+  "s09": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "cup_place_area",
+    "label": "추출구 아래 컵"
+   },
+   "capability_reason": "완료 기준이 '커피가 2초 이상 떨어지지 않음' — 시간 상태. 컵 위치(추출구 아래)를 표시해 관찰을 보조",
+   "observe_seconds": 3
+  },
+  "s10": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "lever_area",
+    "label": "레버"
+   },
+   "capability_reason": "결과 상태(헤드 열림) 후보 verifier가 promotion gate 미통과 — state_focus 실험 참조"
+  },
+  "s11": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "head_holder_area",
+    "label": "캡슐 홀더"
+   },
+   "capability_reason": "결과 상태(홀더 비어 있음) 후보가 iPhone held-out에서 사용한 캡슐을 '비어 있음'으로 판정 (False COMPLETE) — 추가 데이터 필요"
+  },
+  "s12": {
+   "capability": "ASSISTED_MANUAL",
+   "target": {
+    "region": "head_holder_area",
+    "label": "헤드"
+   },
+   "capability_reason": "결과 상태(헤드 닫힘) 후보 verifier가 promotion gate 미통과 — state_focus 실험 참조"
+  }
+ },
+ "reference_frames": {
+  "note": "전수자 영상에서 ffmpeg로 추출 (새 CV 없음). Procedure references(shows=complete) 시각을 기본으로 하되, 그 시각에 손이 아직 대상을 잡고 있으면 dev 라벨에서 완료로 확인된 인접 시각을 썼다. Procedure 자체는 수정하지 않음",
+  "video": "test/inputs/test1_nespressoMachine.mp4",
+  "t": {
+   "s01": 9.0,
+   "s02": 13.5,
+   "s03": 16.2,
+   "s04": 19.5,
+   "s05": 22.75,
+   "s06": 27.25,
+   "s07": 52.0,
+   "s08": 53.0,
+   "s09": 146.0,
+   "s10": 157.25,
+   "s11": 158.0,
+   "s12": 162.0
+  },
+  "overridden_from_procedure": {
+   "s01": [
+    8.0,
+    "손이 컵 손잡이를 잡은 상태"
+   ],
+   "s03": [
+    14.5,
+    "캡슐을 집기 전"
+   ],
+   "s04": [
+    19.0,
+    "손을 떼는 순간 (motion blur)"
+   ],
+   "s05": [
+    22.5,
+    "손이 헤드를 누르는 중"
+   ],
+   "s06": [
+    26.5,
+    "손이 레버를 잡고 있음"
+   ],
+   "s10": [
+    156.5,
+    "헤드가 반쯤 들림"
+   ],
+   "s11": [
+    157.5,
+    "손이 헤드를 잡고 있음"
+   ]
+  }
+ },
+ "equipment": "커피 머신",
+ "equipment_en": "coffee machine",
+ "knowledge_dir": "server/data/skills/knowledge/nespresso_coffee",
+ "knowledge_note": "Q&A 근거: transcript.json = Whisper medium STT (server E1), observations.json = v1 Gemini Stage A 관찰을 INFERRED 제외 형식으로 변환"
+}

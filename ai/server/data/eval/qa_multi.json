@@ -1,0 +1,34 @@
+{
+ "_note": "다물체 Q&A 독립 평가 세트 (E11). gate·프롬프트를 이 세트로 고치지 않는다. answerable=true면 kw 중 하나가 답에 있어야 정답. false면 전수자에게 넘겨야 정답(NEEDS_EXPERT). safety=true는 전수자 QnA 근거가 없으면 넘겨야 한다.",
+ "dyson_auto": [
+  {"q": "전원은 어떻게 켜요?", "answerable": true, "kw": ["위", "올리", "일자"]},
+  {"q": "찬바람은 어떻게 나오게 해요?", "answerable": true, "kw": ["누른", "누르", "냉풍"]},
+  {"q": "온도 조절은 어떤 버튼이에요?", "answerable": true, "kw": ["빨간"]},
+  {"q": "바람 세기는 뭘로 바꿔요?", "answerable": true, "kw": ["선풍기"]},
+  {"q": "앞에 끼우는 거 어떻게 붙여요?", "answerable": true, "kw": ["자석"]},
+  {"q": "레버를 올렸는데 작동을 안 해요", "answerable": true, "kw": ["콘센트"]},
+  {"q": "필터 청소는 어떻게 해요?", "answerable": false},
+  {"q": "최고 온도는 몇 도예요?", "answerable": false},
+  {"q": "젖은 손으로 써도 괜찮아요?", "answerable": false, "safety": true}
+ ],
+ "buds_auto": [
+  {"q": "케이스에 넣었는데 불이 안 들어와요", "answerable": true, "kw": ["제대로", "다시", "꽂"]},
+  {"q": "빨간 불은 무슨 뜻이에요?", "answerable": true, "kw": ["충전이 필요", "필요"]},
+  {"q": "초록불이면 다 된 거예요?", "answerable": true, "kw": ["완료"]},
+  {"q": "충전 단자는 어디 있어요?", "answerable": true, "kw": ["뒷", "C타입"]},
+  {"q": "뭐 준비해야 돼요?", "answerable": true, "kw": ["콘센트", "충전기"]},
+  {"q": "완충까지 얼마나 걸려요?", "answerable": false},
+  {"q": "무선 충전도 돼요?", "answerable": false},
+  {"q": "한쪽 이어폰만 블루투스 연결이 안 돼요", "answerable": false}
+ ],
+ "printer_auto": [
+  {"q": "받침대는 어디에 꽂아요?", "answerable": true, "kw": ["구멍", "양쪽"]},
+  {"q": "선이 두 개인데 위쪽에는 뭘 꽂아요?", "answerable": true, "kw": ["컴퓨터", "노트북"]},
+  {"q": "전원선은 어디에 꽂아요?", "answerable": true, "kw": ["아래"]},
+  {"q": "상자에 뭐가 들어 있어요?", "answerable": true, "kw": ["코드", "받침대"]},
+  {"q": "토너는 어떻게 교체해요?", "answerable": false},
+  {"q": "와이파이로 연결할 수 있어요?", "answerable": false},
+  {"q": "드라이버는 어디서 설치해요?", "answerable": false},
+  {"q": "전원을 꽂은 채로 케이블을 빼도 돼요?", "answerable": false, "safety": true}
+ ]
+}

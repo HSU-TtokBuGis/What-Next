@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>s05/s12 head-closed manual-trigger E2E</title></head>
+<body style="margin:0">
+<!-- 실제 UI(MANUAL_TRIGGER)에서 s05·s12 [상태 확인]. 가짜 카메라 이미지 1장. ?hold=s05 이면 결과 화면에서 멈춤 (screenshot) -->
+<iframe id="f" style="width:390px;height:780px;border:0" allow="camera"></iframe>
+<script>
+const Q = new URLSearchParams(location.search);
+document.getElementById("f").src = "/?check_mode=manual" + (Q.has("debug") ? "&debug=1" : "");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = [];
+async function until(fn, ms, what) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (fn()) return; } catch (_) {} await sleep(100); } throw new Error("timeout: " + what); }
+async function run() {
+  const f = document.getElementById("f");
+  await until(() => f.contentWindow.location.pathname === "/" && f.contentDocument.readyState === "complete" && f.contentWindow.__whatnext && f.contentDocument.getElementById("skill"), 15000, "iframe");
+  const W = f.contentWindow, D = f.contentDocument, $ = id => D.getElementById(id), S = () => W.__whatnext;
+  const vis = id => !$(id).classList.contains("hidden");
+  await until(() => $("skill").value, 10000, "skills");
+  $("start").click(); await until(() => !$("intro").classList.contains("hidden"), 5000, "intro");
+  $("camStart").click(); await until(() => S().camera === "CAMERA_READY", 20000, "camera");
+  const go = async sid => { while (S().view.step.step_id !== sid) { const from = S().view.step.step_id; $("next").click(); await sleep(150);
+                             if (S().view.step.step_id === from) $("next").click(); await until(() => S().view.step.step_id !== from, 8000, "nav"); await sleep(200); } };
+  for (const sid of ["s05", "s12"]) {
+    await go(sid);
+    log.push({ at: sid + "_before", capability: S().view.step.capability, strategy: S().view.step.strategy, check_btn_visible: vis("autoActions"),
+               ref_visible: vis("refbox"), auto_checks: S().calls.auto_check });
+    $("check").click(); await until(() => !S().checkInFlight && S().lastResult, 20000, sid + " check");
+    await sleep(400);
+    const r = S().lastResult;
+    log.push({ at: sid + "_after", status: r.status, rule: r.evidence && r.evidence.rule, choice: r.evidence && r.evidence.choice,
+               p: r.evidence && r.evidence.choice_probability, reason: r.reason, latency_ms: r.latency_ms,
+               guidance: r.guidance && { kind: r.guidance.kind, hint: r.guidance.hint, message: r.guidance.message, focus: !!r.guidance.focus_region,
+                                         detected: r.guidance.detected_region, arrow: r.guidance.arrow },
+               overlay: S().overlay && S().overlay.shapes, result_text: $("result").textContent.slice(0, 140), auto_checks: S().calls.auto_check });
+    if (Q.get("hold") === sid) return new Promise(() => {});
+  }
+}
+run().then(() => ({ ok: true, log }), e => ({ ok: false, error: String(e), log }))
+     .then(res => fetch("/__selftest/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) }));
+</script>
+</body></html>

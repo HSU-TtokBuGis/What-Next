@@ -1,0 +1,155 @@
+{
+ "label": "hair dryer",
+ "views": [
+  {
+   "file": "v00.jpg",
+   "t": 0.5,
+   "score": 0.822
+  },
+  {
+   "file": "v01.jpg",
+   "t": 3.5,
+   "score": 0.799
+  },
+  {
+   "file": "v02.jpg",
+   "t": 6.5,
+   "score": 0.643
+  },
+  {
+   "file": "v03.jpg",
+   "t": 9.5,
+   "score": 0.565
+  },
+  {
+   "file": "v04.jpg",
+   "t": 12.5,
+   "score": 0.782
+  },
+  {
+   "file": "v05.jpg",
+   "t": 15.5,
+   "score": 0.506
+  },
+  {
+   "file": "v06.jpg",
+   "t": 18.5,
+   "score": 0.757
+  },
+  {
+   "file": "v07.jpg",
+   "t": 21.5,
+   "score": 0.761
+  },
+  {
+   "file": "v08.jpg",
+   "t": 24.5,
+   "score": 0.811
+  },
+  {
+   "file": "v09.jpg",
+   "t": 27.5,
+   "score": 0.88
+  },
+  {
+   "file": "v10.jpg",
+   "t": 30.5,
+   "score": 0.856
+  },
+  {
+   "file": "v11.jpg",
+   "t": 33.5,
+   "score": 0.867
+  },
+  {
+   "file": "v12.jpg",
+   "t": 36.5,
+   "score": 0.862
+  },
+  {
+   "file": "v13.jpg",
+   "t": 39.5,
+   "score": 0.852
+  },
+  {
+   "file": "v14.jpg",
+   "t": 42.5,
+   "score": 0.857
+  },
+  {
+   "file": "v15.jpg",
+   "t": 45.5,
+   "score": 0.872
+  },
+  {
+   "file": "v16.jpg",
+   "t": 48.5,
+   "score": 0.905
+  },
+  {
+   "file": "v17.jpg",
+   "t": 51.5,
+   "score": 0.844
+  },
+  {
+   "file": "v18.jpg",
+   "t": 54.5,
+   "score": 0.899
+  },
+  {
+   "file": "v19.jpg",
+   "t": 57.5,
+   "score": 0.87
+  },
+  {
+   "file": "v20.jpg",
+   "t": 60.5,
+   "score": 0.857
+  },
+  {
+   "file": "v21.jpg",
+   "t": 63.5,
+   "score": 0.869
+  },
+  {
+   "file": "v22.jpg",
+   "t": 66.5,
+   "score": 0.888
+  },
+  {
+   "file": "v23.jpg",
+   "t": 69.5,
+   "score": 0.835
+  },
+  {
+   "file": "v24.jpg",
+   "t": 72.5,
+   "score": 0.469
+  },
+  {
+   "file": "v25.jpg",
+   "t": 75.5,
+   "score": 0.444
+  },
+  {
+   "file": "v26.jpg",
+   "t": 78.5,
+   "score": 0.658
+  },
+  {
+   "file": "v27.jpg",
+   "t": 81.5,
+   "score": 0.776
+  },
+  {
+   "file": "v28.jpg",
+   "t": 84.5,
+   "score": 0.794
+  },
+  {
+   "file": "v29.jpg",
+   "t": 87.5,
+   "score": 0.795
+  }
+ ]
+}

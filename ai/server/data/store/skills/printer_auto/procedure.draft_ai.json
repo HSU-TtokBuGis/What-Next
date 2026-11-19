@@ -1,0 +1,292 @@
+{
+ "procedure_id": "printer_auto",
+ "version": "0.1.0-draft",
+ "title": "Samsung Printer Assembly Manual",
+ "status": "draft",
+ "source": {
+  "video": "test/inputs/printer_assembly.mp4",
+  "video_duration_sec": 101.448,
+  "equipment": "printer",
+  "equipment_en": "printer",
+  "pipeline": {
+   "stt": "faster-whisper-medium@cpu",
+   "observer": "local_vlm_keyframes:openai-compat:qwen3-vl-8b"
+  },
+  "conversion": "AI 초안 (전수자 검토 전)"
+ },
+ "steps": [
+  {
+   "step_id": "s01",
+   "order": 1,
+   "instruction": "손잡이를 내려줍니다.",
+   "visual_target": {
+    "name": "손잡이",
+    "where": "프린터 본체",
+    "name_en": "handle"
+   },
+   "criteria": {
+    "complete": [
+     "손잡이가 내려져 케이스가 완전히 분리되어 바닥에 놓여 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 10.55,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 19.08,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     14.69
+    ],
+    "observation_range": [
+     11.3,
+     18.08
+    ],
+    "observation_ids": [
+     2
+    ],
+    "source_speech": "먼저 여기 삼성이라고 써져있는 손잡이를 내려줍니다.",
+    "observed_after": [
+     "손잡이가 내려져 케이스가 완전히 분리되어 바닥에 놓여 있다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s02",
+   "order": 2,
+   "instruction": "받침대를 양쪽의 구멍 2개 방향에 맞춰서 꽂아줍니다.",
+   "visual_target": {
+    "name": "받침대",
+    "where": "프린터 본체",
+    "name_en": "tray"
+   },
+   "criteria": {
+    "complete": [
+     "받침대가 손잡이와 함께 부착되어 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 17.08,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 53.2,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     23.79,
+     36.14,
+     47.99
+    ],
+    "observation_range": [
+     18.08,
+     53.2
+    ],
+    "observation_ids": [
+     3,
+     4,
+     5
+    ],
+    "source_speech": "이 받침대를 보이시는 양쪽의 구멍 2개 방향에 맞춰서 꽂아줍니다.",
+    "observed_after": [
+     "받침대가 프린터 본체에서 완전히 뽑혀 나와 있으며, 레버가 아래로 내려간 상태이다.",
+     "종이함이 완전히 뽑혀 나와 있으며, 손이 종이함의 손잡이를 잡고 있다",
+     "받침대가 완전히 뽑혀 프린터 본체에서 분리되어 있고, 손잡이가 아래쪽으로 내려져 있다."
+    ],
+    "tip": "",
+    "spoken_results": [
+     "잘 꽂아주면 이렇게 받침대가 손잡이와 함께 이렇게 부착이 된 것을 확인하실 수 있습니다."
+    ]
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s03",
+   "order": 3,
+   "instruction": "컴퓨터, 노트북과 연결할 콘센트를 위쪽 구멍에 꽂아줍니다.",
+   "visual_target": {
+    "name": "콘센트",
+    "where": "프린터 뒷면",
+    "name_en": "cable"
+   },
+   "criteria": {
+    "complete": [
+     "콘센트가 프린터 뒷면의 단자에 꽂혀 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 66.17,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 79.22,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     73.57
+    ],
+    "observation_range": [
+     67.42,
+     79.72
+    ],
+    "observation_ids": [
+     7
+    ],
+    "source_speech": "먼저 컴퓨터, 노트북과 연결할 이 콘센트를 위쪽 구멍에 꽂아줍니다.",
+    "observed_after": [
+     "케이블이 프린터 뒷면의 단자에 꽂혀 있다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s04",
+   "order": 4,
+   "instruction": "전원 콘센트를 3개의 구멍에 맞춰서 아래쪽 구멍에 꽂아줍니다.",
+   "visual_target": {
+    "name": "전원 콘센트",
+    "where": "프린터 뒷면",
+    "name_en": "power cable"
+   },
+   "criteria": {
+    "complete": [
+     "전원 콘센트가 프린터 뒷면의 단자에 꽂혀 있다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 78.37,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/printer_assembly.mp4",
+     "t": 101.2,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     86.17,
+     96.96
+    ],
+    "observation_range": [
+     79.87,
+     101.45
+    ],
+    "observation_ids": [
+     8,
+     9
+    ],
+    "source_speech": "이후 두 번째 콘센트인 전원 콘센트를 보이시는 이 3개의 구멍에 맞춰서 아래쪽 구멍에 꽂아줍니다.",
+    "observed_after": [
+     "콘센트가 케이블과 연결되어 있으며, 콘센트가 케이블의 끝에 꽂혀 있다",
+     "프린터 상단 덮개는 열려 있고, 출력트레이가 완전히 내려져 있다."
+    ],
+    "tip": "",
+    "spoken_results": [
+     "이렇게 하시면 컴퓨터와 전원 콘센트에만 꽂으면 프린터 조립이 완료가 됩니다."
+    ]
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  }
+ ]
+}

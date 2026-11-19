@@ -1,0 +1,138 @@
+{
+ "schema_version": "approved_skill/1",
+ "capability_schema": "step_capability/2",
+ "skill_id": "printer_auto",
+ "status": "draft",
+ "title": "Samsung Printer Assembly Manual",
+ "equipment": "printer",
+ "equipment_en": "printer",
+ "procedure": "server/data/store/skills/printer_auto/procedure.json",
+ "verification_spec_dir": "server/data/store/skills/printer_auto/specs",
+ "reference_dir": "server/data/store/skills/printer_auto/reference_frames",
+ "knowledge_dir": "server/data/store/skills/printer_auto/knowledge",
+ "targets": {
+  "t_s01": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.017,
+    0.243,
+    0.717,
+    0.633
+   ],
+   "image": "server/data/store/skills/printer_auto/reference_frames/s01.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4602246,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4605238
+  },
+  "t_s02": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.186,
+    0.673,
+    0.999,
+    0.998
+   ],
+   "image": "server/data/store/skills/printer_auto/reference_frames/s02.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4605155,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.460528
+  },
+  "t_s03": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "image": "server/data/store/skills/printer_auto/reference_frames/s03.jpg",
+   "box": [
+    0.3,
+    0.44,
+    0.42,
+    0.56
+   ],
+   "status": "confirmed",
+   "proposed_by": "expert",
+   "edited_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4608192
+  }
+ },
+ "steps": {
+  "s01": {
+   "target": {
+    "region": "t_s01",
+    "label": "손잡이"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "printer_auto.s01.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s02": {
+   "target": {
+    "region": "t_s02",
+    "label": "받침대"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "printer_auto.s02.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s03": {
+   "target": {
+    "region": "t_s03",
+    "label": "콘센트"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "printer_auto.s03.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s04": {
+   "target": {
+    "label": "전원 콘센트"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "printer_auto.s04.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  }
+ },
+ "reference_frames": {
+  "video": "test/inputs/printer_assembly.mp4",
+  "t": {
+   "s01": 19.08,
+   "s02": 53.2,
+   "s03": 79.22,
+   "s04": 101.2
+  },
+  "before_t": {
+   "s01": 10.55,
+   "s02": 17.08,
+   "s03": 66.17,
+   "s04": 78.37
+  },
+  "hands_in_complete": {
+   "s01": 0,
+   "s02": 0,
+   "s03": 0,
+   "s04": 0
+  }
+ },
+ "created_at": 1794658408.7202456,
+ "review": {
+  "status": "pending",
+  "history": [
+   {
+    "at": 1794744185.25638,
+    "by": "claude_as_expert(E27)",
+    "edited": [
+     "s01",
+     "s02",
+     "s03",
+     "s04"
+    ],
+    "removed": [],
+    "previous_titles": "Samsung Printer Assembly Manual"
+   }
+  ]
+ }
+}

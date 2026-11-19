@@ -1,8 +1,37 @@
+# ai/ 폴더는 아래 다섯 가지만 git에 올린다. 그 밖의 것(지난 실험 v1·v2, 모델, 원본 영상, 테스트 촬영본,
+# 디자인 시안, 가상환경, 키 등)은 모두 제외 — AI 담당 PC에만 둔다.
+/*
+!/.gitignore
+!/.gitkeep
+!/README.md
+!/server/
+!/mock/
+!/scripts/
+
+# ---- 올리는 폴더 안에서도 빼는 것 ----
 __pycache__/
 *.pyc
 .venv/
 .env
-test/outputs/*
-!test/outputs/.gitkeep
-test/samples/*
-!test/samples/.gitkeep
+
+# server (완성된 AI 서버, 예전 이름 v2_branch) — 실행 산출물만 제외
+server/runs/
+server/data/uploads/
+# store: 시연 레슨 4개만 올린다 (가짜 AI 서버·E2E·팀 공용 서버가 쓴다). 나머지·작업 파일(work/)은 제외
+server/data/store/*
+!server/data/store/skills/
+server/data/store/skills/*
+!server/data/store/skills/buds_auto/
+!server/data/store/skills/nespresso_auto/
+!server/data/store/skills/printer_auto/
+!server/data/store/skills/dyson_auto/
+server/data/store/skills/*/work/
+server/data/benchmark/*/images/
+server/data/dev/*/images/
+# 평가용 검수 사진 (배경에 개인 공간이 보임 — 공개 저장소에 올리지 않는다. 기능·테스트와 무관)
+server/data/benchmark/**/*.jpg
+server/data/dev/**/*.jpg
+server/whatnext_test_*/
+
+# 팀 공용 AI 서버 접속 키 (start_shared_ai.ps1이 만든다, 공유는 메신저로)
+.shared_ai_key

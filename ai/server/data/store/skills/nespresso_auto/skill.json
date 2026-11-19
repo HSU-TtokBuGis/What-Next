@@ -1,0 +1,356 @@
+{
+ "schema_version": "approved_skill/1",
+ "capability_schema": "step_capability/2",
+ "skill_id": "nespresso_auto",
+ "status": "draft",
+ "title": "Nespresso 캡슐 머신 사용 매뉴얼",
+ "equipment": "Nespresso 캡슐 머신",
+ "equipment_en": "coffee machine",
+ "procedure": "server/data/store/skills/nespresso_auto/procedure.json",
+ "verification_spec_dir": "server/data/store/skills/nespresso_auto/specs",
+ "reference_dir": "server/data/store/skills/nespresso_auto/reference_frames",
+ "knowledge_dir": "server/data/store/skills/nespresso_auto/knowledge",
+ "targets": {
+  "t_s01": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.338,
+    0.645,
+    0.738,
+    0.904
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s01.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4472232,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4500794
+  },
+  "t_s02": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s02.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.447511,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4500885
+  },
+  "t_s03": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.42,
+    0.44,
+    0.7,
+    0.6
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s03.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.447819,
+   "edited_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4505277
+  },
+  "t_s04": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.196,
+    0.213,
+    0.856,
+    0.875
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s04.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.448063,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4505348
+  },
+  "t_s05": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.076,
+    0.071,
+    0.796,
+    0.767
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s05.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.448344,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4505374
+  },
+  "t_s06": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.46,
+    0.37,
+    0.58,
+    0.45
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s06.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4485908,
+   "edited_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.450937
+  },
+  "t_s07": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.137,
+    0.219,
+    0.707,
+    0.407
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s07.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.448827,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4509444
+  },
+  "t_s08": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.306,
+    0.767,
+    0.786,
+    0.998
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s08.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4491835,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.450947
+  },
+  "t_s09": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.226,
+    0.0,
+    1.0,
+    0.345
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s09.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4496546,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4509492
+  },
+  "t_s11": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.112,
+    0.076,
+    0.862,
+    0.627
+   ],
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s11.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4500656,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4513123
+  },
+  "t_s10": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "image": "server/data/store/skills/nespresso_auto/reference_frames/s10.jpg",
+   "box": [
+    0.25,
+    0.25,
+    0.8,
+    0.55
+   ],
+   "status": "confirmed",
+   "proposed_by": "expert",
+   "edited_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4513066
+  }
+ },
+ "steps": {
+  "s01": {
+   "target": {
+    "region": "t_s01",
+    "label": "컵"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s01.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s02": {
+   "target": {
+    "region": "t_s02",
+    "label": "레버"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s02.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s03": {
+   "target": {
+    "region": "t_s03",
+    "label": "캡슐"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s03.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s04": {
+   "target": {
+    "region": "t_s04",
+    "label": "뚜껑"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s04.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s05": {
+   "target": {
+    "region": "t_s05",
+    "label": "레버"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s05.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s06": {
+   "target": {
+    "region": "t_s06",
+    "label": "불빛"
+   },
+   "capability": "ASSISTED_MANUAL",
+   "capability_reason": "표시등 깜빡임은 휴대 촬영에서 자동 판정이 불안정 (E4) — 표시 영역을 2초 이상 지켜보고 직접 확인",
+   "observe_seconds": 3
+  },
+  "s07": {
+   "target": {
+    "region": "t_s07",
+    "label": "중앙 버튼"
+   },
+   "capability": "ASSISTED_MANUAL",
+   "capability_reason": "누르는 동안만 유지되거나 화면에 남지 않는 상태 — 사진으로 확인할 수 없음. 표시 위치를 보고 직접 확인"
+  },
+  "s08": {
+   "target": {
+    "region": "t_s08",
+    "label": "커피"
+   },
+   "capability": "ASSISTED_MANUAL",
+   "capability_reason": "전수자 영상 보정 실패: {'auc': 0.875, 'n_active': 44, 'n_still': 2, 'active_p10_p50': [3.712, 6.8], 'still_p50_p90': [4.014, 4.596], 'labels_tried': ['coffee', 'cup', 'container'], 'label': 'coffee', 'windows': 46, 'range': [55.34, 151.68], 'energies': [[57.34, 4.122], [59.34, 1.927], [61.34, 1.892], [63.34, 2.073], [65.34, 2.748], [67.34, 5.137], [69.34, 3.6], [71.34, 3.973], [73.34, 5.969], [75.34, 6.355], [77.34, 5.65], [79.34, 6.378], [81.34, 6.752], [83.34, 7.962], [85.34, 20.42], [87.34, 18.126], [89.34, 9.004], [91.34, 8.81], [93.34, 7.167], [95.34, 8.646], [97.34, 6.434], [99.34, 9.069], [101.34, 8.307], [103.34, 7.289], [105.34, 6.543], [107.34, 6.638], [109.34, 5.612], [111.34, 4.915], [113.34, 8.765], [115.34, 6.847], [117.34, 7.685], [119.34, 7.139], [121.34, 6.906], [123.34, 8.588], [125.34, 9.348], [127.34, 9.471], [129.34, 7.812], [131.34, 9.638], [133.34, 8.348], [135.34, 6.878], [137.34, 5.7], [139.34, 6.136], [141.34, 5.212], [143.34, 5.337], [145.34, 4.741], [147.34, 3.288]], 'split_t': 145.34} — 표시 영역을 2초 이상 지켜보고 직접 확인",
+   "observe_seconds": 3
+  },
+  "s09": {
+   "target": {
+    "region": "t_s09",
+    "label": "레버"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s09.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s10": {
+   "target": {
+    "region": "t_s10",
+    "label": "캡슐"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s10.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s11": {
+   "target": {
+    "region": "t_s11",
+    "label": "뚜껑"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "nespresso_auto.s11.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  }
+ },
+ "reference_frames": {
+  "video": "test/inputs/test1_nespressoMachine.mp4",
+  "t": {
+   "s01": 8.1,
+   "s02": 16.0,
+   "s03": 19.17,
+   "s04": 23.48,
+   "s05": 29.4,
+   "s06": 53.29,
+   "s07": 56.34,
+   "s08": 151.68,
+   "s09": 158.35,
+   "s10": 163.04,
+   "s11": 163.04
+  },
+  "before_t": {
+   "s01": 3.41,
+   "s02": 7.1,
+   "s03": 13.5,
+   "s04": 18.17,
+   "s05": 22.73,
+   "s06": 27.65,
+   "s07": 51.79,
+   "s08": 54.34,
+   "s09": 151.18,
+   "s10": 156.1,
+   "s11": 156.1
+  },
+  "hands_in_complete": {
+   "s01": 0,
+   "s02": 0,
+   "s03": 0,
+   "s04": 0,
+   "s05": 0,
+   "s06": 0,
+   "s07": 0,
+   "s08": 0,
+   "s09": 0,
+   "s10": 0,
+   "s11": 0
+  }
+ },
+ "created_at": 1794647282.6930914,
+ "review": {
+  "status": "pending",
+  "history": [
+   {
+    "at": 1794744185.2262225,
+    "by": "claude_as_expert(E27)",
+    "edited": [
+     "s02",
+     "s03",
+     "s04",
+     "s05",
+     "s06",
+     "s07",
+     "s08",
+     "s09",
+     "s10",
+     "s11"
+    ],
+    "removed": [],
+    "previous_titles": "Nespresso 캡슐 머신 사용 매뉴얼"
+   }
+  ]
+ }
+}

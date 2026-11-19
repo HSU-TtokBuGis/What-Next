@@ -1,0 +1,483 @@
+{
+ "procedure_id": "dyson_auto",
+ "version": "0.1.0-draft",
+ "title": "다이슨 드라이기 사용방법",
+ "status": "draft",
+ "source": {
+  "video": "test/inputs/dyson_dryer.mp4",
+  "video_duration_sec": 121.118,
+  "equipment": "hair dryer",
+  "equipment_en": "hair dryer",
+  "pipeline": {
+   "stt": "faster-whisper-medium@cpu",
+   "observer": "local_vlm_keyframes:openai-compat:qwen3-vl-8b"
+  },
+  "conversion": "AI 초안 (전수자 검토 전)"
+ },
+ "steps": [
+  {
+   "step_id": "s01",
+   "order": 1,
+   "instruction": "레버를 위로 올리며 일자로 그려진 쪽으로 이동해 전원을 켭니다.",
+   "visual_target": {
+    "name": "레버",
+    "where": "손잡이",
+    "name_en": "lever"
+   },
+   "criteria": {
+    "complete": [
+     "레버가 위쪽으로 올라가며 화면 기준으로 왼쪽을 향하고 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 36.92,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 46.23,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     41.95
+    ],
+    "observation_range": [
+     38.42,
+     45.48
+    ],
+    "observation_ids": [
+     6
+    ],
+    "source_speech": "위로 올려서 이렇게 일자로 그려져 있는 쪽으로 레버를 올리면 전원이 켜진 상태입니다.",
+    "observed_after": [
+     "레버는 위쪽으로 올라가며, 화면 기준으로 왼쪽을 향한다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s02",
+   "order": 2,
+   "instruction": "전원 레버 아래에 있는 스위치를 누릅니다.",
+   "visual_target": {
+    "name": "스위치",
+    "where": "손잡이",
+    "name_en": "switch"
+   },
+   "criteria": {
+    "complete": [
+     "스위치가 아래로 움직여 전원이 켜진 상태입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 48.32,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 60.99,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     53.68,
+     59.74
+    ],
+    "observation_range": [
+     49.82,
+     60.99
+    ],
+    "observation_ids": [
+     8,
+     9
+    ],
+    "source_speech": "그리고 현재 여기 아래 보이는 전원 레버 아래 이 스위치는 냉풍을 작동시킬 수 있는 스위치입니다.",
+    "observed_after": [
+     "스위치가 아래로 움직여 전원이 켜진 상태이다",
+     "상단 버튼이 눌린 상태로, 냉풍 모드가 활성화된 것으로 보인다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s03",
+   "order": 3,
+   "instruction": "드라이기를 하면서 이 버튼을 누른 상태로 계속 쏘세요.",
+   "visual_target": {
+    "name": "버튼",
+    "where": "손잡이",
+    "name_en": "button"
+   },
+   "criteria": {
+    "complete": [
+     "드라이어의 핸들에 위치한 버튼이 눌린 상태로, 핸들 상단의 라이트가 켜져 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 60.49,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 70.68,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     65.46
+    ],
+    "observation_range": [
+     60.99,
+     69.93
+    ],
+    "observation_ids": [
+     10
+    ],
+    "source_speech": "드라이기를 하면서 이 버튼을 누른 상태로 계속 쏘이게 되면 냉풍이 쏘이게 됩니다.",
+    "observed_after": [
+     "드라이어의 핸들에 위치한 버튼이 눌린 상태로, 핸들이 손에 의해 잡혀 있으며, 핸들 상단의 라이트가 켜져 있다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s04",
+   "order": 4,
+   "instruction": "빨간색 버튼을 누르고, 드라이어 헤드를 살짝 돌려 열 온도 조절 버튼을 보이세요.",
+   "visual_target": {
+    "name": "빨간색 버튼",
+    "where": "손잡이",
+    "name_en": "red button"
+   },
+   "criteria": {
+    "complete": [
+     "드라이어 헤드가 화면 중앙에 위치하고, 손잡이에 있는 빨간색 버튼이 보입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 68.68,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 82.36,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     72.34,
+     77.18
+    ],
+    "observation_range": [
+     69.93,
+     79.61
+    ],
+    "observation_ids": [
+     11,
+     12
+    ],
+    "source_speech": "여기 보이시는 두 가지 버튼이 있는데 하나는 이 빨간색 버튼은 이 드라이기에 열 온도를 조절할 수 있는 버튼이고",
+    "observed_after": [
+     "두 개의 버튼이 여전히 손잡이에 있으며, 빨간색 버튼은 화면 기준으로 오른쪽에 위치한다.",
+     "드라이어 헤드가 화면 중앙에 위치하고, 손잡이에 있는 버튼이 보인다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s05",
+   "order": 5,
+   "instruction": "링을 자석 기능을 통해 드라이어 헤드에 부착하세요.",
+   "visual_target": {
+    "name": "링",
+    "where": "헤드",
+    "name_en": "ring"
+   },
+   "criteria": {
+    "complete": [
+     "링이 헤드에 부착되어 있으며, 헤드는 손에 들려 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 97.45,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 104.2,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     101.58
+    ],
+    "observation_range": [
+     98.45,
+     104.7
+    ],
+    "observation_ids": [
+     17
+    ],
+    "source_speech": "이 링을 자석 기능을 통해서 이렇게 부착시킬 수가 있습니다.",
+    "observed_after": [
+     "링이 헤드에 부착되어 있으며, 헤드는 손에 들려 있다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s06",
+   "order": 6,
+   "instruction": "링을 헤드에서 떼어내세요.",
+   "visual_target": {
+    "name": "링",
+    "where": "헤드",
+    "name_en": "ring"
+   },
+   "criteria": {
+    "complete": [
+     "드라이어 헤드의 상단 부품이 손에 들려 있고, 헤드 본체가 바닥에 놓여 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 104.2,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 109.23,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     106.59
+    ],
+    "observation_range": [
+     104.7,
+     108.48
+    ],
+    "observation_ids": [
+     18
+    ],
+    "source_speech": "원하는 때에 따라서 다시 떼고",
+    "observed_after": [
+     "드라이어 헤드의 상단 부품이 손에 들려 있고, 헤드 본체가 바닥에 놓여 있다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s07",
+   "order": 7,
+   "instruction": "다른 링을 기능별로 드라이어 본체에 부착하세요.",
+   "visual_target": {
+    "name": "링",
+    "where": "드라이어 본체",
+    "name_en": "ring"
+   },
+   "criteria": {
+    "complete": [
+     "드라이어 본체에 부품이 부착된 상태로, 드라이어의 끝부분에 부품이 고정되어 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 107.98,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/dyson_dryer.mp4",
+     "t": 120.92,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     111.79,
+     118.01
+    ],
+    "observation_range": [
+     108.48,
+     120.92
+    ],
+    "observation_ids": [
+     19,
+     20
+    ],
+    "source_speech": "다시 다른 링을 기능별로 부착시킬 수가 있습니다.",
+    "observed_after": [
+     "드라이어 본체에 부품이 부착된 상태로, 드라이어의 끝부분에 부품이 고정되어 있다.",
+     "헤드가 본체에서 분리되어 바닥에 놓여 있고, 캡슐 홀더도 본체에서 분리되어 바닥에 놓여 있다."
+    ],
+    "tip": "",
+    "spoken_results": []
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  }
+ ]
+}

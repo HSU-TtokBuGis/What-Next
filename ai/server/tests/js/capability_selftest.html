@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Performer capability / Target-Only selftest</title></head>
+<body style="margin:0">
+<!-- 실제 UI에서 Target-Only + capability 흐름 확인. ?debug=1 이면 debug UI. &hold=s01|s02 이면 그 화면에서 멈춤 (screenshot용) -->
+<iframe id="f" style="width:390px;height:780px;border:0" allow="camera"></iframe>
+<script>
+const Q = new URLSearchParams(location.search);
+const DEBUG = Q.has("debug"), HOLD = Q.get("hold");
+document.getElementById("f").src = "/" + (DEBUG ? "?debug=1" : "");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = [];
+async function until(fn, ms, what) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (fn()) return; } catch (_) {} await sleep(100); } throw new Error("timeout: " + what); }
+async function run() {
+  const f = document.getElementById("f");
+  await until(() => f.contentWindow.location.pathname === "/" && f.contentDocument.readyState === "complete" && f.contentWindow.__whatnext && f.contentDocument.getElementById("skill"), 15000, "iframe");
+  const W = f.contentWindow, D = f.contentDocument, $ = id => D.getElementById(id), S = () => W.__whatnext;
+  const vis = id => !$(id).classList.contains("hidden");
+  await until(() => $("skill").value, 10000, "skills");
+  $("start").click(); await until(() => !$("intro").classList.contains("hidden"), 5000, "intro");
+  $("camStart").click(); await until(() => S().camera === "CAMERA_READY", 20000, "camera");
+  const snap = at => ({ at, step: S().view.step.step_id, capability: S().view.step.capability, step_mode: S().mode,
+    guidance_kind: S().guidance && S().guidance.kind, overlay: S().overlay && { shapes: S().overlay.shapes, reason: S().overlay.reason },
+    detected_region: S().guidance ? S().guidance.detected_region : undefined, arrow: S().guidance ? S().guidance.arrow : undefined,
+    target_basis: S().guidance && S().guidance.target_region ? S().guidance.target_region.basis.source : null,
+    message: S().guidance && S().guidance.message, check_btn: vis("autoActions") ? $("check").textContent : null,
+    confirm_btn: vis("manualActions") ? $("manualOk").textContent : null, refbox_open: $("refbox").open, ref_visible: vis("refbox"),
+    ref_loaded: $("refimg").complete && $("refimg").naturalWidth > 0, locate_calls: S().calls.locate,
+    has_debug: !!(S().guidance && S().guidance.debug), result: $("result").textContent.slice(0, 120) });
+  // s01: 검증 전 target 영역 (locate) → [상태 확인]
+  await until(() => S().guidance && S().guidance.kind === "TARGET_REGION", 15000, "s01 locate");
+  log.push(snap("s01_before_check"));
+  $("check").click(); await until(() => !S().checkInFlight && S().lastResult, 20000, "s01 check");
+  await sleep(300);
+  log.push({ ...snap("s01_after_check"), status: S().lastResult.status,
+             debug_raw: S().guidance && S().guidance.debug ? S().guidance.debug.raw_detections.map(r => `${r.label}:${r.score}`) : null,
+             debug_legacy: S().guidance && S().guidance.debug ? S().guidance.debug.legacy_direction : null });
+  if (HOLD === "s01") return new Promise(() => {});
+  const go = async sid => { while (S().view.step.step_id !== sid) { const from = S().view.step.step_id; $("next").click(); await sleep(150);
+                             if (S().view.step.step_id === from) $("next").click(); await until(() => S().view.step.step_id !== from, 8000, "nav"); await sleep(200); } };
+  await go("s02");
+  await until(() => S().guidance && S().guidance.kind === "TARGET_REGION", 15000, "s02 locate");
+  await sleep(300);
+  log.push(snap("s02_assisted"));
+  if (HOLD === "s02") return new Promise(() => {});
+  $("manualOk").click(); await until(() => S().manualConfirmed, 5000, "confirm");
+  log.push({ ...snap("s02_confirmed"), auto_checks: S().calls.auto_check, checks: S().calls.check });
+  await go("s03"); await sleep(3500);
+  log.push(snap("s03_semantic"));
+  await go("s04");
+  await until(() => S().guidance && S().guidance.kind === "TARGET_REGION", 15000, "s04 locate");
+  log.push(snap("s04_before_check"));
+  const checks = []; for (const sid of ["s05", "s06", "s07", "s08", "s09", "s10", "s11", "s12"]) { await go(sid); await sleep(600); checks.push([sid, S().view.step.capability, vis("manualActions") ? $("manualOk").textContent : null, S().view.step.target.source]); }
+  log.push({ at: "rest", steps: checks, total_checks: S().calls.check });
+}
+run().then(() => ({ ok: true, log }), e => ({ ok: false, error: String(e), log }))
+     .then(res => fetch("/__selftest/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) }));
+</script>
+</body></html>

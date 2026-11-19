@@ -1,0 +1,151 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s04.focus_area_choice.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s04",
+  "verifier_type": "focus_area_choice",
+  "trigger": "user_check",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine"
+    ]
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "target_object": {
+    "label": "capsule",
+    "note": "설명용. detector가 찾지 않는다"
+  },
+  "focus_area": {
+    "frame": "reference",
+    "box": {
+      "x": [
+        -0.049,
+        0.988
+      ],
+      "y": [
+        -1.219,
+        -0.206
+      ]
+    },
+    "min_visible_fraction": 0.5,
+    "source_max_edge": 2048,
+    "description": "커피 머신 윗부분 캡슐 홀더 주변을 확대한 사진"
+  },
+  "choices": [
+    {
+      "id": "complete",
+      "evidence": "COMPLETE_EVIDENCE",
+      "description": "캡슐이 홀더 안에 안정적으로 놓여 있고 은박 면이 위로 보인다. 손이 캡슐을 만지고 있지 않다."
+    },
+    {
+      "id": "incomplete",
+      "evidence": "INCOMPLETE_EVIDENCE",
+      "description": "홀더가 보이지만 비어 있거나, 캡슐이 홀더 밖에 있거나, 제대로 자리 잡지 않았거나, 은박 면이 위가 아니다."
+    },
+    {
+      "id": "in_progress",
+      "evidence": "INCOMPLETE_EVIDENCE",
+      "description": "손이나 손가락이 캡슐을 잡고 있거나 홀더에 넣는 중이다."
+    },
+    {
+      "id": "not_visible",
+      "evidence": "UNKNOWN",
+      "description": "홀더가 가려져 있거나 각도 때문에 홀더 안 상태를 확인할 수 없다."
+    }
+  ],
+  "confidence_policy": {
+    "complete_min_prob": 0.85,
+    "complete_min_margin": null,
+    "incomplete_min_prob": null
+  },
+  "model": {
+    "provider": "d1",
+    "name": "d1-2b-q8_0",
+    "endpoint": "/v1/systemone",
+    "max_edge": 768
+  },
+  "provenance": {
+    "focus_area_origin": {
+      "from": "v2\\data\\verification_specs\\nespresso_coffee\\prototype\\s04.json",
+      "sha256": "dd85716651dccfff25228ddb6034e13228b1c8d50f1afe712f011f8e75cb7634",
+      "range": {
+        "x0": [
+          0.2513,
+          0.3708
+        ],
+        "x1": [
+          0.6169,
+          0.6877
+        ],
+        "y0": [
+          -0.9192,
+          -0.8701
+        ],
+        "y1": [
+          -0.6271,
+          -0.5061
+        ],
+        "wr": [
+          0.3169,
+          0.3665
+        ]
+      },
+      "margin": 0.3
+    },
+    "status": "P1 candidate v1 — Focus Area·choice·정책 전부 dev에서만 결정, test 미사용",
+    "dev_run": "s04_focus_choice_dev_20261105_191457",
+    "dev_set": "v2\\data\\dev\\s04_expert_v1",
+    "policy_rule": "complete_min_prob = max(0.50, floor_0.05(dev 음성(GT INCOMPLETE/UNKNOWN) 중 top1=COMPLETE의 최대 p) + 0.05)",
+    "dev_negative_complete_top1_p": [
+      [
+        "s04dev_t014_00",
+        0.716
+      ],
+      [
+        "s04dev_t157_00",
+        0.4783
+      ],
+      [
+        "s04dev_t158_00",
+        0.7743
+      ],
+      [
+        "s04dev_t159_00",
+        0.8125
+      ]
+    ],
+    "dev_positive_complete_top1_p": [
+      [
+        "s04dev_t019_25",
+        0.9309
+      ],
+      [
+        "s04dev_t019_50",
+        0.9117
+      ],
+      [
+        "s04dev_t020_00",
+        0.9071
+      ],
+      [
+        "s04dev_t020_50",
+        0.8768
+      ],
+      [
+        "s04dev_t020_75",
+        0.7765
+      ]
+    ],
+    "focus_margin_reason": "preview contact sheet(dev, s04_focus_choice_preview_20261105_191416): 0.15는 헤드가 열린 t013–t016에서 홀더 위쪽 테두리가 잘림, 0.45는 머신 헤드·배경 비중이 커져 홀더가 작아짐 → 0.30 (24장 모두 홀더 전체 + 주변 손 위치가 보이는 최소 후보)",
+    "created": "2026-11-05 19:15:50"
+  }
+}

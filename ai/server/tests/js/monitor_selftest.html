@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Performer AUTO_MONITOR selftest</title></head>
+<body style="margin:0">
+<!-- AUTO_MONITOR + guidance 실제 엔진 흐름. ?scenario=static (가짜 카메라에 고정 이미지) | moving (Chrome 기본 움직이는 패턴)
+     &step=s01|s04  &expect=COMPLETE|INCOMPLETE -->
+<iframe id="f" style="width:390px;height:780px;border:0" allow="camera"></iframe>
+<script>
+const Q = new URLSearchParams(location.search);
+const SCEN = Q.get("scenario") || "static", STEP = Q.get("step") || "s01";
+document.getElementById("f").src = "/?debug=1&check_mode=auto&stable_ms=1000&cooldown_ms=800";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = [];
+async function until(fn, ms, what) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (fn()) return; } catch (_) {} await sleep(100); } throw new Error("timeout: " + what); }
+async function run() {
+  const f = document.getElementById("f");
+  await until(() => f.contentWindow.location.pathname === "/" && f.contentDocument.readyState === "complete" && f.contentWindow.__whatnext && f.contentDocument.getElementById("skill"), 15000, "iframe");
+  const W = f.contentWindow, D = f.contentDocument, $ = id => D.getElementById(id), S = () => W.__whatnext;
+  const vis = id => !$(id).classList.contains("hidden");
+  await until(() => $("skill").value, 10000, "skills");
+  $("start").click(); await until(() => !$("intro").classList.contains("hidden"), 5000, "intro");
+  $("camStart").click(); await until(() => S().camera === "CAMERA_READY", 20000, "camera");
+  const toStep = async sid => { while (S().view.step.step_id !== sid) { const from = S().view.step.step_id; $("next").click(); await sleep(150);
+                                 if (S().view.step.step_id === from) $("next").click(); await until(() => S().view.step.step_id !== from, 8000, "nav"); await sleep(200); } };
+  if (STEP !== "s01") await toStep(STEP);
+  const t0 = performance.now();
+  log.push({ at: "start", step: S().view.step.step_id, check_mode: S().checkMode, check_button_visible: vis("autoActions"), mode_seg: vis("modeSeg") });
+  if (SCEN === "moving") {
+    await sleep(6000);
+    log.push({ at: "moving_6s", scene: S().scene.state, scene_version: S().scene.sceneVersion, auto_checks: S().calls.auto_check, phase: S().monitor.phase });
+    return;
+  }
+  if (SCEN === "stale") {                                // 분석 중 장면 변화 → 도착 결과는 STALE로 버려져야 한다
+    await until(() => S().monitor.phase === "CHECKING", 15000, "first check");
+    W.eval("stability.reset()");                         // sceneVersion++ (사용자가 컵을 다시 움직인 것과 같은 효과)
+    const sv = S().scene.sceneVersion;
+    await until(() => S().calls.stale >= 1 || (!S().checkInFlight && S().lastResult), 15000, "first result");
+    log.push({ at: "after_scene_change_during_check", stale: S().calls.stale, shown_result: S().lastResult ? S().lastResult.status : null,
+               phase: S().monitor.phase, guidance_shown: !!S().guidance, scene_version_before: sv });
+    await until(() => S().monitor.phase === "COMPLETE_STABLE" || S().monitor.phase === "INCOMPLETE", 20000, "re-stabilize");
+    log.push({ at: "after_restabilize", phase: S().monitor.phase, auto_checks: S().calls.auto_check, stale: S().calls.stale });
+    return;
+  }
+  const phases = [];
+  let last = null;
+  const t1 = Date.now();
+  while (Date.now() - t1 < 25000) {                      // 결과 시퀀스 기록
+    const p = S().monitor.phase;
+    if (p !== last) { phases.push({ t: Math.round(performance.now() - t0), phase: p, scene: S().scene.state, auto_checks: S().calls.auto_check }); last = p; }
+    if (p === "COMPLETE_STABLE" || p === "INCOMPLETE" || p === "UNKNOWN" || p === "ERROR") break;
+    await sleep(100);
+  }
+  log.push({ at: "phases", phases });
+  const r = S().lastResult;
+  log.push({ at: "result", phase: S().monitor.phase, status: r && r.status, auto_checks: S().calls.auto_check, stale: S().calls.stale,
+             candidate: S().monitor.completeCount, latency: S().lastLatency, step_still: S().view.step.step_id,
+             guidance: r && r.guidance ? { kind: r.guidance.kind, hint: r.guidance.hint, correction: r.guidance.correction, message: r.guidance.message,
+               target: r.guidance.target_region, detected: r.guidance.detected_region, focus: r.guidance.focus_region, frame: r.guidance.frame } : null,
+             overlay: S().overlay, result_text: $("result").textContent, mstatus: $("mstatus").textContent });
+  if (Q.get("hold")) return new Promise(() => {});       // screenshot용: 결과 화면에서 멈춤
+  const n = S().calls.auto_check;
+  await sleep(4000);                                     // 결과 후 같은 장면: 과도한 재요청 없음
+  log.push({ at: "after_4s_same_scene", auto_checks: S().calls.auto_check, added: S().calls.auto_check - n, phase: S().monitor.phase });
+  // manual Step으로 이동: 자동 check 0
+  const before = S().calls.auto_check;
+  const from = S().view.step.step_id; $("next").click(); await sleep(150); if (S().view.step.step_id === from) $("next").click();
+  await until(() => S().view.step.step_id !== from, 8000, "to manual");
+  await sleep(3500);
+  log.push({ at: "manual_step_3s", step: S().view.step.step_id, mode: S().mode, auto_checks_added: S().calls.auto_check - before,
+             check_button_visible: vis("autoActions"), mstatus_visible: vis("mstatus"), overlay: S().overlay });
+}
+run().then(() => ({ ok: true, log }), e => ({ ok: false, error: String(e), log }))
+     .then(res => fetch("/__selftest/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) }));
+</script>
+</body></html>

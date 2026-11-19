@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>What-Next 수행자</title>
+<style>
+  :root {
+    --bg:#0f1115; --panel:#ffffff; --ink:#1d2330; --muted:#667085; --line:#e4e7ec; --chip:#111827cc;
+    --success:#067647; --success-bg:#ecfdf3; --warning:#b54708; --warning-bg:#fffaeb;
+    --neutral:#344054; --neutral-bg:#f2f4f7; --info:#175cd3; --info-bg:#eff8ff; --accent:#1d2330;
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; }
+  body { font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif; background:var(--bg); color:var(--ink);
+         min-height:100vh; min-height:100dvh; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:12px; padding:12px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:650; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .link { background:none; border:none; padding:4px 0; color:var(--info); text-decoration:underline; font-size:13px; }
+  .hidden { display:none !important; }
+
+  /* --- 시작 화면 --- */
+  .screen { min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+            padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b)); }
+  .card { background:var(--panel); border-radius:16px; padding:20px; width:100%; max-width:440px; }
+  .card h1 { font-size:20px; margin:0 0 6px; } .card p { color:var(--muted); margin:6px 0 14px; line-height:1.5; }
+  select { font:inherit; width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); margin-bottom:10px; }
+
+  /* --- Performer: 세로 flex, 카메라가 중심 --- */
+  #app { height:100vh; height:100dvh; display:flex; flex-direction:column; max-width:640px; margin:0 auto; background:var(--panel);
+         overflow:hidden; }
+  header { padding:calc(8px + var(--safe-t)) 14px 8px; border-bottom:1px solid var(--line); flex:0 0 auto; }
+  .topline { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .topline .mode { margin-left:auto; padding:2px 8px; border-radius:99px; background:var(--neutral-bg); color:var(--neutral); }
+  .topline .mode.auto { background:var(--info-bg); color:var(--info); }
+  .instruction { font-size:17px; font-weight:650; line-height:1.35; margin:4px 0 2px; }
+  .caution { font-size:13px; color:var(--warning); margin-top:2px; }
+  details { font-size:13px; color:var(--muted); margin-top:4px; } details summary { cursor:pointer; color:var(--info); }
+  details .body { padding:4px 0; line-height:1.5; } details img { max-width:100%; border-radius:8px; }
+  /* 전수자 시점 PiP: 카메라 구석에 작게. 수행자가 같은 각도로 맞추면 AI 판정도 전수자 장면과 가까워진다 */
+  .pip { position:absolute; right:10px; bottom:56px; width:32%; max-width:200px; border-radius:10px; overflow:hidden;
+         background:#000; border:2px solid #ffffffcc; box-shadow:0 2px 10px #0008; z-index:2; }
+  .pip.big { width:72%; max-width:440px; }
+  .pip.aligned { border-color:#32d583; }
+  .pip img { display:block; width:100%; height:auto; max-height:46dvh; object-fit:contain; }
+  .pip .lbl { position:absolute; left:0; right:0; top:0; padding:3px 6px; background:var(--chip); color:#fff; font-size:11px;
+              line-height:1.3; }   /* 시점 안내 문구는 줄바꿈해 다 보이게 */
+  .pip .bar { display:flex; justify-content:flex-end; gap:4px; padding:3px 4px; background:var(--chip); }
+  .pip .bar button { padding:2px 6px; font-size:11px; border-radius:6px; background:transparent; color:#fff; border:1px solid #ffffff66; }
+  .pip .bar button.on { background:#fff; color:var(--ink); }
+  .pip-tab { position:absolute; right:10px; bottom:56px; z-index:2; font-size:12px; padding:6px 10px; border-radius:99px;
+             background:var(--chip); color:#fff; border:1px solid #ffffff66; }
+
+  /* 카메라가 남는 공간을 차지하고, 아래 panel은 넘치면 자체 scroll → nav는 항상 화면 안 */
+  .camera { position:relative; flex:1 1 0; min-height:30vh; background:#000; overflow:hidden; }
+  .camera video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; background:#000; } /* contain: 전체 frame = AI 입력 */
+  .chip { position:absolute; left:10px; right:10px; top:10px; color:#fff; background:var(--chip); border-radius:10px;
+          padding:7px 10px; font-size:14px; line-height:1.35; backdrop-filter:blur(4px); }
+  .checking { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:var(--chip); color:#fff;
+              padding:8px 14px; border-radius:99px; font-size:14px; white-space:nowrap; }
+  .camstate { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+              text-align:center; color:#e5e7eb; padding:20px; gap:10px; }
+  .camstate .t { font-weight:650; color:#fff; } .camstate .m { font-size:14px; line-height:1.5; }
+  .overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  #mstatus { top:58px; bottom:auto; font-size:13px; padding:5px 12px; }   /* overlay(화살표·영역)를 가리지 않게 위쪽 */
+  .seg { display:flex; margin-top:8px; } .seg button { flex:1; padding:7px 8px; font-size:13px; border-radius:0; }
+  .seg button:first-child { border-radius:10px 0 0 10px; } .seg button:last-child { border-radius:0 10px 10px 0; border-left:none; }
+  .seg button.on { background:var(--info-bg); color:var(--info); border-color:var(--info); font-weight:650; }
+  #trial select, #trial button { font-size:12px; padding:4px 6px; border-radius:6px; }
+  .photo-thumb { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+
+  .panel { flex:0 1 auto; min-height:0; padding:8px 14px 4px; max-height:38vh; overflow:auto; }
+  .guide { font-size:14px; line-height:1.4; } .guide .row { margin-top:2px; } .guide .k { color:var(--muted); }
+  .actions { display:flex; gap:8px; margin-top:10px; } .actions > button { flex:1; }
+  .result { border-radius:12px; padding:10px 12px; margin-top:10px; font-size:14px; }
+  .result .t { font-weight:650; } .result .m, .result .r { margin-top:3px; } .result .meta { font-size:12px; opacity:.7; margin-top:4px; }
+  .success { background:var(--success-bg); color:var(--success); } .warning { background:var(--warning-bg); color:var(--warning); }
+  .neutral { background:var(--neutral-bg); color:var(--neutral); } .info { background:var(--info-bg); color:var(--info); }
+  .fallback { margin-top:6px; font-size:13px; color:var(--muted); }
+  .qa-box { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
+  .qa-tts { display:block; font-size:12px; color:var(--muted, #666); margin-top:4px; }
+  .qa-row { display:flex; gap:6px; } .qa-row input { flex:1; min-width:0; font-size:14px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); }
+  .qa-log { font-size:13px; line-height:1.4; } .qa-log .q { margin-top:6px; font-weight:600; } .qa-log .a { margin-top:2px; padding:6px 8px; border-radius:10px; }
+  .qa-log .src { font-size:11px; opacity:.7; margin-top:2px; }
+  .find { margin-top:8px; } .found { font-size:13px; margin-top:6px; color:var(--muted); }
+
+  nav { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--line);
+        padding:8px 14px calc(8px + var(--safe-b)); background:var(--panel); }
+  nav .row { display:flex; gap:8px; } nav .row > button { flex:1; }
+  .gate { font-size:13px; color:var(--neutral); background:var(--neutral-bg); border-radius:10px; padding:8px 10px; }
+  .debug { font:12px ui-monospace,monospace; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- 1) Skill 선택 -->
+<section class="screen" id="home">
+  <div class="card">
+    <h1>What-Next 수행자</h1>
+    <p>인수인계받을 장비를 카메라로 비추거나, 목록에서 고르세요.</p>
+    <button class="find" id="findSkill" style="width:100%">📷 장비 비춰서 찾기</button>
+    <input type="file" id="findPhoto" accept="image/*" capture="environment" class="hidden">
+    <div class="found" id="found"></div>
+    <select id="skill"></select>
+    <button class="primary" id="start" style="width:100%">작업 시작</button>
+  </div>
+</section>
+
+<!-- 2) 카메라 안내 (권한 요청 전) -->
+<section class="screen hidden" id="intro">
+  <div class="card">
+    <h1>카메라로 작업 장면 보기</h1>
+    <p>카메라를 사용해 작업 장면을 보면서 단계별 안내를 제공합니다.<br>
+       휴대폰을 평소처럼 들고 작업하면, 손을 멈춘 순간 AI가 상태를 확인합니다. 모르는 것은 아래에서 질문하세요.</p>
+    <button class="primary" id="camStart" style="width:100%">카메라 시작</button>
+    <button class="link" id="skipCam">카메라 없이 진행 (사진으로 확인)</button>
+  </div>
+</section>
+
+<!-- 3) Performer -->
+<div id="app" class="hidden">
+  <header>
+    <div class="topline"><span id="stepno"></span><span class="mode" id="mode"></span>
+      <button class="link" id="quit" style="margin-left:8px">종료</button></div>
+    <div class="instruction" id="instruction"></div>
+    <div class="caution hidden" id="caution"></div>
+    <details id="more" class="hidden"><summary>주의사항 · 전수자 설명 보기</summary><div class="body" id="moreBody"></div></details>
+  </header>
+
+  <div class="camera" id="camera">
+    <video id="video" autoplay muted playsinline></video>
+    <img class="photo-thumb hidden" id="photoThumb" alt="선택한 사진">
+    <canvas class="overlay" id="overlay"></canvas>
+    <div class="chip hidden" id="chip"></div>
+    <div class="camstate hidden" id="camstate">
+      <div class="t" id="camT"></div><div class="m" id="camM"></div>
+      <button class="primary hidden" id="camRetry"></button>
+    </div>
+    <div class="pip hidden" id="pip">
+      <img id="pipImg" alt="전수자 시점 장면">
+      <div class="lbl" id="pipLbl">전수자 시점</div>
+      <div class="bar">
+        <button id="pipBefore">시작</button><button id="pipDone">완료</button><button id="pipMin" aria-label="접기">✕</button></div>
+    </div>
+    <button class="pip-tab hidden" id="pipTab">🎥 전수자 시점</button>
+    <div class="checking hidden" id="checking">AI가 현재 상태를 확인하고 있습니다…</div>
+    <div class="checking hidden" id="mstatus"></div>
+  </div>
+
+  <div class="panel">
+    <div class="guide" id="guide"></div>
+    <div class="seg hidden" id="modeSeg"><button data-mode="MANUAL_TRIGGER">수동 확인</button><button data-mode="STRICT_AUTO">자동 (정지)</button><button data-mode="HANDHELD_AUTO">자동 (손에 든 채)</button></div>
+    <div class="actions" id="autoActions">
+      <button class="primary" id="check">상태 확인</button>
+    </div>
+    <div class="actions hidden" id="manualActions">
+      <button id="manualOk">확인했어요</button>
+    </div>
+    <div class="actions hidden" id="windowActions">
+      <button class="primary" id="watch">변화 지켜보며 확인</button>
+    </div>
+    <div id="result"></div>
+    <div class="fallback" id="fallback">카메라를 사용할 수 없나요? <button class="link" id="pickPhoto">사진으로 확인</button>
+      <input type="file" id="photo" accept="image/*" class="hidden"></div>
+    <div class="qa-box">
+      <div class="qa-log" id="qaLog"></div>
+      <div class="qa-row"><input id="qaInput" placeholder="모르는 것을 물어보세요 (예: 캡슐은 어느 방향으로 넣어요?)" enterkeyhint="send">
+        <button id="qaMic" title="말로 질문하기" aria-label="말로 질문하기">🎤</button>
+        <button class="primary" id="qaAsk">질문</button></div>
+      <label class="qa-tts"><input type="checkbox" id="ttsOn"> 🔊 안내·답변 읽어 주기</label>
+    </div>
+  </div>
+
+  <nav>
+    <div class="gate hidden" id="gate"></div>
+    <div class="row"><button id="prev">◀ 이전</button><button class="primary" id="next">다음 ▶</button></div>
+    <div class="debug hidden" id="debug"></div>
+    <div class="debug hidden" id="trial">시도 라벨 <select id="trialLabel">
+      <option>correct</option><option>wrong_left</option><option>wrong_right</option><option>wrong_up_down</option>
+      <option>absent</option><option>in_progress</option><option>misplaced</option><option>bad_view</option>
+      <option>handheld_idle</option><option>manipulation</option></select>
+      <button id="trialStart">시도 시작</button><button id="trialEnd">시도 끝</button></div>
+    <div class="debug hidden" id="calib">motion 측정 <button id="calibIdle">IDLE 측정</button><button id="calibManip">작업 측정</button>
+      <span id="calibState"></span></div>
+  </nav>
+</div>
+<canvas id="canvas" class="hidden"></canvas>
+
+<script src="/static/performer_ui.js"></script>
+<script src="/static/motion_estimator.js"></script>
+<script>
+"use strict";
+/* What-Next Performer — Web TEST RENDERER (임시). 엔진 결과(step_check_result/1 + guidance/1)를 그릴 뿐이다.
+ * 판정·좌표 계산은 서버 엔진과 performer_ui.js(순수 로직)에 있고, 여기서는 DOM/Canvas에 표시만 한다. */
+const P = window.PerformerUI, MO = window.WhatNextMotion, CAM = P.CAMERA, MODE = P.CHECK_MODE;
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const DEBUG = params.has("debug");
+// 손을 쓰지 않는 진행 (E25, ?handsfree=1): AI 완료가 연속 확인(COMPLETE_STABLE)되면 3초 카운트다운 뒤 다음 Step. 화면을 누르면 취소.
+const HANDSFREE = params.has("handsfree") && params.get("handsfree") !== "0";
+const AUTO_NEXT_S = Math.max(1, +(params.get("auto_next_s") || 3));
+const MCFG = Object.assign({}, P.MONITOR_DEFAULTS);
+for (const [k, key] of [["stable_ms", "stableDurationMs"], ["diff", "diffThreshold"], ["interval_ms", "sampleIntervalMs"],
+                        ["cooldown_ms", "minCheckIntervalMs"], ["confirm", "completeConfirmationCount"], ["block_diff", "blockDiffThreshold"]]) {
+  if (params.has(k) && !isNaN(+params.get(k))) MCFG[key] = +params.get(k);
+}
+const HCFG = Object.assign({}, MO.HANDHELD_DEFAULTS);   // HANDHELD_AUTO (실험) — h_* URL로 바꾼다
+for (const [k, key] of [["h_stable_ms", "handheldStableMs"], ["h_cell", "cellThreshold"], ["h_anchor", "anchorCellThreshold"],
+                        ["h_roi", "roiThreshold"], ["h_confirm_ms", "confirmIntervalMs"], ["h_cooldown_ms", "minCheckIntervalMs"],
+                        ["h_frame_age_ms", "maxFrameAgeMs"], ["h_buffer", "frameBufferSize"], ["h_confirm_samples", "materialConfirmSamples"],
+                        ["h_large", "largeShiftFrac"], ["h_track", "maxTrackShiftFrac"]]) {
+  if (params.has(k) && !isNaN(+params.get(k))) HCFG[key] = +params.get(k);
+}
+const CALIB_SEC = +(params.get("calib_s") || 30);
+const MOTION_LOG = DEBUG || params.has("motion_log");
+const S = {                       // UI state. 서버 state는 view(view_version)가 권위
+  session: null, view: null, viewVersion: null, mode: "MANUAL", camera: CAM.IDLE, cameraWanted: false, stream: null,
+  checkMode: P.parseCheckMode(params.get("check_mode")),
+  checkInFlight: false, actionInFlight: false, lastResult: null, guidance: null, manualConfirmed: false,
+  pendingNextAt: null, photo: null, generation: 0, checkSeq: 0, lastLatency: null,
+  scene: { state: "STABILIZING", sceneVersion: 0, diff: 0, anchorDiff: 0 }, monitor: P.monitorInit(0), overlay: null,
+  motion: null, guidanceRef: null, objectMoved: false, roi: null, calibLabel: null, lastFrameAge: null,
+  locateInFlight: false, lastLocateAt: -Infinity, targetLost: false,
+  calls: { check: 0, auto_check: 0, manual_confirm: 0, next: 0, stale: 0, stale_view: 0, locate: 0, window: 0, ask: 0 },
+  windowStep: false, watching: false, watchTimer: null, seenAnswers: new Set(), answersTimer: null, autoNextTimer: null,
+};
+window.__whatnext = S;            // 수동·자동 검증용
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function postEvent(e) {            // 실험 로그 (실패해도 무시)
+  if (!S.session) return;
+  fetch(`/api/sessions/${S.session}/events`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ events: [Object.assign({ client_ts: Date.now(), check_mode: S.checkMode }, e)] }) }).catch(() => {});
+}
+function show(el, on) { el.classList.toggle("hidden", !on); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function note(msg) { $("gate").textContent = msg; show($("gate"), !!msg); }
+
+/* ---------------- camera lifecycle: 세션에서 한 번 만들고 Step 사이 재사용 ---------------- */
+function setCamera(state) {
+  S.camera = state;
+  const t = P.CAMERA_TEXT[state] || {};
+  show($("camstate"), state !== CAM.READY && !S.photo);
+  $("camT").textContent = t.title || ""; $("camM").textContent = t.message || "";
+  show($("camRetry"), !!t.action && state !== CAM.STARTING); $("camRetry").textContent = t.action || "";
+  if (state === CAM.READY) startSampler(); else stopSampler();
+  renderControls();
+}
+async function startCamera() {
+  S.cameraWanted = true;
+  const sup = P.cameraSupport(window);
+  if (!sup.ok) return setCamera(sup.state);
+  if (!P.streamNeedsRestart(S.stream)) return setCamera(CAM.READY);
+  setCamera(CAM.STARTING);
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(P.cameraConstraints());
+    stopCamera(false);
+    S.stream = stream;
+    const v = $("video"); v.srcObject = stream;
+    stream.getVideoTracks().forEach(t => { t.onended = () => { if (S.cameraWanted) setCamera(CAM.ERROR); }; });
+    await new Promise(res => { if (v.readyState >= 1) res(); else v.onloadedmetadata = () => res(); });
+    try { await v.play(); } catch (_) { /* iOS: muted+playsinline이면 대부분 자동 재생 */ }
+    S.photo = null; show($("photoThumb"), false);
+    setCamera(CAM.READY);
+  } catch (e) {
+    setCamera(P.classifyCameraError(e));
+  }
+}
+function stopCamera(forget) {
+  if (S.stream) S.stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  S.stream = null; $("video").srcObject = null; stopSampler();
+  if (forget) S.cameraWanted = false;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && S.cameraWanted && S.session && P.streamNeedsRestart(S.stream)) startCamera();
+});
+window.addEventListener("pagehide", () => stopCamera(false));
+
+/* ---------------- frame capture: preview와 같은 전체 frame (crop 없음) ---------------- */
+function captureFrame(source) {                    // source: 생략 = 현재 video, ImageBitmap = best-frame 후보
+  const v = $("video"), src = source || v;
+  const size = P.captureSize(source ? source.width : v.videoWidth, source ? source.height : v.videoHeight, 1920);
+  if (!size) throw new Error("카메라 화면이 아직 준비되지 않았습니다.");
+  const c = $("canvas"); c.width = size.width; c.height = size.height;
+  c.getContext("2d").drawImage(src, 0, 0, size.width, size.height);
+  return { data: c.toDataURL("image/jpeg", 0.9), w: size.width, h: size.height };
+}
+
+/* ---------------- AUTO_MONITOR: 저해상도 sample → 장면 안정성 → (조건 충족 시) check 1회 ---------------- */
+const stability = P.createSceneStability(MCFG);
+const sampler = document.createElement("canvas");
+let samplerTimer = null;
+function startSampler() { if (!samplerTimer) samplerTimer = setInterval(sampleTick, MCFG.sampleIntervalMs); }
+function stopSampler() { if (samplerTimer) { clearInterval(samplerTimer); samplerTimer = null; } }
+function autoActive() { return !S.windowStep && P.autoCheckAllowed({ checkMode: S.checkMode, stepMode: S.mode, session: S.session, photo: S.photo, camera: S.camera }); }
+const isHandheld = () => S.checkMode === MODE.HANDHELD_AUTO;
+const policyCfg = () => isHandheld() ? HCFG : MCFG;
+
+/* HANDHELD: 전역 translation 보정 motion estimator (STRICT와 같은 시점에 항상 같이 돌려 두 gate를 비교 기록한다) */
+const motionEst = MO.createMotionEstimator(HCFG);
+const hsampler = document.createElement("canvas");
+const frameBuf = [];                                     // best-frame 후보 (ImageBitmap, 최근 maxFrameAgeMs 안)
+let motionBatch = [];
+function trackedRoi() {                                  // 이전 guidance ROI를 현재 카메라 위치로 옮긴 값 (없으면 null → whole-frame/grid만)
+  if (!S.roi || !S.motion) return null;
+  const tr = MO.overlayTracking(S.roi.ref, S.motion, HCFG);
+  return tr.mode === "apply" ? MO.shiftBox(S.roi.box, tr.offset) : null;
+}
+function pushFrame(m) {
+  const now = performance.now();
+  while (frameBuf.length && (frameBuf.length >= HCFG.frameBufferSize || now - frameBuf[0].t > HCFG.maxFrameAgeMs)) {
+    const old = frameBuf.shift(); try { old.bitmap && old.bitmap.close(); } catch (_) {}
+  }
+  if (typeof createImageBitmap !== "function" || MO.MOTION.MANIPULATION === m.cls || m.cls === MO.MOTION.LARGE_CAMERA_MOVE) return;
+  const meta = { t: m.t, cls: m.cls, material_scene_version: m.material_scene_version, trackId: m.trackId, camPos: m.camPos,
+                 w: m.w, h: m.h, sharpness: m.sharpness, aligned_global_diff: m.aligned_global_diff };
+  createImageBitmap($("video")).then(bm => { meta.bitmap = bm; frameBuf.push(meta); }).catch(() => {});
+}
+function clearFrames() { while (frameBuf.length) { const f = frameBuf.shift(); try { f.bitmap && f.bitmap.close(); } catch (_) {} } }
+function flushMotion(force) {
+  if (!motionBatch.length || (!force && motionBatch.length < 8) || !S.session) return;
+  const evs = motionBatch; motionBatch = [];
+  fetch(`/api/sessions/${S.session}/events`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ events: evs }) }).catch(() => {});
+}
+
+function sampleTick() {
+  const v = $("video");
+  if (S.camera !== CAM.READY || !v.videoWidth || document.visibilityState !== "visible") return;
+  const now = performance.now();
+  // STRICT sample (기존 그대로)
+  const w = MCFG.sampleWidth, h = Math.max(1, Math.round(w * v.videoHeight / v.videoWidth));
+  sampler.width = w; sampler.height = h;
+  const ctx = sampler.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(v, 0, 0, w, h);
+  const sc = stability.update(P.lumaFromRGBA(ctx.getImageData(0, 0, w, h).data, w * h), now, w, h);
+  // HANDHELD sample (긴 변 sampleMaxEdge)
+  const hs = MO.sampleSize(v.videoWidth, v.videoHeight, HCFG.sampleMaxEdge);
+  hsampler.width = hs.width; hsampler.height = hs.height;
+  const hctx = hsampler.getContext("2d", { willReadFrequently: true });
+  hctx.drawImage(v, 0, 0, hs.width, hs.height);
+  const prevMotion = S.motion;
+  const roi = isHandheld() ? trackedRoi() : null;
+  const mo = motionEst.update(P.lumaFromRGBA(hctx.getImageData(0, 0, hs.width, hs.height).data, hs.width * hs.height), now, hs.width, hs.height, roi);
+  S.motion = mo;
+  if (S.roi && prevMotion && mo.trackId !== prevMotion.trackId) S.roi = null;     // 큰 카메라 이동: ROI 다시 확보
+
+  const scene = isHandheld() ? { state: mo.scene, version: mo.material_scene_version } : { state: sc.state, version: sc.sceneVersion };
+  const moved = isHandheld() ? (prevMotion && mo.material_scene_version !== prevMotion.material_scene_version) : sc.sceneVersion !== S.scene.sceneVersion;
+  S.scene = sc;
+  if (moved && S.mode === "AUTO_CHECK") {
+    if (isHandheld()) {
+      // material 변화 (작업물 이동·큰 카메라 이동): 옛 판정은 더 이상 현재 상태가 아니다.
+      // 기준 영역(target/focus)은 장비에 붙어 있으므로 tracking이 유효하면 남기고, 대상 위치(detected/arrow)는 지운다.
+      S.lastResult = null; S.objectMoved = true; clearFrames();
+    } else {
+      S.guidance = null;                                   // STRICT: 장면이 바뀌면 overlay 좌표는 더 이상 맞지 않는다
+      if (P.isAutoMode(S.checkMode)) S.lastResult = null;  // 자동 관찰: 옛 결과를 현재처럼 보이지 않게
+    }
+  }
+  if (isHandheld() && autoActive()) pushFrame(mo); else if (frameBuf.length) clearFrames();
+  S.monitor = P.monitorScene(S.monitor, scene.state, scene.version);
+  let triggered = false;
+  if (autoActive() && !S.checkInFlight) {
+    const want = P.monitorWantCheck(S.monitor, now, policyCfg());
+    if (want.ok) { triggered = true; doCheck("auto", want.reason); }
+  }
+  if (moved || (isHandheld() && S.guidance)) drawOverlay();          // HANDHELD: 손떨림 따라 overlay 이동/숨김
+  maybeLocate(); maybeAlign();
+  if (moved) renderResult();
+  if (MOTION_LOG && S.session) {
+    motionBatch.push(Object.assign(MO.motionLogRecord(mo, sc, { mode: S.checkMode, calibLabel: S.calibLabel, checkInFlight: S.checkInFlight,
+      checkTriggered: triggered, overlayTracking: S.overlay && S.overlay.tracking }), { step_id: S.view && S.view.step.step_id,
+      monitor_phase: S.monitor.phase, active_scene_version: scene.version, roi_active: !!roi, client_ts: Date.now() }));
+    flushMotion(false);
+  }
+  renderMonitor(); renderDebug();
+}
+
+/* ---------------- overlay: guidance/1 (IMAGE_NORMALIZED) → 현재 표시 영역 좌표 ---------------- */
+function drawOverlay() {
+  const cv = $("overlay"), cam = $("camera"), v = $("video");
+  const W = cam.clientWidth, H = cam.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const src = S.photo ? { width: $("photoThumb").naturalWidth, height: $("photoThumb").naturalHeight } : { width: v.videoWidth, height: v.videoHeight };
+  // HANDHELD: 결과 frame 이후 추정한 작은 전역 translation만큼 overlay를 옮긴다. 큰 이동·추적 끊김이면 숨긴다 (가짜로 붙잡지 않음).
+  const opts = { mirror: false };
+  let tracking = null;
+  if (isHandheld() && S.guidance && S.guidanceRef && !S.photo) {
+    const tr = MO.overlayTracking(S.guidanceRef, S.motion, HCFG);
+    let roles = tr.roles;
+    if (S.objectMoved) roles = roles.filter(r => r === "target" || r === "focus");   // 작업물이 움직인 뒤: 기준 영역만
+    if (tr.mode === "hide") {
+      opts.hide = "tracking_" + tr.reason;
+      if (tr.reason === "track_lost" || tr.reason === "large_camera_move" || tr.reason === "shift_too_large") S.targetLost = true;   // → reference 재확보
+    }
+    else { opts.offset = tr.offset; opts.roles = roles; }
+    tracking = { mode: tr.mode, reason: tr.reason, offset: tr.offset.map(x => +x.toFixed(4)), roles };
+  }
+  // Visual Target은 verification과 독립 — AUTO_VERIFY / ASSISTED_MANUAL / MANUAL_ONLY 모두 승인된 target 영역을 그린다
+  const res = P.overlayShapes(S.guidance, { width: W, height: H }, src, opts);
+  S.overlay = { reason: res.reason, shapes: res.shapes.map(s => s.role),
+                tracking: tracking ? (tracking.mode === "apply" && (tracking.offset[0] || tracking.offset[1]) ? "applied" : tracking.mode === "hide" ? "hidden" : "none") : null,
+                trackingDetail: tracking };
+  const style = { target: ["rgba(16,185,129,.95)", "rgba(16,185,129,.18)", [8, 6]], focus: ["rgba(59,130,246,.95)", "rgba(59,130,246,.10)", [8, 6]],
+                  detected: ["rgba(249,115,22,.95)", null, []] };
+  const tlabel = S.view && S.view.step.target && S.view.step.target.label;
+  for (const s of res.shapes) {
+    if (s.kind === "box") {
+      const [stroke, fill, dash] = style[s.role] || ["#fff", null, []];
+      if (fill) { ctx.fillStyle = fill; ctx.fillRect(s.x, s.y, s.width, s.height); }
+      ctx.setLineDash(dash); ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.strokeRect(s.x, s.y, s.width, s.height);
+      ctx.setLineDash([]); ctx.fillStyle = stroke; ctx.font = "bold 13px system-ui";
+      ctx.fillText(DEBUG ? `${s.role} ${tlabel || ""}` : (tlabel || ""), s.x + 4, s.y + 16);
+    } else if (s.kind === "arrow") {
+      const [x0, y0] = s.from, [x1, y1] = s.to, a = Math.atan2(y1 - y0, x1 - x0), L = 14;
+      ctx.setLineDash([]); ctx.strokeStyle = "rgba(250,204,21,.98)"; ctx.fillStyle = "rgba(250,204,21,.98)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - L * Math.cos(a - 0.5), y1 - L * Math.sin(a - 0.5));
+      ctx.lineTo(x1 - L * Math.cos(a + 0.5), y1 - L * Math.sin(a + 0.5)); ctx.closePath(); ctx.fill();
+    }
+  }
+  if (DEBUG && S.guidance && S.guidance.debug && res.rect) drawDebugLayer(ctx, res.rect, opts);
+}
+/* debug 전용: raw detector box · verifier가 고른 target · legacy 방향 계산 (사용자 feature 아님) */
+function drawDebugLayer(ctx, rect, opts) {
+  const d = S.guidance.debug, off = opts.offset || [0, 0];
+  const bx = b => P.boxToView({ x: b.x + off[0], y: b.y + off[1], width: b.width, height: b.height }, rect, false);
+  ctx.font = "11px ui-monospace,monospace"; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5;
+  for (const r of d.raw_detections || []) {
+    if (!r.box) continue; const v = bx(r.box);
+    ctx.strokeStyle = "rgba(200,200,200,.9)"; ctx.strokeRect(v.x, v.y, v.width, v.height);
+    ctx.fillStyle = "rgba(220,220,220,.95)"; ctx.fillText(`${r.label} ${r.score}`, v.x + 2, v.y + v.height - 3);
+  }
+  if (d.selected_target && d.selected_target.box) {
+    const v = bx(d.selected_target.box); ctx.setLineDash([]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(249,115,22,.95)";
+    ctx.strokeRect(v.x, v.y, v.width, v.height); ctx.fillStyle = "rgba(249,115,22,.95)"; ctx.fillText("selected (debug)", v.x + 2, v.y - 3);
+  }
+  const ld = d.legacy_direction;
+  if (ld && ld.arrow) {
+    const a = P.normToView([ld.arrow.from[0] + off[0], ld.arrow.from[1] + off[1]], rect), b = P.normToView([ld.arrow.to[0] + off[0], ld.arrow.to[1] + off[1]], rect);
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = "rgba(160,160,160,.9)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.fillStyle = "rgba(200,200,200,.95)"; ctx.fillText(`legacy ${ld.horizontal || ""}${ld.vertical || ""} (${ld.basis})`, b[0] + 4, b[1]);
+  }
+  ctx.setLineDash([]);
+}
+/* ---------------- target 영역 확보 (검증 없음): 검증 전·ASSISTED_MANUAL·큰 이동 후 재확보 ---------------- */
+/* ---------------- 전수자 시점 맞추기 안내 (view_align/1): PiP가 '시작 전'일 때만, 판정과 겹치지 않게 ---------------- */
+async function maybeAlign() {
+  const st = S.view && S.view.step, p = S.pip;
+  if (!st || !p || p.kind !== "before" || p.min || S.photo || S.camera !== CAM.READY || !S.session) return;
+  if (S.alignInFlight || S.checkInFlight || S.locateInFlight || S.alignOff) return;
+  if (p.alignedHits >= 2) return;                                   // 두 번 연속 맞으면 그 Step에서는 그만 묻는다
+  if (performance.now() - (S.lastAlignAt || 0) < 3000) return;
+  let data; try { data = grabSmall(640); } catch (_) { return; }
+  const gen = S.generation, sid = S.session, step = st.step_id;
+  S.alignInFlight = true; S.lastAlignAt = performance.now();
+  try {
+    const r = await api("POST", `/api/sessions/${sid}/align`, { image_base64: data });
+    if (S.generation !== gen || S.session !== sid || !S.pip || S.pip.step !== step) return;
+    if (r.available === false) { if (r.reason !== "busy") S.alignOff = true; return; }   // 장비 이름·장면 없음 → 이 세션에서 안내 끔
+    p.align = r; p.alignedHits = r.aligned ? (p.alignedHits || 0) + 1 : 0;
+    renderPip();
+  } catch (_) { S.alignOff = true; }
+  finally { S.alignInFlight = false; }
+}
+
+async function maybeLocate() {
+  const st = S.view && S.view.step;
+  if (!st || !st.target || !st.target.locatable || S.photo || S.camera !== CAM.READY || !S.session) return;
+  if (S.locateInFlight || S.checkInFlight) return;
+  if (S.guidance && !S.targetLost) return;
+  if (S.motion && S.motion.cls === MO.MOTION.LARGE_CAMERA_MOVE) return;          // 크게 움직이는 중에는 기다린다
+  if (performance.now() - S.lastLocateAt < 2500) return;
+  let frame; try { frame = captureFrame(); } catch (_) { return; }
+  const gen = S.generation, sid = S.session, ref = S.motion ? { trackId: S.motion.trackId, camPos: S.motion.camPos.slice(), w: S.motion.w, h: S.motion.h } : null;
+  S.locateInFlight = true; S.lastLocateAt = performance.now(); S.calls.locate += 1;
+  try {
+    const r = await api("POST", `/api/sessions/${sid}/locate`, { image_base64: frame.data, meta: { step_id: st.step_id } });
+    if (S.generation !== gen || S.session !== sid || !r.guidance || !r.guidance.target_region) return;
+    if (S.guidance && !S.targetLost && S.guidance.kind !== "TARGET_REGION") return;   // 그 사이 검증 결과가 도착
+    S.guidance = r.guidance; S.guidanceRef = isHandheld() ? ref : null; S.targetLost = false; S.objectMoved = false;
+    drawOverlay(); renderDebug();
+  } catch (_) { /* target 표시 실패는 검증 실패가 아니다 */ }
+  finally { S.locateInFlight = false; }
+}
+window.addEventListener("resize", drawOverlay);
+window.addEventListener("orientationchange", () => setTimeout(drawOverlay, 300));
+$("video").addEventListener("resize", drawOverlay);
+
+/* ---------------- render (서버 view가 권위. 늦게 도착한 옛 view는 버린다) ---------------- */
+function render(view) {
+  if (!P.shouldApplyView(S.viewVersion, view)) { S.calls.stale_view += 1; renderDebug(); return; }
+  const stepChanged = !S.view || S.view.step.step_id !== view.step.step_id;
+  S.view = view; S.viewVersion = view.view_version; S.session = view.session_id;
+  S.mode = view.step_mode || P.stepMode(view);          // 매 render마다 현재 Step metadata로 다시 결정
+  S.manualConfirmed = !!view.manual_confirmed;
+  if (stepChanged && view.collect_examples) {             // Step 진입 직후 화면 = '작업 전' 예시 (판정 없음, 수집 동의 시에만)
+    const sid = view.session_id, step = view.step.step_id;
+    setTimeout(() => { if (!S.view || S.view.step.step_id !== step || S.camera !== CAM.READY) return;
+                       try { api("POST", `/api/sessions/${sid}/observe`, { image_base64: grabSmall(640) }).catch(() => {}); } catch (_) {} }, 1200);
+  }
+  if (stepChanged) {
+    S.generation += 1; S.monitor = P.monitorInit(S.generation); S.guidance = null; S.lastResult = null;
+    S.guidanceRef = null; S.objectMoved = false; S.roi = null; clearFrames(); S.targetLost = false; S.lastLocateAt = -Infinity;
+    S.pendingNextAt = null; note(null); S.photo = null; show($("photoThumb"), false); $("photo").value = "";
+    stopWatch();
+  }
+  S.windowStep = view.step.check_input === "window";
+  if (S.checkMode === MODE.MANUAL_TRIGGER || !stepChanged) S.lastResult = S.lastResult || view.last_check_result || null;
+  const st = view.step;
+  $("stepno").textContent = `Step ${view.step_index + 1} / ${view.n_steps}`;
+  $("mode").textContent = S.mode === "AUTO_CHECK" ? "AI 상태 확인" : "직접 확인";
+  $("mode").classList.toggle("auto", S.mode === "AUTO_CHECK");
+  $("instruction").textContent = st.instruction;
+  if (stepChanged) speak(`${view.step_index + 1}단계. ${st.instruction}`);
+  const crit = st.cautions.find(c => c.severity === "critical") || st.cautions[0];
+  const ctext = c => `⚠ ${c.text}` + (c.correction ? ` — ${c.correction}` : "") + (c.origin === "manual" ? " (설명서)" : "");
+  show($("caution"), !!crit); $("caution").textContent = crit ? ctext(crit) : "";
+  const mb = $("moreBody"); mb.replaceChildren();
+  st.cautions.filter(c => c !== crit).forEach(c => mb.append(el("div", null, ctext(c))));
+  (st.manual_notes || []).forEach(n => mb.append(el("div", null, `📘 ${n.text} — ${n.label}`)));
+  if (st.expert_tip) mb.append(el("div", null, `💡 ${st.expert_tip}`));
+  if (st.expert_speech) mb.append(el("div", null, `전수자 설명: “${st.expert_speech}”`));
+  show($("more"), mb.childNodes.length > 0);
+  if (stepChanged || !S.pip || S.pip.step !== st.step_id) {
+    // 새 Step: 먼저 '시작 전' 전수자 시점을 보여 줘 카메라 각도를 맞추게 하고, 완료 장면은 미리 받아 둔다
+    S.pip = { step: st.step_id, kind: st.reference_before_url ? "before" : "complete", auto: true, big: false, min: S.pip ? S.pip.min : false };
+    [st.reference_before_url, st.reference_image_url].forEach(u => { if (u) new Image().src = u; });
+  }
+  const g = P.targetGuide(st);                           // 좌표 없는 Target → 의미 안내 chip (가짜 박스 없음)
+  show($("chip"), !!g); $("chip").textContent = g ? g.chip : "";
+  const guide = $("guide"); guide.replaceChildren();
+  const line = (k, v) => { const d = el("div", "row"); d.append(el("span", "k", k + " "), el("span", null, v)); guide.append(d); };
+  const cb = P.confirmButton(st);
+  if (st.capability === "ASSISTED_MANUAL") guide.append(el("div", "row", st.observe_seconds
+      ? `표시된 곳을 ${st.observe_seconds}초 이상 지켜보고, 전수자 완료 장면과 비교해 기준을 확인하세요.`
+      : "화면의 표시 위치와 전수자 완료 장면을 비교해 아래 기준을 확인하세요."));
+  else if (st.capability === "AI_ASSIST" && S.windowStep) guide.append(el("div", "row", "카메라를 대상에 둔 채 기다리면 AI가 변화가 멈췄는지 지켜봅니다."));
+  else if (st.capability === "AI_ASSIST") guide.append(el("div", "row", "AI가 확신할 때만 '완료'라고 알려 드립니다. 확신하지 못하면 완료 장면과 비교해 직접 확인하세요."));
+  else if (S.mode === "MANUAL") guide.append(el("div", "row", `직접 확인 — 아래 기준을 보고 [${cb.label}]를 누르세요.`));
+  if (g) line("👁 확인 위치", `${g.name}${g.where ? " — " + g.where : ""}`);
+  if (st.completion_criteria.length) line(S.mode === "AUTO_CHECK" ? "✓ 완료 기준" : "✓ 확인할 기준", st.completion_criteria.join(" / "));
+  if (S.camera !== CAM.READY && S.camera !== CAM.IDLE) setCamera(S.camera);
+  renderResult(); renderControls(); renderMonitor(); drawOverlay();
+}
+function renderPip() {
+  const st = S.view && S.view.step, p = S.pip;
+  const urls = st ? { before: st.reference_before_url, complete: st.reference_image_url } : {};
+  const has = !!(urls.before || urls.complete);
+  if (has && p.auto) {   // 직접 비교가 필요한 순간(AI가 확신 못 함·기준과 다름·직접 확인 Step)에는 완료 장면으로 자동 전환
+    const ui = (S.lastResult && S.lastResult.ui && S.lastResult.ui.state) || null;
+    if (urls.complete && (ui === "NOT_CONFIRMED" || ui === "INCOMPLETE" || S.mode === "MANUAL" && S.lastResult)) p.kind = "complete";
+  }
+  if (!urls[p.kind]) p.kind = urls.before ? "before" : "complete";
+  show($("pip"), has && !p.min); show($("pipTab"), has && p.min);
+  if (!has) return;
+  if ($("pipImg").getAttribute("src") !== urls[p.kind]) $("pipImg").src = urls[p.kind];
+  $("pip").classList.toggle("big", p.big);
+  const al = p.kind === "before" && p.align;
+  $("pipLbl").textContent = al ? (al.aligned ? "✓ 전수자 각도와 비슷해요" : `↔ ${al.hints[0]}`)
+    : p.kind === "before" ? (p.big ? "전수자 시점 · 이 각도로 비춰 주세요" : "전수자 시점")
+    : (p.big ? "전수자 완료 장면 · 비교해 보세요" : "완료 장면");
+  $("pip").classList.toggle("aligned", !!(al && al.aligned));
+  show($("pipBefore"), !!urls.before); show($("pipDone"), !!urls.complete);
+  $("pipBefore").classList.toggle("on", p.kind === "before"); $("pipDone").classList.toggle("on", p.kind === "complete");
+}
+function renderResult() {
+  if (S.pip) renderPip();
+  const box = $("result"); box.replaceChildren();
+  if (S.mode === "MANUAL") {
+    if (S.manualConfirmed) {
+      const d = el("div", "result info");
+      d.append(el("div", "t", S.view && S.view.step.capability === "ASSISTED_MANUAL" ? "✓ 완료 기준 직접 확인" : "✓ 직접 확인 완료"));
+      d.append(el("div", "meta", "사용자 확인 · AI 판정 아님")); box.append(d);
+    }
+    return;
+  }
+  if (S.manualConfirmed) {
+    const d = el("div", "result info"); d.append(el("div", "t", "✓ 직접 확인함"), el("div", "meta", "사용자 확인 · AI 판정 아님")); box.append(d);
+  }
+  const c = P.resultCard(S.lastResult); if (!c) return;
+  let tone = c.tone, title = c.title, msg = c.message;
+  if (P.isAutoMode(S.checkMode) && c.status === "COMPLETE" && S.monitor.phase !== P.MONITOR.COMPLETE_STABLE) {
+    tone = "info"; title = "완료로 보입니다 — 한 번 더 확인하는 중";                                 // 단일 COMPLETE ≠ PASS
+    msg = isHandheld() ? "곧 한 번 더 확인합니다." : "카메라를 그대로 두세요.";                        // HANDHELD는 정지를 요구하지 않는다
+  }
+  const d = el("div", "result " + tone);
+  d.append(el("div", "t", title));
+  const gm = S.guidance && S.guidance.message;
+  d.append(el("div", "m", gm || msg));
+  if (c.reason && !gm) d.append(el("div", "r", "이유: " + c.reason));
+  if (c.latencyMs != null) d.append(el("div", "meta", `${Math.round(c.latencyMs)} ms · ${HANDSFREE ? "완료가 두 번 확인되면 자동 진행" : "자동 이동 없음"}`));
+  box.append(d);
+}
+function renderMonitor() {
+  const on = P.isAutoMode(S.checkMode) && S.mode === "AUTO_CHECK" && S.camera === CAM.READY && !S.photo;
+  show($("mstatus"), on);
+  if (on) $("mstatus").textContent = P.monitorText(S.checkMode, S.monitor.phase, S.motion && S.motion.material_confirmed ? S.motion.cls : null);
+}
+function renderDebug() {
+  show($("debug"), DEBUG); show($("trial"), DEBUG); show($("calib"), DEBUG || params.has("calib"));
+  if (!DEBUG) return;
+  const m = S.monitor, mo = S.motion || {};
+  const common = ` phase=${m.phase} candidate=${m.completeCount}/${policyCfg().completeConfirmationCount} check_calls=${S.calls.check}(auto ${S.calls.auto_check})` +
+    ` stale=${S.calls.stale} stale_view=${S.calls.stale_view} latency=${S.lastLatency ?? "-"}ms overlay=${S.overlay ? (S.overlay.shapes.join("+") || S.overlay.reason) : "-"}` +
+    ` capability=${S.view ? S.view.step.capability : "-"} target=${S.view && S.view.step.target ? S.view.step.target.source : "-"} locate=${S.calls.locate}${S.targetLost ? "(lost)" : ""}`;
+  if (isHandheld()) {
+    $("debug").textContent = `mode=HANDHELD_AUTO motion=${mo.cls}${mo.material_pending ? "(pending)" : ""} gate=${mo.scene} steady=${mo.steadyMs != null ? Math.round(mo.steadyMs) : "-"}ms` +
+      ` globalShift=(${mo.shift_x},${mo.shift_y}) rawDiff=${mo.raw_global_diff} alignedDiff=${mo.aligned_global_diff} cellMax=${mo.cell_max_eff}` +
+      ` anchor=${mo.anchor_grid_max} roiDiff=${mo.roi_diff ?? "-"} materialScene=${mo.material_scene_version} track=${mo.trackId}` +
+      ` frameAge=${S.lastFrameAge ?? "-"}ms tracking=${(S.overlay && S.overlay.tracking) || "-"}` + common;
+  } else {
+    $("debug").textContent = `mode=${S.checkMode} camera=${S.camera} scene=${S.scene.state} v${S.scene.sceneVersion} diff=${S.scene.diff}/${S.scene.blockDiff}` +
+      ` [handheld motion=${mo.cls} shift=(${mo.shift_x},${mo.shift_y})]` + common;
+  }
+}
+function renderControls() {
+  const auto = S.mode === "AUTO_CHECK";
+  const st = S.view ? S.view.step : null;
+  show($("autoActions"), auto && !S.windowStep && (S.checkMode === MODE.MANUAL_TRIGGER || !!S.photo));
+  show($("windowActions"), auto && S.windowStep);
+  $("watch").textContent = S.watching ? "지켜보는 중… (누르면 중지)" : "변화 지켜보며 확인";
+  $("watch").disabled = S.camera !== CAM.READY;
+  show($("manualActions"), !auto || !!(st && st.manual_allowed));     // AI_ASSIST: 자동 확인 + 직접 확인 둘 다
+  $("manualOk").classList.toggle("primary", !auto);
+  show($("modeSeg"), auto && !S.windowStep && DEBUG);                // 기본은 HANDHELD_AUTO, 비교 실험은 debug에서만
+  for (const b of $("modeSeg").querySelectorAll("button")) b.classList.toggle("on", b.dataset.mode === S.checkMode);
+  $("check").disabled = !P.canCheck(S).ok;
+  $("check").textContent = S.checkInFlight ? "확인 중…" : (S.lastResult ? "다시 확인" : "상태 확인");
+  show($("checking"), S.checkInFlight && S.checkMode === MODE.MANUAL_TRIGGER);
+  $("manualOk").disabled = S.manualConfirmed || S.actionInFlight;
+  const cbtn = S.view ? P.confirmButton(S.view.step) : null;
+  $("manualOk").textContent = cbtn ? (S.manualConfirmed ? cbtn.done : cbtn.label) : "확인했어요";
+  const camProblem = [CAM.PERMISSION_DENIED, CAM.UNAVAILABLE, CAM.ERROR, CAM.IDLE].indexOf(S.camera) >= 0;
+  show($("fallback"), auto && (camProblem || !!S.photo || DEBUG));
+  if (S.view) { $("prev").disabled = S.view.is_first || S.actionInFlight; $("next").disabled = S.view.is_last || S.actionInFlight; }
+  renderDebug();
+}
+
+/* ---------------- actions ---------------- */
+async function doCheck(trigger, reason) {
+  const auto = trigger === "auto";
+  if (S.checkInFlight || (!auto && !P.canCheck(S).ok)) return;   // 진행 중 check가 있으면 어떤 경로든 추가 요청 없음
+  let frame, ref = null, frameAge = 0, best = false;
+  try {
+    if (S.photo) frame = { data: S.photo, w: $("photoThumb").naturalWidth, h: $("photoThumb").naturalHeight };
+    else if (auto && isHandheld() && S.motion) {
+      // 최근 후보 중 선명하고 움직임 적은 frame (maxFrameAgeMs 이내, 같은 material scene·track). 없으면 지금 frame.
+      const pick = MO.selectBestFrame(frameBuf, performance.now(), S.motion, HCFG);
+      if (pick && pick.bitmap) { frame = captureFrame(pick.bitmap); frameAge = Math.round(performance.now() - pick.t); best = true; ref = pick; }
+      else { frame = captureFrame(); ref = S.motion; }
+    } else { frame = captureFrame(); if (isHandheld()) ref = S.motion; }
+  } catch (e) { note(e.message); return; }
+  const guidanceRef = ref ? { trackId: ref.trackId, camPos: ref.camPos.slice(), w: ref.w, h: ref.h } : null;
+  S.lastFrameAge = frameAge;
+  const sid = S.session, gen = S.generation, stepId = S.view.step.step_id, seq = ++S.checkSeq;
+  const sceneV = isHandheld() ? (S.motion ? S.motion.material_scene_version : 0) : S.scene.sceneVersion;
+  const meta = { check_mode: S.checkMode, scene_version: sceneV, trigger_reason: auto ? reason : "button",
+                 check_seq: seq, step_id: stepId, client_ts: Date.now(), frame_w: frame.w, frame_h: frame.h,
+                 monitor_phase: S.monitor.phase, complete_count: S.monitor.completeCount, debug: DEBUG || undefined };
+  if (isHandheld() && S.motion) Object.assign(meta, { material_scene_version: sceneV, motion_class: S.motion.cls,
+                                                      motion_sample_version: S.motion.motion_sample_version, frame_age_ms: frameAge, best_frame: best });
+  S.checkInFlight = true;
+  if (auto) S.monitor = P.monitorStart(S.monitor, seq, performance.now());
+  S.calls.check += 1; if (auto) S.calls.auto_check += 1;
+  renderControls(); renderMonitor();
+  let r = null, err = null;
+  try { r = await api("POST", `/api/sessions/${sid}/check`, { image_base64: frame.data, meta }); }
+  catch (e) { err = e; }
+  S.checkInFlight = false;
+  let outcome;
+  if (S.session !== sid || S.generation !== gen || (err && err.status === 409)) outcome = "STALE";   // Step이 바뀜
+  else if (auto) {
+    const out = P.monitorResult(S.monitor, seq, r || { status: "CHECK_ERROR" }, performance.now(), policyCfg(), gen);
+    S.monitor = out.m; outcome = out.outcome;                                                       // 장면 변화 → STALE
+  } else outcome = "APPLIED";                                                                      // MANUAL_TRIGGER baseline
+  if (outcome === "APPLIED") {
+    S.lastResult = r || { status: "CHECK_ERROR", reason: err && err.message,
+                          ui: { tone: "neutral", title: "상태 확인에 실패했습니다.", message: "다시 확인하거나, 직접 확인 후 진행하세요." } };
+    S.guidance = r ? r.guidance : null; S.lastLatency = r ? r.latency_ms : null;
+    S.guidanceRef = guidanceRef; S.objectMoved = false;
+    const rb = isHandheld() && S.guidance ? MO.roiFromGuidance(S.guidance) : null;                 // 다음 motion 판정용 ROI (generic region)
+    if (rb && guidanceRef) S.roi = { box: rb, ref: guidanceRef };
+    if (r && typeof r.view_version === "number") S.viewVersion = Math.max(S.viewVersion || 0, r.view_version);
+  } else { S.calls.stale += 1; if (S.generation === gen && P.isAutoMode(S.checkMode)) S.monitor = Object.assign({}, S.monitor, { inFlight: null }); }
+  postEvent({ type: "check_outcome", check_id: r && r.check_id, check_seq: seq, outcome, trigger_reason: meta.trigger_reason,
+              step_id: stepId, result: r ? r.status : (err ? "REQUEST_ERROR" : null), latency_ms: r && r.latency_ms,
+              monitor_phase: S.monitor.phase, complete_count: S.monitor.completeCount,
+              scene_version_at_capture: meta.scene_version,
+              scene_version_at_result: isHandheld() ? (S.motion ? S.motion.material_scene_version : null) : S.scene.sceneVersion,
+              frame_age_ms: meta.frame_age_ms, best_frame: meta.best_frame, motion_class_at_result: isHandheld() && S.motion ? S.motion.cls : null,
+              guidance_hint: r && r.guidance ? r.guidance.hint : null, correction: r && r.guidance ? r.guidance.correction : null });
+  renderResult(); renderControls(); renderMonitor(); drawOverlay();
+  maybeAutoNext();
+}
+function cancelAutoNext(msg) {
+  if (S.autoNextTimer) { clearInterval(S.autoNextTimer); S.autoNextTimer = null; }
+  note(msg || null);
+}
+function maybeAutoNext() {
+  if (!HANDSFREE || S.autoNextTimer || !S.view || S.view.is_last) return;
+  if (!(P.isAutoMode(S.checkMode) && S.monitor.phase === P.MONITOR.COMPLETE_STABLE)) return;
+  const step = S.view.step.step_id;
+  let left = AUTO_NEXT_S;
+  note(`완료 확인 — ${left}초 뒤 다음 단계로 넘어갑니다 (화면을 누르면 취소)`);
+  speak("완료를 확인했습니다. 곧 다음 단계로 넘어갑니다.");
+  S.autoNextTimer = setInterval(() => {
+    if (!S.view || S.view.step.step_id !== step || S.monitor.phase !== P.MONITOR.COMPLETE_STABLE) return cancelAutoNext();   // 장면이 바뀜
+    left -= 1;
+    if (left > 0) { note(`완료 확인 — ${left}초 뒤 다음 단계로 넘어갑니다 (화면을 누르면 취소)`); return; }
+    cancelAutoNext();
+    postEvent({ type: "user_action", action: "auto_next", step_id: step });
+    go("next");
+  }, 1000);
+}
+document.addEventListener("pointerdown", () => { if (S.autoNextTimer) cancelAutoNext("자동 진행을 취소했습니다. 확인 후 '다음'을 눌러 주세요."); }, true);
+async function act(name, fn) {     // Step 이동·manual 확인은 한 번에 하나 (응답 순서 꼬임 방지)
+  if (S.actionInFlight) return;
+  S.actionInFlight = true; renderControls();
+  try { await fn(); } catch (e) { note(e.message); } finally { S.actionInFlight = false; renderControls(); }
+}
+function go(dir) {
+  if (dir === "next") {
+    const done = P.isAutoMode(S.checkMode) ? (S.monitor.phase === P.MONITOR.COMPLETE_STABLE ? { status: "COMPLETE" } : null) : S.lastResult;
+    const d = P.nextGate({ mode: S.mode, lastResult: done, manualConfirmed: S.manualConfirmed,
+                           pendingNextAt: S.pendingNextAt, isLast: S.view.is_last }, Date.now());
+    if (d.action === "none") return;
+    if (d.action === "confirm") { S.pendingNextAt = Date.now(); note(d.message); return; }
+    S.calls.next += 1;
+  }
+  postEvent({ type: "user_action", action: dir });
+  return act(dir, async () => render(await api("POST", `/api/sessions/${S.session}/${dir}`)));   // camera stream 유지
+}
+
+/* ---------------- 시간 상태 Step: 최근 N초 frame 묶음으로 확인 (서버가 손떨림 보정 + 흐름/멈춤 누적 판단) ---------------- */
+function grabSmall(maxEdge) {
+  const v = $("video"), w = v.videoWidth, h = v.videoHeight;
+  if (!w || !h) throw new Error("카메라 영상이 아직 준비되지 않았습니다.");
+  const k = Math.min(1, maxEdge / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+async function captureWindow(seconds, fps) {
+  const n = Math.max(4, Math.round(seconds * fps)), frames = [];
+  for (let i = 0; i < n; i++) { frames.push(grabSmall(640)); if (i < n - 1) await new Promise(r => setTimeout(r, 1000 / fps)); }
+  return frames;
+}
+async function windowCheck() {
+  if (S.checkInFlight || !S.windowStep || S.camera !== CAM.READY) return;
+  const sid = S.session, gen = S.generation, st = S.view.step, w = st.window || { seconds: 3, fps: 4 };
+  S.checkInFlight = true; renderControls();
+  let r = null, err = null;
+  try {
+    const frames = await captureWindow(w.seconds, w.fps);
+    if (S.generation !== gen) return;
+    S.calls.window += 1;
+    r = await api("POST", `/api/sessions/${sid}/check`, { frames, meta: { step_id: st.step_id, check_mode: "WINDOW", client_ts: Date.now() } });
+  } catch (e) { err = e; }
+  finally { S.checkInFlight = false; }
+  if (S.session !== sid || S.generation !== gen || (err && err.status === 409)) return;
+  S.lastResult = r || { status: "CHECK_ERROR", ui: { tone: "neutral", title: "확인하지 못했습니다.", message: err ? err.message : "" } };
+  if (r && r.status === "COMPLETE") stopWatch();
+  renderResult(); renderControls();
+}
+function startWatch() {
+  S.watching = true; windowCheck();
+  S.watchTimer = setInterval(() => { if (!S.checkInFlight) windowCheck(); }, 1000);
+  renderControls();
+}
+function stopWatch() { S.watching = false; if (S.watchTimer) { clearInterval(S.watchTimer); S.watchTimer = null; } if (S.view) renderControls(); }
+$("watch").onclick = () => (S.watching ? stopWatch() : startWatch());
+
+/* ---------------- 질문 (전수자 분석 근거) → 없으면 전수자에게 전달 → 답변 알림 ---------------- */
+const SRC_LABEL = { fast_path: "작업 순서 안내", expert_video: "전수자 영상 근거", expert_qna: "전수자 답변", escalated: "전수자에게 전달됨" };
+function qaAppend(q, a, src, tone) {
+  const log = $("qaLog");
+  if (q) log.append(el("div", "q", "Q. " + q));
+  const d = el("div", "a " + (tone || "info"), a); log.append(d);
+  if (src) log.append(el("div", "src", src));
+  d.scrollIntoView({ block: "nearest" });
+}
+function clipButton(clip) {           // 전수자 시연 장면으로 답한다 (AssistQ·Vid2Coach)
+  const log = $("qaLog"), b = el("button", "link", `▶ 전수자 영상 보기 (${Math.round(clip.start)}~${Math.round(clip.end)}초)`);
+  b.onclick = () => { const v = document.createElement("video"); v.src = clip.url; v.controls = true; v.autoplay = true;
+                      v.setAttribute("playsinline", ""); v.style.cssText = "width:100%;max-height:30dvh;border-radius:8px;margin-top:4px";
+                      b.replaceWith(v); postEvent({ type: "user_action", action: "qa_clip_play" }); };
+  log.append(b); b.scrollIntoView({ block: "nearest" });
+}
+async function ask() {
+  const q = $("qaInput").value.trim(); if (!q || !S.session) return;
+  $("qaInput").value = ""; $("qaAsk").disabled = true; S.calls.ask += 1;
+  try {
+    const r = await api("POST", `/api/sessions/${S.session}/ask`, { question: q });
+    const src = SRC_LABEL[r.source] || r.source;
+    const cite = (r.sources || []).filter(x => x.t != null).map(x => `${Math.round(x.t)}초`).join(", ");
+    qaAppend(q, r.answer, `${src}${cite && r.status === "ANSWERED" ? " · 영상 " + cite : ""} · ${Math.round(r.latency_ms)} ms`,
+             r.status === "ANSWERED" ? "info" : (r.safety ? "warning" : "neutral"));
+    speak(r.answer);
+    if (r.related) qaAppend(null, "참고 (관련 있을 수 있는 전수자 설명): " + r.related.text, "확실하지 않아 전수자 확인 중", "neutral");
+    if (r.reference_info) qaAppend(null, "참고 (" + r.reference_info.label + "): " + r.reference_info.text, "영상에 없는 내용 — 전수자 답변을 기다려 주세요", "neutral");
+    const clip = r.clip || (r.related && r.related.clip);
+    if (clip) clipButton(clip);
+    if (r.status === "NEEDS_EXPERT") pollAnswers();
+  } catch (e) {
+    const off = offlineAnswer(q);        // 서버 불통 → 기기에 받아 둔 번들(전수자 QnA·진행 질문)로 답
+    if (off) qaAppend(q, off.answer, "오프라인 · " + off.source, "info");
+    else qaAppend(q, "지금은 서버에 연결할 수 없습니다. 연결되면 다시 질문해 주세요.", null, "neutral");
+  }
+  finally { $("qaAsk").disabled = false; }
+}
+/* 온디바이스 번들: 작업 시작 시 1회 받아 둔다 (localStorage는 실패해도 메모리로 동작) */
+async function loadBundle(skillId) {
+  try {
+    const b = await api("GET", `/api/skills/${skillId}/bundle`);
+    S.bundle = b; try { localStorage.setItem("wn_bundle_" + skillId, JSON.stringify(b)); } catch (_) {}
+  } catch (_) { try { S.bundle = JSON.parse(localStorage.getItem("wn_bundle_" + skillId) || "null"); } catch (_) {} }
+}
+function offlineAnswer(q) {
+  const b = S.bundle; if (!b || !S.view) return null;
+  const words = s => new Set(s.replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/).filter(w => w.length >= 2).map(w => w.slice(0, 2)));
+  const qw = words(q);
+  let best = null, bestScore = 0;
+  for (const e of b.qna) { const ew = words(e.question); let n = 0; qw.forEach(w => { if (ew.has(w)) n++; });
+                           const sc = n / Math.max(1, qw.size); if (sc > bestScore) { bestScore = sc; best = e; } }
+  if (best && bestScore >= 0.6) return { answer: best.answer, source: "저장된 전수자 답변" };
+  const i = S.view.step_index, st = b.steps;
+  if (/다음/.test(q) && st[i + 1]) return { answer: `다음은 ${st[i + 1].order}단계: ${st[i + 1].instruction}`, source: "작업 순서" };
+  if (/주의|조심/.test(q)) return { answer: (st[i].cautions || []).map(c => `${c.text} → ${c.correction}`).join(" / ") || "등록된 주의사항이 없습니다.", source: "작업 순서" };
+  return null;
+}
+async function pollAnswers() {
+  if (!S.answersTimer) S.answersTimer = setInterval(pollAnswers, 8000);
+  if (!S.session) return;
+  try {
+    const r = await api("GET", `/api/sessions/${S.session}/answers`);
+    for (const a of r.answers) {
+      if (S.seenAnswers.has(a.request_id)) continue;
+      S.seenAnswers.add(a.request_id);
+      qaAppend(null, `📩 전수자 답변 — “${a.question}”: ${a.answer}`, "전수자 답변 (지식에 저장됨)", "success");
+    }
+  } catch (_) {}
+}
+$("qaAsk").onclick = ask;
+/* 손이 바쁜 수행자 (E25): 말로 질문(Web Speech API, 무료·브라우저 내장) + 안내·답변 읽어 주기. 모바일 앱에서는 OS STT/TTS로 대체. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+if (!SR) $("qaMic").classList.add("hidden");
+$("qaMic").onclick = () => {
+  if (!SR) return;
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = "ko-KR"; rec.interimResults = true; rec.maxAlternatives = 1;
+  $("qaMic").classList.add("primary"); $("qaInput").placeholder = "듣는 중… 말씀하세요";
+  rec.onresult = e => {
+    const t = Array.from(e.results).map(r => r[0].transcript).join("");
+    $("qaInput").value = t;
+    if (e.results[e.results.length - 1].isFinal && t.trim()) { postEvent({ type: "user_action", action: "voice_question" }); ask(); }
+  };
+  rec.onerror = e => note(e.error === "not-allowed" ? "마이크 권한이 필요합니다." : "음성 인식에 실패했습니다. 다시 눌러 주세요.");
+  rec.onend = () => { rec = null; $("qaMic").classList.remove("primary"); $("qaInput").placeholder = "모르는 것을 물어보세요 (예: 캡슐은 어느 방향으로 넣어요?)"; };
+  try { rec.start(); } catch (_) { rec = null; }
+};
+function ttsOn() { try { return $("ttsOn").checked; } catch (_) { return false; } }
+function speak(text) {
+  if (!ttsOn() || !window.speechSynthesis || !text) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 1.05; speechSynthesis.speak(u); } catch (_) {}
+}
+try { $("ttsOn").checked = localStorage.getItem("wn_tts") === "1" || params.has("tts"); } catch (_) {}
+$("ttsOn").onchange = () => { try { localStorage.setItem("wn_tts", $("ttsOn").checked ? "1" : "0"); } catch (_) {} };
+$("qaInput").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+
+/* ---------------- 장비 인식 (홈): 사진 한 장 → 어떤 Skill인지 ---------------- */
+$("findSkill").onclick = () => $("findPhoto").click();
+$("findPhoto").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    $("found").textContent = "장비를 찾는 중…";
+    try {
+      const r = await api("POST", "/api/recognize", { image_base64: rd.result });
+      if (r.recognized) { $("skill").value = r.skill_id; $("found").textContent = `✓ ${r.title} 장비로 보입니다. [작업 시작]을 누르세요.`; }
+      else if (r.ambiguous) $("found").textContent = "비슷한 장비가 여러 개입니다. 목록에서 골라 주세요.";
+      else $("found").textContent = "등록된 장비를 찾지 못했습니다. 장비 전체가 보이게 다시 찍거나 목록에서 고르세요.";
+    } catch (err) { $("found").textContent = "인식을 사용할 수 없습니다: " + err.message; }
+    $("findPhoto").value = "";
+  };
+  rd.readAsDataURL(f);
+};
+
+$("check").onclick = () => { postEvent({ type: "user_action", action: "check_button" }); doCheck("button"); };
+$("manualOk").onclick = () => { S.calls.manual_confirm += 1; postEvent({ type: "user_action", action: "manual_confirm" });
+                                act("manual", async () => {
+                                  let body = {};                      // 예시 수집이 켜진 경우에만 현재 화면을 함께 보낸다 (HITL)
+                                  if (S.view && S.view.collect_examples && S.camera === CAM.READY) { try { body = { image_base64: grabSmall(640) }; } catch (_) {} }
+                                  render(await api("POST", `/api/sessions/${S.session}/manual_confirm`, body)); }); };
+const pipSet = (ch, action) => { if (!S.pip) return; Object.assign(S.pip, ch); renderPip(); postEvent({ type: "user_action", action }); };
+$("pipBefore").onclick = () => pipSet({ kind: "before", auto: false }, "pip_before");    // 사용자가 고르면 자동 전환을 멈춘다
+$("pipDone").onclick = () => pipSet({ kind: "complete", auto: false }, "pip_complete");
+$("pipImg").onclick = () => pipSet({ big: !S.pip.big }, "pip_zoom");
+$("pipMin").onclick = () => pipSet({ min: true }, "pip_hide");
+$("pipTab").onclick = () => pipSet({ min: false }, "pip_show");
+$("next").onclick = () => go("next");
+$("prev").onclick = () => go("previous");
+for (const b of $("modeSeg").querySelectorAll("button")) b.onclick = () => {
+  if (S.checkMode === b.dataset.mode) return;
+  S.checkMode = b.dataset.mode; S.monitor = P.monitorInit(S.generation); S.lastResult = null; S.guidance = null;
+  S.guidanceRef = null; S.objectMoved = false; S.roi = null; clearFrames();
+  postEvent({ type: "check_mode", mode: S.checkMode, monitor_config: isHandheld() ? HCFG : MCFG });
+  renderResult(); renderControls(); renderMonitor(); drawOverlay();
+};
+$("trialStart").onclick = () => postEvent({ type: "trial_start", label: $("trialLabel").value, trial_id: `t${Date.now()}` });
+$("trialEnd").onclick = () => postEvent({ type: "trial_end", label: $("trialLabel").value });
+/* motion calibration: HANDHELD_IDLE (폰을 평소처럼 들고 있기) / MANIPULATION (실제 작업) — metric만 기록, frame 저장 없음 */
+let calibTimer = null;
+function calib(label) {
+  if (calibTimer) { clearInterval(calibTimer); calibTimer = null; flushMotion(true); postEvent({ type: "calibration_end", label: S.calibLabel }); }
+  if (!label || label === S.calibLabel) { S.calibLabel = null; $("calibState").textContent = ""; return; }
+  S.calibLabel = label; const t0 = Date.now();
+  postEvent({ type: "calibration_start", label, seconds: CALIB_SEC, monitor_config: HCFG, strict_config: MCFG });
+  const tick = () => {
+    const left = CALIB_SEC - Math.floor((Date.now() - t0) / 1000);
+    if (left <= 0) return calib(null);
+    $("calibState").textContent = `${label} 기록 중 ${left}s (다시 누르면 중지)`;
+  };
+  tick(); calibTimer = setInterval(tick, 500);
+}
+$("calibIdle").onclick = () => calib("HANDHELD_IDLE");
+$("calibManip").onclick = () => calib("MANIPULATION");
+$("camStart").onclick = () => { show($("intro"), false); show($("app"), true); startCamera(); };
+$("skipCam").onclick = () => { show($("intro"), false); show($("app"), true); setCamera(P.cameraSupport(window).ok ? CAM.IDLE : CAM.UNAVAILABLE); };
+$("camRetry").onclick = () => startCamera();
+$("pickPhoto").onclick = () => $("photo").click();
+$("photo").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { S.photo = rd.result; $("photoThumb").src = S.photo; show($("photoThumb"), true); show($("camstate"), false);
+                      S.guidance = null; drawOverlay(); renderControls(); renderMonitor(); };
+  rd.readAsDataURL(f);
+};
+$("quit").onclick = () => { stopWatch(); if (S.answersTimer) { clearInterval(S.answersTimer); S.answersTimer = null; } $("qaLog").replaceChildren(); stopCamera(true); S.session = null; S.view = null; S.viewVersion = null; show($("app"), false); show($("home"), true); };
+$("start").onclick = async () => {
+  S.view = null; S.viewVersion = null;
+  render(await api("POST", "/api/sessions", { skill_id: $("skill").value }));
+  loadBundle($("skill").value);
+  postEvent({ type: "check_mode", mode: S.checkMode, monitor_config: isHandheld() ? HCFG : MCFG });
+  show($("home"), false); show($("intro"), true);
+};
+(async () => {
+  try {
+    const skills = await api("GET", "/api/skills");
+    $("skill").replaceChildren(...skills.map(s => { const o = el("option", null, `${s.title} (${s.n_steps} Step)`); o.value = s.skill_id; return o; }));
+  } catch (e) { $("skill").replaceChildren(el("option", null, "Skill을 불러오지 못했습니다: " + e.message)); }
+})();
+</script>
+</body>
+</html>

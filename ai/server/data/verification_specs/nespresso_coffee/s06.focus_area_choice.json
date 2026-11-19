@@ -1,0 +1,140 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s06.focus_area_choice.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s06",
+  "verifier_type": "focus_area_choice",
+  "trigger": "user_check",
+  "semantic_task": "object_state",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine"
+    ]
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "target_object": {
+    "label": "lever",
+    "note": "설명용. detector가 찾지 않는다"
+  },
+  "focus_area": {
+    "frame": "reference",
+    "box": {
+      "x": [
+        -0.111,
+        1.142
+      ],
+      "y": [
+        -1.66,
+        -0.397
+      ]
+    },
+    "min_visible_fraction": 0.5,
+    "source_max_edge": 2048,
+    "description": "커피 머신 상단 원형 다이얼과 검은 레버 주변을 확대한 사진"
+  },
+  "choices": [
+    {
+      "id": "locked",
+      "evidence": "COMPLETE_EVIDENCE",
+      "description": "헤드가 닫혀 있고 검은 레버가 화면 기준 왼쪽(약 9시 방향)을 가리킨다. 손이 레버를 잡고 있지 않다."
+    },
+    {
+      "id": "not_locked",
+      "evidence": "INCOMPLETE_EVIDENCE",
+      "description": "레버가 화면 아래쪽이나 오른쪽(약 5–8시 방향)을 가리키거나, 헤드가 열려 있다."
+    },
+    {
+      "id": "in_progress",
+      "evidence": "INCOMPLETE_EVIDENCE",
+      "description": "손이 레버를 잡고 돌리는 중이거나 헤드를 누르고 있다."
+    },
+    {
+      "id": "not_visible",
+      "evidence": "UNKNOWN",
+      "description": "손이나 다른 물체가 레버를 가려 레버 방향을 확인할 수 없다."
+    }
+  ],
+  "confidence_policy": {
+    "complete_min_prob": 0.5,
+    "complete_min_margin": null,
+    "incomplete_min_prob": null
+  },
+  "model": {
+    "provider": "d1",
+    "name": "d1-2b-q8_0",
+    "endpoint": "/v1/systemone",
+    "max_edge": 768
+  },
+  "provenance": {
+    "focus_area_origin": {
+      "dial_range": {
+        "x0": [
+          0.089,
+          0.208
+        ],
+        "x1": [
+          0.84,
+          0.942
+        ],
+        "y0": [
+          -1.46,
+          -1.151
+        ],
+        "y1": [
+          -0.84,
+          -0.597
+        ],
+        "n_frames": 13
+      },
+      "margin": 0.2
+    },
+    "status": "s06 candidate v1 — Focus Area·choice·정책 전부 dev에서만 결정, test 미사용",
+    "dev_run": "s06_focus_choice_dev_20261105_202109",
+    "dev_set": "v2\\data\\dev\\s06_expert_v1",
+    "dial_range_file": "v2\\runs\\s06_focus_choice_focus_20261105_202030\\dial_range.json",
+    "focus_area_rule": "dev에서 'lever' query 중 폭 (0.6, 0.95) ref, 아랫변 ≤ -0.5 ref인 box(상단 dial ring) 합집합 ± 0.2",
+    "focus_margin_reason": "focus contact sheet(dev, s06_focus_choice_focus_20261105_202030): 세 후보 모두 dial·레버 전체가 보임. 0.10은 9시 레버 끝이 crop 왼쪽 경계에 붙음(t026.75, t030), 0.30은 머신 몸체·배경 비중 증가 → 0.20",
+    "policy_rule": "complete_min_prob = max(0.50, floor_0.05(dev 음성(GT INCOMPLETE/UNKNOWN) 중 top1=COMPLETE의 최대 p) + 0.05) — s04와 같은 규칙",
+    "dev_negative_complete_top1_p": [],
+    "dev_positive_complete_top1_p": [
+      [
+        "s06dev_t027_25",
+        0.6426
+      ],
+      [
+        "s06dev_t040_00",
+        0.8136
+      ],
+      [
+        "s06dev_t060_00",
+        0.8639
+      ],
+      [
+        "s06dev_t100_00",
+        0.8587
+      ],
+      [
+        "s06dev_t140_00",
+        0.8733
+      ],
+      [
+        "s06dev_t150_00",
+        0.8612
+      ],
+      [
+        "s06dev_t152_50",
+        0.8513
+      ]
+    ],
+    "created": "2026-11-05 20:22:00"
+  }
+}
