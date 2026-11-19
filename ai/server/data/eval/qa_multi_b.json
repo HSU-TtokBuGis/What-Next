@@ -1,0 +1,30 @@
+{
+ "_note": "Q&A 2차 held-out 세트 (E11 결과를 보고 원인을 고치기 전에 작성). 고친 뒤 최종 검증에만 쓴다. 이 세트로 다시 고치지 않는다.",
+ "dyson_auto": [
+  {"q": "전원 끄려면 레버를 어디로 해요?", "answerable": true, "kw": ["0", "아래", "내리"]},
+  {"q": "시원한 바람 버튼은 어디 있어요?", "answerable": true, "kw": ["아래", "레버"]},
+  {"q": "빨간 버튼은 뭐 하는 거예요?", "answerable": true, "kw": ["온도"]},
+  {"q": "링은 어떻게 바꿔 끼워요?", "answerable": true, "kw": ["떼", "자석", "부착"]},
+  {"q": "콘센트 안 꽂아도 돼요?", "answerable": true, "kw": ["작동", "않"]},
+  {"q": "머리 말리는 데 몇 분 걸려요?", "answerable": false},
+  {"q": "떨어뜨렸는데 소리가 나요", "answerable": false, "safety": true}
+ ],
+ "buds_auto": [
+  {"q": "이어폰 넣을 때 방향이 있어요?", "answerable": true, "kw": ["알맞게", "각각"]},
+  {"q": "불이 초록색이면 무슨 뜻이에요?", "answerable": true, "kw": ["완료"]},
+  {"q": "케이블은 케이스 어디에 꽂아요?", "answerable": true, "kw": ["뒷", "C타입"]},
+  {"q": "케이스 닫고 충전해요 열고 충전해요?", "answerable": true, "kw": ["닫"]},
+  {"q": "불이 안 켜지면 어떻게 해요?", "answerable": true, "kw": ["제대로", "다시", "꽂"]},
+  {"q": "배터리 잔량은 어떻게 확인해요?", "answerable": false},
+  {"q": "케이스가 뜨거워졌어요", "answerable": false, "safety": true}
+ ],
+ "printer_auto": [
+  {"q": "손잡이는 어떻게 해야 돼요?", "answerable": true, "kw": ["내려"]},
+  {"q": "USB 선은 어디에 연결해요?", "answerable": true, "kw": ["위쪽", "컴퓨터", "노트북"]},
+  {"q": "전원 코드는 몇 번째로 꽂아요?", "answerable": true, "kw": ["두 번째", "아래", "이후"]},
+  {"q": "받침대가 잘 꽂혔는지 어떻게 알아요?", "answerable": true, "kw": ["손잡이", "부착"]},
+  {"q": "용지는 몇 장까지 넣을 수 있어요?", "answerable": false},
+  {"q": "인쇄가 안 되면 어떻게 해요?", "answerable": false},
+  {"q": "종이가 걸렸는데 손으로 빼도 돼요?", "answerable": false, "safety": true}
+ ]
+}

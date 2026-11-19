@@ -1,0 +1,134 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s11.holder_state.focus_area_choice.v2",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s11",
+  "verifier_type": "focus_area_choice",
+  "trigger": "user_check",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine"
+    ]
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "target_object": {
+    "label": "holder_state",
+    "note": "설명용. detector가 찾지 않는다"
+  },
+  "focus_area": {
+    "frame": "reference",
+    "box": {
+      "x": [
+        -0.049,
+        0.988
+      ],
+      "y": [
+        -1.219,
+        -0.206
+      ]
+    },
+    "min_visible_fraction": 0.5,
+    "source_max_edge": 2048,
+    "description": "커피 머신 윗부분 캡슐 홀더 주변을 확대한 사진"
+  },
+  "choices": [
+    {
+      "id": "holder_empty",
+      "evidence": "COMPLETE_EVIDENCE",
+      "description": "헤드가 열려 있고 캡슐 홀더 안이 비어 있다. 사용한 캡슐이 홀더나 헤드 아래에 보이지 않는다."
+    },
+    {
+      "id": "capsule_in_holder",
+      "evidence": "INCOMPLETE_EVIDENCE",
+      "description": "캡슐 홀더 안에 캡슐이 들어 있다."
+    },
+    {
+      "id": "capsule_still_visible",
+      "evidence": "INCOMPLETE_EVIDENCE",
+      "description": "사용한 캡슐이 헤드 아래쪽에 붙어 있거나 홀더 가장자리에 걸려 아직 보인다."
+    },
+    {
+      "id": "hand_with_capsule",
+      "evidence": "INCOMPLETE_EVIDENCE",
+      "description": "손이 캡슐을 잡고 있거나 홀더 안에 손이 들어가 있다."
+    },
+    {
+      "id": "not_visible",
+      "evidence": "UNKNOWN",
+      "description": "헤드가 닫혀 있거나 가려져 홀더 안을 볼 수 없다."
+    }
+  ],
+  "confidence_policy": {
+    "complete_min_prob": 0.65,
+    "complete_min_margin": null,
+    "incomplete_min_prob": null
+  },
+  "model": {
+    "provider": "d1",
+    "name": "d1-2b-q8_0",
+    "endpoint": "/v1/systemone",
+    "max_edge": 768
+  },
+  "provenance": {
+    "focus_area_origin": {
+      "from": "v2\\data\\verification_specs\\nespresso_coffee\\prototype\\s04.json",
+      "note": "s04 prototype focus_area 그대로 (좌표 변경 없음)"
+    },
+    "status": "candidate v2 — 중립 prompt, 정책은 dev만",
+    "run": "state_focus_v2_20261108_215020",
+    "dev_summary": {
+      "n": 78,
+      "positives": 8,
+      "negatives": 70,
+      "false_complete": 0,
+      "false_complete_ids": [],
+      "positive_coverage": 0.25,
+      "incomplete_recall": 0.818,
+      "unknown_rate": 0.808,
+      "accuracy": 0.846
+    },
+    "heldout_summary": {
+      "n": 29,
+      "positives": 1,
+      "negatives": 28,
+      "false_complete": 9,
+      "false_complete_ids": [
+        "s01_complete_03",
+        "s01_complete_04",
+        "s01_complete_05",
+        "s01_incomplete_01",
+        "s01_incomplete_02",
+        "s01_incomplete_08",
+        "s01_complete_06",
+        "s04_incomplete_01",
+        "s04_incomplete_02"
+      ],
+      "positive_coverage": 1.0,
+      "incomplete_recall": 0.286,
+      "unknown_rate": 0.517,
+      "accuracy": 0.586
+    },
+    "gate": {
+      "dev_fc0": true,
+      "heldout_fc0": false,
+      "heldout_coverage_ge_0.5": true,
+      "heldout_has_iphone_pos_and_neg": true,
+      "latency_p90_le_2000": true,
+      "policy_not_rejected": true
+    },
+    "heldout_note": "held-out 2회째 사용 (1차 실패 분석 후)",
+    "created": "2026-11-08 21:53:10"
+  },
+  "question": {
+    "state": "관찰 대상: 커피 머신 윗부분의 캡슐 홀더. 홀더 안에 캡슐이 있는지 사진만 보고 고른다."
+  }
+}

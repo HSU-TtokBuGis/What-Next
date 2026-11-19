@@ -1,0 +1,169 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s04.prototype.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s04",
+  "verifier_type": "object_presence",
+  "trigger": "user_check",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine",
+      "capsule"
+    ]
+  },
+  "target_object": {
+    "label": "capsule",
+    "candidate_min_score": 0.2,
+    "complete_min_score": 0.3
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "relation": {
+    "type": "inside_roi",
+    "roi_frame": "reference"
+  },
+  "reference_features": {
+    "roi_inner": {
+      "x": [
+        0.201,
+        0.738
+      ],
+      "y": [
+        -0.969,
+        -0.456
+      ]
+    },
+    "roi_outer": {
+      "x": [
+        0.051,
+        0.888
+      ],
+      "y": [
+        -1.119,
+        -0.306
+      ]
+    },
+    "size_inner": [
+      0.217,
+      0.467
+    ],
+    "size_outer": [
+      0.067,
+      0.617
+    ],
+    "min_containment": 0.5,
+    "reference_capsule_range": {
+      "x0": [
+        0.2513,
+        0.3708
+      ],
+      "x1": [
+        0.6169,
+        0.6877
+      ],
+      "y0": [
+        -0.9192,
+        -0.8701
+      ],
+      "y1": [
+        -0.6271,
+        -0.5061
+      ],
+      "wr": [
+        0.3169,
+        0.3665
+      ]
+    }
+  },
+  "safety_gates": [],
+  "provenance": {
+    "status": "prototype v1 — dev에서만 결정, test 미사용",
+    "dev_set": "server/data/dev/s04_expert_v1 (전수자 영상 24장)",
+    "roi_method": "A: reference(머신) 기준 상대 좌표. 'capsule holder' label은 GDINO dev 검출 1건(0.21) → 방법 C 불가",
+    "focus_area_reference": {
+      "frames": [
+        "s04dev_t019_25",
+        "s04dev_t019_50",
+        "s04dev_t020_00",
+        "s04dev_t020_50"
+      ],
+      "pick_rule": {
+        "cx": [
+          0.3,
+          0.7
+        ],
+        "cy_max": -0.4,
+        "wr_max": 0.5
+      },
+      "range": {
+        "x0": [
+          0.2513,
+          0.3708
+        ],
+        "x1": [
+          0.6169,
+          0.6877
+        ],
+        "y0": [
+          -0.9192,
+          -0.8701
+        ],
+        "y1": [
+          -0.6271,
+          -0.5061
+        ],
+        "wr": [
+          0.3169,
+          0.3665
+        ]
+      }
+    },
+    "complete_min_rule": "dev target_missing/outside_roi 프레임에서 inner ROI 안 후보 최고 score 초과(0.05 grid)",
+    "dev_negative_scores_in_roi": [
+      [
+        "s04dev_t157_25",
+        0.23039261996746063
+      ],
+      [
+        "s04dev_t158_00",
+        0.23486380279064178
+      ],
+      [
+        "s04dev_t159_00",
+        0.2759013772010803
+      ]
+    ],
+    "dev_complete_scores_in_roi": [
+      [
+        "s04dev_t019_25",
+        0.31308257579803467
+      ],
+      [
+        "s04dev_t019_50",
+        0.2768547236919403
+      ],
+      [
+        "s04dev_t020_00",
+        0.32981038093566895
+      ],
+      [
+        "s04dev_t020_50",
+        0.33447694778442383
+      ],
+      [
+        "s04dev_t020_75",
+        null
+      ]
+    ],
+    "scope": "완료 기준의 '은박 면이 위로'(방향)는 판정하지 않는다 (object_state 범위)",
+    "created": "2026-11-05 11:08:10"
+  }
+}

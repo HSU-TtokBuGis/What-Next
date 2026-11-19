@@ -1,0 +1,736 @@
+{
+ "procedure_id": "nespresso_auto",
+ "version": "0.1.0-draft",
+ "title": "Nespresso 캡슐 머신 사용 매뉴얼",
+ "status": "draft",
+ "source": {
+  "video": "test/inputs/test1_nespressoMachine.mp4",
+  "video_duration_sec": 163.29,
+  "equipment": "Nespresso 캡슐 머신",
+  "equipment_en": "coffee machine",
+  "pipeline": {
+   "stt": "faster-whisper-medium@cpu",
+   "observer": "local_vlm_keyframes:openai-compat:qwen3-vl-8b"
+  },
+  "conversion": "AI 초안 (전수자 검토 전)"
+ },
+ "steps": [
+  {
+   "step_id": "s01",
+   "order": 1,
+   "instruction": "컵을 머신의 받침대 위에 올려놓습니다.",
+   "visual_target": {
+    "name": "컵",
+    "where": "머신의 받침대 위",
+    "name_en": "cup"
+   },
+   "criteria": {
+    "complete": [
+     "컵이 머신의 받침대 위에 놓여 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "static_state",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 3.41,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 8.1,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     6.63
+    ],
+    "observation_range": [
+     4.66,
+     8.6
+    ],
+    "observation_ids": [
+     1
+    ],
+    "source_speech": "먼저 컵을 받침대 위에 올려놔주고",
+    "observed_after": [
+     "컵이 받침대 위에 놓여 있다"
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s02",
+   "order": 2,
+   "instruction": "레버를 오른쪽으로 돌려 머신 상단 덮개를 열어줍니다.",
+   "visual_target": {
+    "name": "레버",
+    "where": "머신 상단",
+    "name_en": "lever"
+   },
+   "criteria": {
+    "complete": [
+     "머신 상단 덮개가 열려 캡슐 홀더가 보입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 7.1,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 16.0,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     11.8
+    ],
+    "observation_range": [
+     8.6,
+     15.0
+    ],
+    "observation_ids": [
+     2
+    ],
+    "source_speech": "여기 보이는 이 레버를 오른쪽으로 돌려서 열어줍니다.",
+    "observed_after": [
+     "머신 상단 덮개가 열려 있고, 내부의 캡슐 홀더가 보인다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s03",
+   "order": 3,
+   "instruction": "원하는 캡슐을 머신의 캡슐 홀더에 맞춰 넣습니다.",
+   "visual_target": {
+    "name": "캡슐",
+    "where": "캡슐 홀더",
+    "name_en": "capsule"
+   },
+   "criteria": {
+    "complete": [
+     "캡슐이 머신의 캡슐 홀더에 정확히 삽입되어 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 13.5,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 19.17,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     17.21
+    ],
+    "observation_range": [
+     15.0,
+     19.42
+    ],
+    "observation_ids": [
+     3
+    ],
+    "source_speech": "원하는 캡슐을 여기에 맞춰서 넣어주고",
+    "observed_after": [
+     "캡슐이 머신의 캡슐 홀더에 정확히 삽입되어 있다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s04",
+   "order": 4,
+   "instruction": "뚜껑을 닫습니다.",
+   "visual_target": {
+    "name": "뚜껑",
+    "where": "머신 상단",
+    "name_en": "lid"
+   },
+   "criteria": {
+    "complete": [
+     "뚜껑이 닫혀 머신 상단이 완전히 덮여 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 18.17,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 23.48,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     21.45
+    ],
+    "observation_range": [
+     19.42,
+     23.48
+    ],
+    "observation_ids": [
+     4
+    ],
+    "source_speech": "다시 뚜껑을 닫은 후에",
+    "observed_after": [
+     "뚜껑이 닫혀 있으며, 손이 뚜껑 위에 놓여 있다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s05",
+   "order": 5,
+   "instruction": "레버를 왼쪽으로 누르며 돌립니다.",
+   "visual_target": {
+    "name": "레버",
+    "where": "머신 상단",
+    "name_en": "lever"
+   },
+   "criteria": {
+    "complete": [
+     "레버 손잡이가 화면 왼쪽을 향하고 머신 상단 덮개가 열린 상태입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 22.73,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 29.4,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     26.19
+    ],
+    "observation_range": [
+     23.48,
+     28.9
+    ],
+    "observation_ids": [
+     5
+    ],
+    "source_speech": "왼쪽으로 누르면서 돌려줍니다.",
+    "observed_after": [
+     "레버 손잡이가 화면 왼쪽을 향하고 있으며, 머신의 상단 덮개가 열린 상태이다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s06",
+   "order": 6,
+   "instruction": "불빛이 깜빡거림이 멈출 때까지 기다립니다.",
+   "visual_target": {
+    "name": "불빛",
+    "where": "머신 전면",
+    "name_en": "light"
+   },
+   "criteria": {
+    "complete": [
+     "머신 전면의 불빛이 깜빡거림이 멈춘 상태입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "temporal_state",
+    "temporal_type": "wait",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "window",
+     "hz": 1.0,
+     "window_sec": 3.0,
+     "fps": 4.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1500,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 27.65,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 53.29,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     31.02,
+     34.04,
+     43.99
+    ],
+    "observation_range": [
+     28.9,
+     53.04
+    ],
+    "observation_ids": [
+     6,
+     7,
+     8
+    ],
+    "source_speech": "그리고 여기 보이시는 불빛이 깜빡거림이 멈출 때까지 기다려주고",
+    "observed_after": [
+     "손가락이 커피머신의 버튼에서 떼어져 있으며, 커피머신의 상태는 변화하지 않았다.",
+     "레버 손잡이가 화면 왼쪽을 향하고, 커피머신의 전면에 'NESPRESSO' 로고가 보인다.",
+     "손가락이 커피머신의 중앙 버튼을 누른 상태로, 커피머신의 상태 변화가 없음."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s07",
+   "order": 7,
+   "instruction": "중앙 버튼을 눌러 추출을 시작합니다.",
+   "visual_target": {
+    "name": "중앙 버튼",
+    "where": "머신 전면",
+    "name_en": "button"
+   },
+   "criteria": {
+    "complete": [
+     "중앙 버튼이 눌린 상태로 머신이 작동 중입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 51.79,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 56.34,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     54.19
+    ],
+    "observation_range": [
+     53.04,
+     55.34
+    ],
+    "observation_ids": [
+     9
+    ],
+    "source_speech": "버튼을 눌러서 추출을 시작합니다.",
+    "observed_after": [
+     "버튼이 눌린 상태로, 커피머신의 상태 변화는 사진에서 확인할 수 없음."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s08",
+   "order": 8,
+   "instruction": "커피 추출이 끝날 때까지 기다립니다.",
+   "visual_target": {
+    "name": "커피",
+    "where": "컵",
+    "name_en": "coffee"
+   },
+   "criteria": {
+    "complete": [
+     "컵에 커피가 채워져 있으며 추출이 완료된 상태입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "temporal_state",
+    "temporal_type": "wait",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "window",
+     "hz": 1.0,
+     "window_sec": 3.0,
+     "fps": 4.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1500,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 54.34,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 151.68,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     71.55,
+     121.04
+    ],
+    "observation_range": [
+     55.34,
+     151.68
+    ],
+    "observation_ids": [
+     10,
+     12
+    ],
+    "source_speech": "",
+    "observed_after": [
+     "머신은 작동 중이며, 커피가 흐르고 있다. 레버 손잡이가 화면 왼쪽을 향하고 있으며, 머신의 상단에는 커피가 흐르는 흐름이 보인다.",
+     "머신은 분사구를 통해 커피를 흘리고 있으며, 컵은 그 아래에 놓여 있다. 머신의 레버 손잡이는 화면 왼쪽을 향하고, 머신은 분사구를 통해 커피를 흘리고 있다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s09",
+   "order": 9,
+   "instruction": "레버를 오른쪽으로 돌려 머신 상단 덮개를 열어줍니다.",
+   "visual_target": {
+    "name": "레버",
+    "where": "머신 상단",
+    "name_en": "lever"
+   },
+   "criteria": {
+    "complete": [
+     "레버 손잡이가 화면 오른쪽을 향하고 머신 상단 덮개가 열린 상태입니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 151.18,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 158.35,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     154.64
+    ],
+    "observation_range": [
+     151.68,
+     157.6
+    ],
+    "observation_ids": [
+     13
+    ],
+    "source_speech": "추출이 끝나면 레버를 다시 오른쪽으로 돌려서",
+    "observed_after": [
+     "레버 손잡이가 화면 오른쪽을 향하고, 레버가 끼워져 있는 상태이다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s10",
+   "order": 10,
+   "instruction": "캡슐을 버립니다.",
+   "visual_target": {
+    "name": "캡슐",
+    "where": "머신 내부",
+    "name_en": "capsule"
+   },
+   "criteria": {
+    "complete": [
+     "캡슐이 머신 내부에 버려져 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 156.1,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 163.04,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     160.44
+    ],
+    "observation_range": [
+     157.6,
+     163.29
+    ],
+    "observation_ids": [
+     14
+    ],
+    "source_speech": "캡슐을 버려주고",
+    "observed_after": [
+     "뚜껑이 닫혀 있고, 레버 손잡이가 화면 오른쪽을 향한다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  },
+  {
+   "step_id": "s11",
+   "order": 11,
+   "instruction": "뚜껑을 닫습니다.",
+   "visual_target": {
+    "name": "뚜껑",
+    "where": "머신 상단",
+    "name_en": "lid"
+   },
+   "criteria": {
+    "complete": [
+     "뚜껑이 닫혀 머신 상단이 완전히 덮여 있습니다."
+    ],
+    "in_progress": [],
+    "mistakes": []
+   },
+   "verification": {
+    "type": "spatial_relation",
+    "temporal_type": "instant",
+    "visually_verifiable": true,
+    "sampling": {
+     "mode": "periodic",
+     "hz": 1.0
+    },
+    "confirmations_required": 2,
+    "timeout_ms": 1000,
+    "fast_verifier": null,
+    "deep_verifier": null
+   },
+   "references": [
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 156.1,
+     "shows": "before"
+    },
+    {
+     "kind": "frame",
+     "video": "test/inputs/test1_nespressoMachine.mp4",
+     "t": 163.04,
+     "shows": "complete"
+    }
+   ],
+   "evidence": {
+    "timestamps": [
+     160.44
+    ],
+    "observation_range": [
+     157.6,
+     163.29
+    ],
+    "observation_ids": [
+     14
+    ],
+    "source_speech": "다시 뚜껑을 닫아주면 완성입니다.",
+    "observed_after": [
+     "뚜껑이 닫혀 있고, 레버 손잡이가 화면 오른쪽을 향한다."
+    ],
+    "tip": ""
+   },
+   "review": {
+    "status": "ai_draft"
+   }
+  }
+ ]
+}

@@ -1,0 +1,137 @@
+{
+  "spec_version": "verification_spec/1",
+  "spec_id": "nespresso_coffee.s01.mediapipe.v1",
+  "procedure_id": "nespresso_coffee",
+  "step_id": "s01",
+  "verifier_type": "spatial_relation",
+  "detector": {
+    "name": "grounding-dino-tiny",
+    "candidate_threshold": 0.2,
+    "text_threshold": 0.2,
+    "input_max_edge": 1024
+  },
+  "detection_groups": {
+    "base": [
+      "coffee machine",
+      "cup"
+    ]
+  },
+  "target_object": {
+    "label": "cup",
+    "complete_min_score": 0.45,
+    "candidate_min_score": 0.3
+  },
+  "reference_object": {
+    "label": "coffee machine",
+    "min_score": 0.3
+  },
+  "relation": {
+    "type": "target_zone",
+    "features": [
+      "dx",
+      "dtop",
+      "wr"
+    ],
+    "normalize_by": "reference_width"
+  },
+  "reference_features": {
+    "complete_feature_range": {
+      "dx": [
+        -0.052,
+        0.1238
+      ],
+      "dtop": [
+        -0.2111,
+        0.0197
+      ],
+      "wr": [
+        0.5905,
+        0.7148
+      ]
+    },
+    "zone_inner": {
+      "dx": [
+        -0.152,
+        0.224
+      ],
+      "dtop": [
+        -0.311,
+        0.12
+      ],
+      "wr": [
+        0.491,
+        0.815
+      ]
+    },
+    "zone_outer": {
+      "dx": [
+        -0.302,
+        0.374
+      ],
+      "dtop": [
+        -0.461,
+        0.27
+      ],
+      "wr": [
+        0.341,
+        0.965
+      ]
+    }
+  },
+  "safety_gates": [
+    {
+      "id": "interaction_gate_mediapipe",
+      "type": "object_interaction",
+      "actor": "human hand",
+      "target": "cup",
+      "thresholds": {
+        "actor_candidate_score": 0.5,
+        "actor_strong_score": 0.5,
+        "expand_x": 0.25,
+        "expand_y": 0.25
+      },
+      "on_strong": "INCOMPLETE_EVIDENCE",
+      "on_ambiguous": "UNKNOWN",
+      "on_unknown_strong": "INCOMPLETE_EVIDENCE",
+      "actor_source": "hand_landmarks",
+      "keypoint_rule": {
+        "contact_keypoints": [
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "palm_keypoints": [
+          0,
+          5,
+          9,
+          13,
+          17
+        ],
+        "min_contact_strong": 2,
+        "min_contact_ambiguous": 1
+      }
+    }
+  ],
+  "provenance": {
+    "base_reference": "v2\\data\\dev\\s01_expert_v1\\s01_reference.json (sha256 a0b812490493faafcad1c7d76f122d299a75a7391cbfaac2802d4eaca1d9e919) 값을 그대로 옮김, 재계산 없음",
+    "dev_set": "server/data/dev/s01_expert_v1 (전수자 영상 30장). static_spatial_v1 미사용",
+    "base_and_policy": "base와 on_unknown_strong 정책은 s01.decoupled.json와 동일 (actor provider만 교체)",
+    "actor_provider": {
+      "type": "MediaPipe Hand Landmarker float16/1",
+      "model": "models\\mediapipe-hand-landmarker\\hand_landmarker.task",
+      "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "config": {
+        "num_hands": 2,
+        "min_detection_confidence": 0.5,
+        "min_presence_confidence": 0.5,
+        "min_tracking_confidence": 0.5
+      },
+      "runtime": "mediapipe 1.2.2, CPU"
+    },
+    "thresholds_not_calibrated": "dev block A interaction 프레임(6.25/6.5/6.75/7.0 s)에서 MediaPipe 검출 0건 → 데이터 calibration 불가. MediaPipe 기본 confidence 0.5 + 접촉 규칙(손가락 끝 ≥2개가 target box ±0.25 확장 영역 안 = strong, ≥1 = ambiguous)을 결과를 보기 전에 고정",
+    "dev_feasibility_probe": "dev interaction 프레임 8장 중 검출 1장(8.0 s). confidence 0.1, 원본 해상도 1080x1920에서도 1/8 (진단 전용, test 미사용)",
+    "created": "2026-11-05 10:42:38"
+  }
+}

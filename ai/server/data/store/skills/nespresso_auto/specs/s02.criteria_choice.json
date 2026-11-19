@@ -1,0 +1,20 @@
+{
+ "spec_version": "verification_spec/1",
+ "spec_id": "nespresso_auto.s02.criteria_choice.auto1",
+ "procedure_id": "nespresso_auto",
+ "step_id": "s02",
+ "verifier_type": "criteria_choice",
+ "trigger": "user_check",
+ "model": {
+  "provider": "d1",
+  "name": "d1-2b-q8_0",
+  "max_edge": 768
+ },
+ "confidence_policy": {
+  "complete_min_prob": 0.8
+ },
+ "provenance": {
+  "status": "AUTO (전수자 파이프라인 생성, 장비별 보정 없음)",
+  "basis": "E3: d1 criteria-only 범용 정책 — FC 2/236, coverage 0.30 (nespresso 평가셋)"
+ }
+}

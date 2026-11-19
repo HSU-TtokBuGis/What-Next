@@ -1,0 +1,238 @@
+{
+ "schema_version": "approved_skill/1",
+ "capability_schema": "step_capability/2",
+ "skill_id": "dyson_auto",
+ "status": "draft",
+ "title": "다이슨 드라이기 사용방법",
+ "equipment": "hair dryer",
+ "equipment_en": "hair dryer",
+ "procedure": "server/data/store/skills/dyson_auto/procedure.json",
+ "verification_spec_dir": "server/data/store/skills/dyson_auto/specs",
+ "reference_dir": "server/data/store/skills/dyson_auto/reference_frames",
+ "knowledge_dir": "server/data/store/skills/dyson_auto/knowledge",
+ "targets": {
+  "t_s01": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.333,
+    0.53,
+    0.5,
+    0.65
+   ],
+   "image": "server/data/store/skills/dyson_auto/reference_frames/s01.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.452926,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.454248
+  },
+  "t_s02": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.333,
+    0.527,
+    0.567,
+    0.7
+   ],
+   "image": "server/data/store/skills/dyson_auto/reference_frames/s02.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4532173,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4542518
+  },
+  "t_s03": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.242,
+    0.522,
+    0.605,
+    0.787
+   ],
+   "image": "server/data/store/skills/dyson_auto/reference_frames/s03.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.453486,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4542537
+  },
+  "t_s05": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.333,
+    0.492,
+    0.675,
+    0.72
+   ],
+   "image": "server/data/store/skills/dyson_auto/reference_frames/s05.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4537344,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4545157
+  },
+  "t_s06": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.76,
+    0.42,
+    1.0,
+    0.62
+   ],
+   "image": "server/data/store/skills/dyson_auto/reference_frames/s06.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4539897,
+   "edited_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4548316
+  },
+  "t_s07": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.566,
+    0.297,
+    0.845,
+    0.477
+   ],
+   "image": "server/data/store/skills/dyson_auto/reference_frames/s07.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.454241,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.454837
+  },
+  "t_s04": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "image": "server/data/store/skills/dyson_auto/reference_frames/s04.jpg",
+   "box": [
+    0.76,
+    0.48,
+    0.88,
+    0.56
+   ],
+   "status": "confirmed",
+   "proposed_by": "expert",
+   "edited_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4545088
+  }
+ },
+ "steps": {
+  "s01": {
+   "target": {
+    "region": "t_s01",
+    "label": "레버"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "dyson_auto.s01.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s02": {
+   "target": {
+    "region": "t_s02",
+    "label": "스위치"
+   },
+   "capability": "ASSISTED_MANUAL",
+   "capability_reason": "버튼·스위치 누르기 — 누른 뒤 모습이 누르기 전과 같아 사진으로 확인할 수 없음 (E25). 결과를 보고 직접 확인"
+  },
+  "s03": {
+   "target": {
+    "region": "t_s03",
+    "label": "버튼"
+   },
+   "capability": "ASSISTED_MANUAL",
+   "capability_reason": "누르는 동안만 유지되거나 화면에 남지 않는 상태 — 사진으로 확인할 수 없음. 표시 위치를 보고 직접 확인"
+  },
+  "s04": {
+   "target": {
+    "region": "t_s04",
+    "label": "빨간색 버튼"
+   },
+   "capability": "ASSISTED_MANUAL",
+   "capability_reason": "버튼·스위치 누르기 — 누른 뒤 모습이 누르기 전과 같아 사진으로 확인할 수 없음 (E25). 결과를 보고 직접 확인"
+  },
+  "s05": {
+   "target": {
+    "region": "t_s05",
+    "label": "링"
+   },
+   "capability": "ASSISTED_MANUAL",
+   "capability_reason": "직접 확인 — E32: 자동 확인으로 올려 실서버로 쟀을 때 작업 전 화면 2/4를 완료로 판정 (손에 든 드라이어, 시점 변화)"
+  },
+  "s06": {
+   "target": {
+    "region": "t_s06",
+    "label": "링"
+   },
+   "capability": "AI_ASSIST",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)",
+   "verification_spec_id": "dyson_auto.s06.criteria_choice.auto1"
+  },
+  "s07": {
+   "target": {
+    "region": "t_s07",
+    "label": "링"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "dyson_auto.s07.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  }
+ },
+ "reference_frames": {
+  "video": "test/inputs/dyson_dryer.mp4",
+  "t": {
+   "s01": 46.23,
+   "s02": 60.99,
+   "s03": 70.68,
+   "s04": 82.36,
+   "s05": 104.2,
+   "s06": 109.23,
+   "s07": 120.92
+  },
+  "before_t": {
+   "s01": 36.92,
+   "s02": 48.32,
+   "s03": 60.49,
+   "s04": 68.68,
+   "s05": 97.45,
+   "s06": 104.2,
+   "s07": 107.98
+  },
+  "hands_in_complete": {
+   "s01": 0,
+   "s02": 0,
+   "s03": 0,
+   "s04": 0,
+   "s05": 0,
+   "s06": 0,
+   "s07": 0
+  }
+ },
+ "created_at": 1794658269.983089,
+ "review": {
+  "status": "pending",
+  "history": [
+   {
+    "at": 1794744185.2354739,
+    "by": "claude_as_expert(E27)",
+    "edited": [
+     "s01",
+     "s02",
+     "s03",
+     "s04",
+     "s05",
+     "s06",
+     "s07"
+    ],
+    "removed": [],
+    "previous_titles": "다이슨 드라이기 사용방법"
+   }
+  ]
+ }
+}

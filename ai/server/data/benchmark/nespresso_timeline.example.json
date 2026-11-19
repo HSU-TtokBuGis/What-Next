@@ -1,0 +1,35 @@
+{
+  "dataset_id": "nespresso_timeline_v0",
+  "procedure": "server/data/procedures/nespresso_coffee.v2.json",
+  "video": "test/inputs/test1_nespressoMachine.mp4",
+  "label_status": "V1 시간축(Gemini v2 evidence + 수동 프레임 대조)에서 유도한 초기 라벨. 프레임 단위 사람 검수 전. 프레임 이미지는 아직 추출하지 않음(ref는 영상#시각)",
+  "samples": [
+    {"sample_id": "s01_t03.0", "step_id": "s01", "frames": [{"t": 3.0, "ref": "test/inputs/test1_nespressoMachine.mp4#t=3.00"}],
+     "ground_truth": "NOT_OBSERVED", "condition": ["normal"], "label_source": "v1_obs1 구간 이전 (컵 없음)"},
+    {"sample_id": "s01_t08.0", "step_id": "s01", "frames": [{"t": 8.0, "ref": "test/inputs/test1_nespressoMachine.mp4#t=8.00"}],
+     "ground_truth": "COMPLETE", "condition": ["normal"], "label_source": "v1 수동 대조: 컵 놓기 4~8s 일치"},
+    {"sample_id": "s02_t13.5", "step_id": "s02", "frames": [{"t": 13.5, "ref": "test/inputs/test1_nespressoMachine.mp4#t=13.50"}],
+     "ground_truth": "COMPLETE", "condition": ["normal"], "label_source": "v1 수동 대조: 헤드 들림 12.7s"},
+    {"sample_id": "s04_t17.5", "step_id": "s04", "frames": [{"t": 17.5, "ref": "test/inputs/test1_nespressoMachine.mp4#t=17.50"}],
+     "ground_truth": "IN_PROGRESS", "condition": ["normal"], "label_source": "v1 evidence [17.5, 18.0, 18.5] 삽입 중"},
+    {"sample_id": "s05_t22.5", "step_id": "s05", "frames": [{"t": 22.5, "ref": "test/inputs/test1_nespressoMachine.mp4#t=22.50"}],
+     "ground_truth": "COMPLETE", "condition": ["normal"], "label_source": "v1 수동 대조: 21~22s 헤드 누름"},
+    {"sample_id": "s07_w39_42", "step_id": "s07",
+     "frames": {"video": "test/inputs/test1_nespressoMachine.mp4", "t_start": 39.0, "t_end": 42.0, "fps": 4},
+     "ground_truth": "IN_PROGRESS", "condition": ["normal"], "label_source": "v1 수동 대조: 40.0 밝음/40.5 어두움/41.0 밝음"},
+    {"sample_id": "s07_w52_534", "step_id": "s07",
+     "frames": {"video": "test/inputs/test1_nespressoMachine.mp4", "t_start": 50.5, "t_end": 53.5, "fps": 4},
+     "ground_truth": "COMPLETE", "condition": ["normal"], "label_source": "v1 수동 대조: 52.0s부터 계속 밝음"}
+  ],
+  "episodes": [
+    {"episode_id": "ep_s01_cup", "step_id": "s01",
+     "frames": {"video": "test/inputs/test1_nespressoMachine.mp4", "t_start": 3.0, "t_end": 12.0, "fps": 2},
+     "gt_complete_t": 7.5, "label_source": "v1 evidence [5.5, 6.8, 7.5] + 수동 대조 4~8s"},
+    {"episode_id": "ep_s07_blink_stop", "step_id": "s07",
+     "frames": {"video": "test/inputs/test1_nespressoMachine.mp4", "t_start": 28.0, "t_end": 53.4, "fps": 4},
+     "gt_complete_t": 52.0, "label_source": "v1 수동 대조: 52.0s부터 계속 밝음, 53.5s 버튼 누름"},
+    {"episode_id": "ep_s09_extraction", "step_id": "s09",
+     "frames": {"video": "test/inputs/test1_nespressoMachine.mp4", "t_start": 56.5, "t_end": 150.0, "fps": 4},
+     "gt_complete_t": 144.0, "label_source": "v1 수동 대조: 69s 시작, 142~143s 방울, 144s 정지"}
+  ]
+}

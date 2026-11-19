@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Performer UI selftest</title></head>
+<body style="margin:0">
+<!-- 같은 origin iframe에 실제 Performer UI(/?debug=1)를 띄우고 사용자 조작을 흉내 낸다. 결과는 /__selftest/result로 보고. -->
+<iframe id="f" src="/?debug=1" style="width:390px;height:780px;border:0" allow="camera"></iframe>
+<!-- ?shot=s01|s02|s04 : 해당 화면에서 멈춤 (Chrome --screenshot 용, 결과 보고 없음) -->
+<script>
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = [];
+async function until(fn, ms, what) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (fn()) return true; } catch (_) {} await sleep(100); }
+  throw new Error("timeout: " + what);
+}
+async function run() {
+  const f = document.getElementById("f");
+  await until(() => f.contentWindow.location.pathname === "/" && f.contentDocument.readyState === "complete"
+                    && f.contentWindow.__whatnext && f.contentDocument.getElementById("skill"), 15000, "iframe load");
+  const W = f.contentWindow, D = f.contentDocument, $ = id => D.getElementById(id);
+  const vis = id => !$(id).classList.contains("hidden") && $(id).offsetParent !== null;
+  const S = () => W.__whatnext;
+  await until(() => $("skill").options.length > 0 && $("skill").value, 10000, "skills");
+  $("start").click();
+  await until(() => vis("intro"), 10000, "intro");
+  log.push({ step: "intro_before_permission", camera: S().camera });
+  $("camStart").click();
+  await until(() => S().camera === "CAMERA_READY", 20000, "camera ready");
+  const stream0 = S().stream;
+  const v = $("video");
+  log.push({ step: "camera_ready", video: [v.videoWidth, v.videoHeight], fit: W.getComputedStyle(v).objectFit,
+             mode: S().mode, step_id: S().view.step.step_id, chip: $("chip").textContent });
+  await sleep(2500);                                   // preview 중 API 호출 0
+  log.push({ step: "preview_idle", check_calls: S().calls.check });
+  $("check").click(); $("check").click(); $("check").click();   // 연타 → 요청 1건
+  log.push({ step: "after_triple_click", check_calls: S().calls.check, in_flight: S().checkInFlight,
+             button_text: $("check").textContent, overlay: vis("checking"), camera_visible: vis("camera") });
+  await until(() => !S().checkInFlight, 60000, "s01 check");
+  const layout = () => { const H = W.innerHeight, cam = $("camera").getBoundingClientRect(), nav = D.querySelector("nav").getBoundingClientRect();
+                         return { viewport_h: H, camera_ratio: +(cam.height / H).toFixed(3), nav_bottom_within: nav.bottom <= H + 1 }; };
+  log.push({ step: "layout_s01_with_result", ...layout() });
+  const SHOT = new URLSearchParams(location.search).get("shot");
+  if (SHOT === "s01") throw "shot";
+  log.push({ step: "s01_result", status: S().lastResult && S().lastResult.status, verifier: S().lastResult && S().lastResult.verifier_type,
+             auto_advance: S().lastResult && S().lastResult.auto_advance, step_id: S().view.step.step_id,
+             check_calls: S().calls.check, video_still_live: !v.paused && S().stream === stream0, result_text: $("result").textContent });
+  const goNext = async () => {
+    const from = S().view.step.step_id;
+    $("next").click();
+    await sleep(150);
+    const gated = vis("gate") ? $("gate").textContent : null;
+    if (S().view.step.step_id === from) { $("next").click(); }
+    await until(() => S().view.step.step_id !== from, 10000, "next from " + from);
+    return { from, to: S().view.step.step_id, gate_message: gated };
+  };
+  log.push({ step: "nav", ...(await goNext()) });                 // s01 → s02 (manual)
+  log.push({ step: "s02_manual", mode: S().mode, check_btn_visible: vis("autoActions"), manual_btn_visible: vis("manualActions"),
+             last_result: S().view.last_check_result, check_calls: S().calls.check });
+  $("manualOk").click();
+  await until(() => S().manualConfirmed, 10000, "manual confirm");
+  if (SHOT === "s02") throw "shot";
+  log.push({ step: "s02_confirmed", manual_confirmed: S().manualConfirmed, result_text: $("result").textContent,
+             last_result: S().view.last_check_result, check_calls: S().calls.check });
+  log.push({ step: "nav", ...(await goNext()) });                 // s02 → s03 (확인했으니 gate 없음)
+  log.push({ step: "nav", ...(await goNext()) });                 // s03 → s04 (미확인 → gate)
+  await sleep(300);
+  $("check").click();
+  await until(() => !S().checkInFlight && S().lastResult, 60000, "s04 check");
+  if (SHOT === "s04") throw "shot";
+  log.push({ step: "layout_s04_with_result", ...layout() });
+  log.push({ step: "s04_result", status: S().lastResult.status, verifier: S().lastResult.verifier_type, reason: S().lastResult.reason,
+             auto_advance: S().lastResult.auto_advance, step_id: S().view.step.step_id, check_calls: S().calls.check });
+  log.push({ step: "nav", ...(await goNext()) });                 // s04 → s05
+  log.push({ step: "nav", ...(await goNext()) });                 // s05 → s06
+  log.push({ step: "s06", mode: S().mode, manual_confirmed: S().manualConfirmed, chip: $("chip").textContent,
+             guide: $("guide").textContent, check_calls: S().calls.check, same_stream: S().stream === stream0,
+             tracks_live: S().stream.getVideoTracks().every(t => t.readyState === "live") });
+  // 레이아웃: 카메라 높이 비중, nav가 화면 안에 있는가
+  const H = W.innerHeight, cam = $("camera").getBoundingClientRect(), nav = D.querySelector("nav").getBoundingClientRect();
+  log.push({ step: "layout", viewport_h: H, camera_ratio: +(cam.height / H).toFixed(3), nav_bottom_within: nav.bottom <= H + 1 });
+  // 권한 거부 UI (AI CHECK_ERROR와 별개)
+  W.eval("setCamera(window.PerformerUI.CAMERA.PERMISSION_DENIED)");
+  log.push({ step: "permission_denied_ui", cam_title: $("camT").textContent, retry: $("camRetry").textContent,
+             fallback_visible: vis("fallback"), check_disabled: $("check").disabled });
+  W.eval("startCamera()");
+  await until(() => S().camera === "CAMERA_READY", 20000, "camera restart");
+  log.push({ step: "camera_restarted", camera: S().camera });
+}
+run().then(() => ({ ok: true, log }), e => { if (e === "shot") throw e; return { ok: false, error: String(e), log }; })
+     .then(res => fetch("/__selftest/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) }));
+</script>
+</body></html>

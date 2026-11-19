@@ -1,0 +1,25 @@
+# 진짜 AI 서버 (ai/server) — GPU PC(AI 담당)용. 팀원은 필요 없다: 가짜 AI 서버(ai/mock/requirements.txt)를 쓴다.
+# 실제로 쓰는 버전 (Python 3.13, Windows, RTX 3050 8 GB).
+#
+#   cd ai
+#   python -m venv .venv
+#   .\.venv\Scripts\python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126
+#   .\.venv\Scripts\python -m pip install -r server/requirements.txt
+#
+# 모델 파일(ai/models)과 llama.cpp(ai/runtime/llama-b11960)는 git에 없다 → ai/README.md "진짜 AI 서버 준비" 참고.
+
+numpy==2.5.4
+pillow==12.3.0
+opencv-contrib-python==5.0.0.93     # SIFT·위상상관 ("여기" 장면 매칭, 손떨림 보정)
+torch==2.14.1                       # Grounding DINO · DINOv2 · multilingual-e5 (CUDA 빌드는 위 명령으로)
+torchvision==0.29.1
+transformers==5.19.0
+safetensors==0.8.0
+tokenizers==0.23.3
+faster-whisper==1.2.1               # 전수자 영상 STT (CPU int8)
+ctranslate2==4.8.3
+mediapipe==1.2.2                    # 손 검출 (손 없는 완료 장면 고르기)
+pypdf==7.1.0                        # 장비 설명서 PDF 읽기
+
+# 선택 (없으면 그 기능만 자동으로 빠진다)
+kiwipiepy==0.24.1                   # 한국어 형태소 원형으로 Q&A 검색 ('끄는 법' ↔ '꺼진 상태')

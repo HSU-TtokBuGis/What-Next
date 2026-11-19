@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "whatnext.server/static_spatial.label/2",
+  "title": "Static/Spatial image Ground Truth (evidence labels)",
+  "description": "이미지 Ground Truth는 '사진에 보이는 evidence'를 라벨링한다. 최종 procedural state는 runtime StepTracker가 결정한다. Runtime mapping: COMPLETE_EVIDENCE → StepTracker COMPLETE 후보 / INCOMPLETE_EVIDENCE → 일반적으로 IN_PROGRESS / TARGET_NOT_VISIBLE → NOT_OBSERVED / AMBIGUOUS → UNCERTAIN / MISTAKE_EVIDENCE → MISTAKE. INCOMPLETE_EVIDENCE는 MISTAKE_EVIDENCE가 아니다.",
+  "type": "object",
+  "required": ["dataset_id", "schema_version", "labels", "runtime_mapping", "samples"],
+  "properties": {
+    "schema_version": {"const": "static_spatial.label/2"},
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sample_id", "step_id", "image", "original_file", "sha256", "ground_truth",
+                     "mistake_id", "condition", "reason", "human_verified", "review_required"],
+        "properties": {
+          "sample_id": {"type": "string", "pattern": "^(s\\d{2}_(complete|incomplete|notvisible|ambiguous|mistake)_\\d{2}|review_\\d{2})$"},
+          "step_id": {"type": "string", "pattern": "^s\\d{2}$"},
+          "image": {"type": "string"},
+          "original_file": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "ground_truth": {"enum": ["COMPLETE_EVIDENCE", "INCOMPLETE_EVIDENCE", "TARGET_NOT_VISIBLE",
+                                    "AMBIGUOUS", "MISTAKE_EVIDENCE", null]},
+          "mistake_id": {"type": ["string", "null"],
+                         "description": "MISTAKE_EVIDENCE일 때만 필수. Procedure step의 criteria.mistakes[].id"},
+          "confidence": {"enum": ["HIGH", "MEDIUM", "LOW"]},
+          "condition": {"type": "string"},
+          "reason": {"type": "string"},
+          "robustness_tags": {"type": "array", "items": {"type": "string"}},
+          "human_verified": {"type": "boolean"},
+          "review_required": {"type": "boolean"},
+          "candidate_label": {"type": "string"},
+          "alternative_label": {"type": "string"}
+        },
+        "allOf": [
+          {"if": {"properties": {"ground_truth": {"const": "MISTAKE_EVIDENCE"}}},
+           "then": {"properties": {"mistake_id": {"type": "string"}}}},
+          {"if": {"properties": {"ground_truth": {"not": {"const": "MISTAKE_EVIDENCE"}}}},
+           "then": {"properties": {"mistake_id": {"const": null}}}},
+          {"if": {"properties": {"review_required": {"const": true}}},
+           "then": {"properties": {"ground_truth": {"const": null}}, "required": ["candidate_label"]}}
+        ]
+      }
+    }
+  }
+}

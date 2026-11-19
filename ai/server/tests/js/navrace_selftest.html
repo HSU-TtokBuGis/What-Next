@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Performer nav race selftest</title></head>
+<body style="margin:0">
+<!-- [확인했어요] 직후 [이전] — manual_confirm 응답이 늦게 도착할 때 UI가 서버와 어긋나는가 (runner --delay /manual_confirm=1.0) -->
+<iframe id="f" src="/?debug=1" style="width:390px;height:780px;border:0"></iframe>
+<script>
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = [];
+async function until(fn, ms, what) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (fn()) return; } catch (_) {} await sleep(50); } throw new Error("timeout: " + what); }
+async function run() {
+  const f = document.getElementById("f");
+  await until(() => f.contentWindow.location.pathname === "/" && f.contentDocument.readyState === "complete" && f.contentWindow.__whatnext && f.contentDocument.getElementById("skill"), 15000, "iframe");
+  const W = f.contentWindow, D = f.contentDocument, $ = id => D.getElementById(id), S = () => W.__whatnext;
+  const vis = id => !$(id).classList.contains("hidden");
+  W.alert = m => log.push({ alert: m });
+  const of = W.fetch.bind(W), t0 = performance.now();
+  W.fetch = async (u, o) => { const tag = String(u).split("/").pop(); log.push({ req: tag, t: Math.round(performance.now() - t0) });
+                              const r = await of(u, o); log.push({ res: tag, status: r.status, t: Math.round(performance.now() - t0) }); return r; };
+  await until(() => $("skill").value, 10000, "skills");
+  $("start").click(); await until(() => !$("intro").classList.contains("hidden"), 5000, "intro");
+  $("skipCam").click(); await sleep(200);
+  $("next").click(); await sleep(200); if (S().view.step.step_id !== "s02") $("next").click();
+  await until(() => S().view.step.step_id === "s02", 5000, "s02");
+  $("manualOk").click();                     // 응답 지연 (runner)
+  await sleep(100);
+  $("prev").click();                         // 사용자가 곧바로 이전
+  await sleep(2500);                         // 두 응답 모두 도착
+  const server = await (await fetch(`/api/sessions/${S().session}`)).json();
+  log.push({ server_step: server.step.step_id, server_mode: server.step_mode, client_step: S().view.step.step_id, client_mode: S().mode,
+             instruction: $("instruction").textContent, manualActions: vis("manualActions"), autoActions: vis("autoActions"),
+             manualOk_text: $("manualOk").textContent, consistent: server.step.step_id === S().view.step.step_id });
+  // 직렬화를 우회해 옛 view(낮은 view_version, s01 AUTO)가 늦게 도착한 상황을 직접 주입 → 버려져야 한다
+  const s01 = await (await fetch("/api/skills/nespresso_coffee/steps/s01")).json();
+  const cur = S().view;
+  W.render(Object.assign({}, cur, { view_version: cur.view_version - 1, step: s01, step_mode: "AUTO_CHECK", step_index: 0 }));
+  log.push({ injected_old_view: true, client_step_after: S().view.step.step_id, client_mode_after: S().mode,
+             stale_view_dropped: S().calls.stale_view, manualActions: vis("manualActions"), autoActions: vis("autoActions") });
+}
+run().then(() => ({ ok: true, log }), e => ({ ok: false, error: String(e), log }))
+     .then(res => fetch("/__selftest/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) }));
+</script>
+</body></html>

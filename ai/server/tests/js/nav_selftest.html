@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Performer nav selftest</title></head>
+<body style="margin:0">
+<!-- AUTO ↔ MANUAL Step 이동 regression: 각 지점에서 server state / API 응답 / client state / 렌더된 버튼을 함께 기록 -->
+<iframe id="f" src="/?debug=1" style="width:390px;height:780px;border:0" allow="camera"></iframe>
+<script>
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = [];
+async function until(fn, ms, what) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (fn()) return true; } catch (_) {} await sleep(50); }
+  throw new Error("timeout: " + what);
+}
+async function run() {
+  const f = document.getElementById("f");
+  await until(() => f.contentWindow.location.pathname === "/" && f.contentDocument.readyState === "complete"
+                    && f.contentWindow.__whatnext && f.contentDocument.getElementById("skill"), 15000, "iframe");
+  const W = f.contentWindow, D = f.contentDocument, $ = id => D.getElementById(id), S = () => W.__whatnext;
+  const vis = id => { const e = $(id); return !e.classList.contains("hidden") && W.getComputedStyle(e).display !== "none"; };
+  await until(() => $("skill").value, 10000, "skills");
+  $("start").click();
+  await until(() => !D.getElementById("intro").classList.contains("hidden"), 5000, "intro");
+  $("skipCam").click();                                           // 카메라 없이 (nav만 검사)
+  await sleep(200);
+  async function snap(label) {
+    const sid = S().session;
+    const server = await (await fetch(`/api/sessions/${sid}`)).json();
+    log.push({ label,
+      server: { step_id: server.step.step_id, step_mode: server.step_mode, check_available: server.step.visual_check.available,
+                manual_confirmed: server.manual_confirmed },
+      client: { step_id: S().view.step.step_id, mode: S().mode, view_step_mode: S().view.step_mode,
+                manualConfirmed: S().manualConfirmed, monitor: S().monitor ? S().monitor.state : undefined },
+      rendered: { autoActions: vis("autoActions"), manualActions: vis("manualActions"), check_btn: vis("check"),
+                  manualOk_btn: vis("manualOk"), mode_badge: $("mode").textContent } });
+  }
+  const clickAndWait = async (id, cond, what) => { $(id).click(); await until(cond, 10000, what); await sleep(150); };
+  const at = sid => () => S().view.step.step_id === sid;
+  await snap("s01 start");
+  await clickAndWait("next", () => vis("gate") || at("s02")(), "gate");
+  if (!at("s02")()) await clickAndWait("next", at("s02"), "s02");
+  await snap("s02 after next");
+  await clickAndWait("manualOk", () => S().manualConfirmed, "manual");
+  await snap("s02 after manual_confirm");
+  await clickAndWait("prev", at("s01"), "back to s01");
+  await snap("s01 after previous");
+  // s04 → s05 → previous
+  for (const target of ["s02", "s03", "s04"]) {
+    $("next").click(); await sleep(150); if (!at(target)()) { $("next").click(); }
+    await until(at(target), 10000, target); await sleep(100);
+  }
+  await snap("s04");
+  $("next").click(); await sleep(150); if (!at("s05")()) $("next").click();
+  await until(at("s05"), 10000, "s05"); await sleep(150);
+  await snap("s05 after next");
+  await clickAndWait("prev", at("s04"), "back to s04");
+  await snap("s04 after previous");
+}
+run().then(() => ({ ok: true, log }), e => ({ ok: false, error: String(e), log }))
+     .then(res => fetch("/__selftest/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) }));
+</script>
+</body></html>

@@ -1,0 +1,167 @@
+{
+ "schema_version": "approved_skill/1",
+ "capability_schema": "step_capability/2",
+ "skill_id": "buds_auto",
+ "status": "draft",
+ "title": "Samsung Buds Charging Procedure",
+ "equipment": "earbuds case",
+ "equipment_en": "earbuds case",
+ "procedure": "server/data/store/skills/buds_auto/procedure.json",
+ "verification_spec_dir": "server/data/store/skills/buds_auto/specs",
+ "reference_dir": "server/data/store/skills/buds_auto/reference_frames",
+ "knowledge_dir": "server/data/store/skills/buds_auto/knowledge",
+ "targets": {
+  "t_s01": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.527,
+    0.453,
+    0.75,
+    0.627
+   ],
+   "image": "server/data/store/skills/buds_auto/reference_frames/s01.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4568558,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4583132
+  },
+  "t_s02": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.156,
+    0.113,
+    0.672,
+    0.558
+   ],
+   "image": "server/data/store/skills/buds_auto/reference_frames/s02.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.4573965,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4583187
+  },
+  "t_s03": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "box": [
+    0.175,
+    0.317,
+    0.7,
+    0.527
+   ],
+   "image": "server/data/store/skills/buds_auto/reference_frames/s03.jpg",
+   "status": "confirmed",
+   "proposed_by": "vlm:qwen3-vl-8b",
+   "proposed_at": 1794728078.457859,
+   "confirmed_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.4583209
+  },
+  "t_s05": {
+   "source": "REFERENCE_MATCH",
+   "frame": "image",
+   "image": "server/data/store/skills/buds_auto/reference_frames/s05.jpg",
+   "box": [
+    0.0,
+    0.47,
+    0.13,
+    0.62
+   ],
+   "status": "confirmed",
+   "proposed_by": "expert",
+   "edited_by": "claude_as_expert(E26)",
+   "confirmed_at": 1794728078.45867
+  }
+ },
+ "steps": {
+  "s01": {
+   "target": {
+    "region": "t_s01",
+    "label": "earbuds case"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "buds_auto.s01.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s02": {
+   "target": {
+    "region": "t_s02",
+    "label": "earbuds case"
+   },
+   "capability": "AI_ASSIST",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)",
+   "verification_spec_id": "buds_auto.s02.criteria_choice.auto1"
+  },
+  "s03": {
+   "target": {
+    "region": "t_s03",
+    "label": "earbuds case"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "buds_auto.s03.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s04": {
+   "target": {
+    "label": "earbuds case"
+   },
+   "capability": "AI_ASSIST",
+   "verification_spec_id": "buds_auto.s04.criteria_choice.auto1",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)"
+  },
+  "s05": {
+   "target": {
+    "region": "t_s05",
+    "label": "earbuds case"
+   },
+   "capability": "AI_ASSIST",
+   "capability_reason": "범용 AI 확인 (확신할 때만 '확인됨', 그 외에는 직접 확인)",
+   "verification_spec_id": "buds_auto.s05.criteria_choice.auto1"
+  }
+ },
+ "reference_frames": {
+  "video": "test/inputs/buds_charge.mp4",
+  "t": {
+   "s01": 20.78,
+   "s02": 52.87,
+   "s03": 67.23,
+   "s04": 93.7,
+   "s05": 98.17
+  },
+  "before_t": {
+   "s01": 11.54,
+   "s02": 20.78,
+   "s03": 59.75,
+   "s04": 74.97,
+   "s05": 86.31
+  },
+  "hands_in_complete": {
+   "s01": 0,
+   "s02": 0,
+   "s03": 0,
+   "s04": 0,
+   "s05": 0
+  }
+ },
+ "created_at": 1794658348.0207665,
+ "review": {
+  "status": "pending",
+  "history": [
+   {
+    "at": 1794744185.2458258,
+    "by": "claude_as_expert(E27)",
+    "edited": [
+     "s01",
+     "s02",
+     "s03",
+     "s04",
+     "s05"
+    ],
+    "removed": [],
+    "previous_titles": "Samsung Buds Charging Procedure"
+   }
+  ]
+ }
+}
