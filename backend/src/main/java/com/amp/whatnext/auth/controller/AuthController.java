@@ -1,0 +1,23 @@
+package com.amp.whatnext.auth.controller;
+
+import com.amp.whatnext.auth.dto.OrganizationVerifyRequest;
+import com.amp.whatnext.auth.service.AuthService;
+import com.amp.whatnext.organization.dto.OrganizationResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/auth")
+public class AuthController {
+    private final AuthService authService;
+
+    @PostMapping("/organizations/verify")
+    public OrganizationResponse verifyOrganization(@Valid @RequestBody OrganizationVerifyRequest request) {
+        return authService.verifyOrganization(request);
+    }
+}
