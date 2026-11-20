@@ -29,8 +29,11 @@ export const TIMEOUT = {
 /** 분석 상태 폴링 주기 (ms) */
 export const POLL_INTERVAL = 3_000;
 
-/** 레슨 해보기 중 프레임 전송 주기 (ms). 앞 요청의 응답이 오기 전에는 다음을 보내지 않는다 */
-export const LESSON_CHECK_INTERVAL = 1_000;
+/**
+ * 레슨 해보기 중 판정 차례 (ms, AI 서버 권장 0.5초).
+ * 휴대폰이 멈춰 있을 때만, 앞 요청의 응답이 온 뒤에만 보내서 실제로는 더 드물게 간다.
+ */
+export const LESSON_CHECK_INTERVAL = 500;
 
 /** 질문을 전수자에게 보낸 뒤 답 도착 확인 주기 (ms) */
 export const ANSWER_POLL_INTERVAL = 4_000;

@@ -41,6 +41,7 @@ import { Icon, IconLabel, IconName } from '../../../src/components/Icon';
 import { toast } from '../../../src/components/Toast';
 import { Txt } from '../../../src/components/Txt';
 import { useAsync } from '../../../src/hooks/useAsync';
+import { useDeviceStill } from '../../../src/hooks/useDeviceStill';
 import { useFramePictureSize } from '../../../src/hooks/useFramePictureSize';
 import { useOnline } from '../../../src/hooks/useNetwork';
 import { bookmarks, lessonProgress } from '../../../src/store/local';
@@ -220,14 +221,17 @@ export default function LessonScreen() {
   // 해보기 중에는 판정 요청을 한 번에 하나씩 보내 AI 진행 상태를 받는다.
   // 첫 장은 '작업 전' 화면으로 등록하고, 그다음부터 자동 확인(+ 위치 찾기)
   const autoCheck = step?.capability !== 'MANUAL_ONLY';
+  // 휴대폰이 멈췄을 때만 판정을 보낸다 (흔들린 사진은 판정이 나쁘고 GPU만 쓴다 · ai/README.md 프론트 체크리스트)
+  const device = useDeviceStill(phase === 'try');
   useEffect(() => {
     if (phase !== 'try' || !lesson || !step || !cameraReady || askOpen || verifying || result || !online || !autoCheck) return;
     const stepIndex = index;
     let stopped = false;
     const id = setInterval(async () => {
-      if (checking.current) return;
+      if (checking.current || !device.isStill()) return;
       checking.current = true;
       try {
+        const stillAt = device.stillSince();
         const shot = await captureFrame();
         if (!shot || stopped) return;
         if (!baselineSent.current) {
@@ -237,7 +241,10 @@ export default function LessonScreen() {
         }
         const res = await lesson.check(stepIndex, shot);
         if (stopped) return;
-        const place = step.locatable ? placeTarget(await lesson.locate(stepIndex, shot).catch(() => null)) : null;
+        const found = step.locatable ? await lesson.locate(stepIndex, shot).catch(() => null) : null;
+        // 위치를 찾는 동안 휴대폰이 움직였으면 그 상자는 이미 어긋났다 → 버린다 (못 찾음으로 세지도 않는다)
+        const moved = device.stillSince() !== stillAt;
+        const place = step.locatable && !moved ? placeTarget(found) : null;
         if (stopped || !res) return;
         // 서버가 통과를 확정했다 → 통과 시트
         if (res.confirmed) {
@@ -258,7 +265,7 @@ export default function LessonScreen() {
     };
     // pass·placeTarget은 매번 새로 만들어지지만 단계·상태가 같으면 같은 일을 한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, lesson, step, index, cameraReady, askOpen, verifying, result, online, autoCheck, captureFrame]);
+  }, [phase, lesson, step, index, cameraReady, askOpen, verifying, result, online, autoCheck, captureFrame, device]);
 
   const startTry = () => {
     lastTarget.current = null;
