@@ -8,6 +8,7 @@ import static com.amp.whatnext.global.constant.StaticValue.*;
 @Getter
 @AllArgsConstructor
 public enum ErrorResponseCode implements BaseResponseCode {
+    UNSUPPORTED_MEDIA_TYPE("GLOBAL_415", 415, "지원하지 않는 Content-Type입니다."),
     BAD_REQUEST_ERROR("GLOBAL_400_1", 400, "잘못된 요청입니다."),
     INVALID_HTTP_MESSAGE_BODY("GLOBAL_400_2", BAD_REQUEST, "HTTP 요청 바디의 형식이 잘못되었습니다."),
     INVALID_HTTP_MESSAGE_PARAMETER("GLOBAL_400_3", 400, "HTTP 요청 파라미터 형식이 잘못되었습니다."),

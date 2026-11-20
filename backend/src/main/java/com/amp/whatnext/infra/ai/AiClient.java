@@ -10,8 +10,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import java.io.InputStream;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
+import java.util.Map;
 
 @Component
 public class AiClient {
@@ -43,6 +45,23 @@ public class AiClient {
                 .uri(uri -> uri.path(path).build(uriVariables))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body));
+    }
+
+    public AiResponse postStream(
+            String path, Map<String, String> query, MediaType contentType,
+            long contentLength, InputStream body
+    ) {
+        RestClient.RequestBodySpec request = client.post()
+                .uri(uri -> {
+                    uri.path(path);
+                    query.keySet().forEach(name -> uri.queryParam(name, "{" + name + "}"));
+                    return uri.build(query);
+                })
+                .contentType(contentType);
+        if (contentLength >= 0) {
+            request.contentLength(contentLength);
+        }
+        return relay(request.body(output -> body.transferTo(output)));
     }
 
     private AiResponse relay(RestClient.RequestHeadersSpec<?> request) {
