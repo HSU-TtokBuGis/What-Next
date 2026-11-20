@@ -3,9 +3,7 @@ import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { api } from '../api';
-import { USE_MOCK } from '../api/config';
 import { onUnauthorized, setAuthToken } from '../api/http';
-import { restoreMockUser } from '../api/mock';
 import { setStorageUser } from './local';
 import type { AuthResult, Role, SignupInput, User } from '../api/types';
 
@@ -36,7 +34,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const saved = JSON.parse(raw) as Session;
           setAuthToken(saved.token);
           setStorageUser(saved.user.id);
-          if (USE_MOCK) restoreMockUser(saved.user);
           setSession(saved);
         }
       } finally {
@@ -60,7 +57,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
     // 기기 저장 데이터는 지우지 않는다 → 같은 계정으로 다시 로그인하면 돌아온다
     setStorageUser(null);
-    if (USE_MOCK) restoreMockUser(null);
     await AsyncStorage.removeItem(KEY);
     setSession(null);
   }, []);

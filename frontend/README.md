@@ -1,32 +1,26 @@
 # What-Next Frontend (Expo · React Native)
 
-Android · iOS 크로스 플랫폼 앱. 백엔드 없이도 목업 데이터로 모든 화면이 동작합니다.
+Android · iOS 크로스 플랫폼 앱. 백엔드가 `docs/API.md` 대로 응답하면 모든 화면이 바로 동작합니다.
 
 ## 실행
 
 ```sh
 cd frontend
-# 처음 한 번: 패키지 설치 (Expo가 SDK에 맞는 버전을 고름)
-npm install expo@latest
-npx expo install react react-native expo-router react-native-safe-area-context react-native-screens expo-linking expo-constants expo-status-bar expo-camera expo-video expo-image-picker @react-native-async-storage/async-storage @react-native-community/netinfo expo-font @expo-google-fonts/noto-sans-kr react-native-svg @expo/vector-icons expo-speech
-npx expo install typescript @types/react -- --save-dev
-
-cp .env.example .env    # 목업/실제 서버 전환
-npx expo start          # 휴대폰의 Expo Go로 QR 스캔 (같은 Wi-Fi)
+npm install                     # package.json 그대로 설치
+cp .env.example .env            # 서버 주소 설정 (아래 '서버 연결')
+npx expo start                  # 휴대폰의 Expo Go로 QR 스캔 (같은 Wi-Fi)
 ```
 
 - 같은 Wi-Fi가 아니거나 학교망에서 연결이 안 되면 `npx expo start --tunnel`
 - `.env`를 바꾼 뒤에는 `npx expo start -c`로 캐시를 지우고 다시 시작
 - 타입 점검: `npm run typecheck`
 
-## 목업 테스트 계정
+## 서버 연결
 
-| 역할 | 조직 코드 | 이메일 | 비밀번호 |
-| --- | --- | --- | --- |
-| 업무 전수자 | HSU-LAB01 | expert@hsu.ac.kr | 1234 |
-| 업무 수행자 | HSU-LAB01 | performer@hsu.ac.kr | 1234 |
-
-역할을 바꾸려면 탭 화면 우상단 로고 → 로그아웃.
+1. 백엔드가 `docs/API.md` 대로 구현되었는지 확인 (오류 응답 `{ code, message }`, 인증 `Authorization: Bearer <token>`)
+2. `.env`의 `EXPO_PUBLIC_API_BASE_URL=http://서버PC의IP:8080` — 휴대폰에서는 `localhost`가 휴대폰 자신이라 서버 PC의 IP나 배포 주소를 써야 함
+3. HTTP(https 아님) 서버에 붙을 때 iOS Expo Go는 로컬 네트워크 접근 권한을 물어볼 수 있음 → 허용
+4. 로그인 테스트 계정·조직 코드·장비는 백엔드 시드 데이터로 준비 (`docs/API.md` 맨 아래 '시드 데이터 요청')
 
 ## 구조
 
@@ -51,10 +45,10 @@ app/                         # expo-router 파일 기반 라우팅
   performer/qa/[id].tsx                # S-28 저장된 질문·답변
   performer/requests/[id].tsx          # S-30 요청 상세·답변 보기
 src/
-  api/        # types(데이터 계약) · mock · remote · http · config
+  api/        # types(데이터 계약) · contract · remote(서버 호출) · http · config
   components/ # 디자인 시스템 컴포넌트 (Button, TextField, Chip, IconButton, SelectCard, TextLink, Sheet, ConfirmDialog …)
-  store/      # 로그인 세션, 단말 저장(북마크·질문답변)
-  theme/      # 색·글자·간격 토큰 (Figma Design System)
+  store/      # 로그인 세션, 단말 저장(북마크·질문답변·임시 저장·이어 하기, 계정별)
+  theme/      # 색·글자·간격 토큰 (Figma Design System) · 라이트/다크 모드
 docs/API.md   # 백엔드와 맞출 API 명세
 ```
 
@@ -62,14 +56,3 @@ docs/API.md   # 백엔드와 맞출 API 명세
 
 - 수행자 홈 '[QR 코드로 찾기]', 전수자 새 작업 '[QR로 찾기]'에서 스캔
 - 인쇄용 QR: `docs/equipment-qr.png` → 장비에 붙이기 (내용 규칙은 `docs/API.md`)
-
-## 시연용 사진·영상
-
-`assets/demo/`에 파일을 넣고 `src/api/demo.ts`의 해당 줄 주석을 풀면 목업의 '필라멘트 교체' 레슨에
-실제 시연 영상·사진이 나옵니다. 자세한 방법은 `assets/demo/README.md`.
-
-## 실제 서버로 바꾸기
-
-1. 백엔드가 `docs/API.md` 대로 구현되었는지 확인
-2. `.env`에서 `EXPO_PUBLIC_USE_MOCK=false`, `EXPO_PUBLIC_API_BASE_URL=서버주소`
-3. HTTP(https 아님) 서버에 붙을 때 iOS Expo Go는 로컬 IP 접근 권한을 물어볼 수 있음 → 허용

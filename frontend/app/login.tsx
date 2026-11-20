@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { api, ApiError, isNetworkError } from '../src/api';
-import { USE_MOCK } from '../src/api/config';
 import { isOnline } from '../src/hooks/useNetwork';
 import type { Organization, Role } from '../src/api/types';
 import { Wordmark } from '../src/components/Brand';
@@ -45,14 +44,14 @@ export default function LoginScreen() {
 
   // 1단계: 역할 · 소속
   const [role, setRole] = useState<Role | null>(null);
-  const [orgCode, setOrgCode] = useState(USE_MOCK ? 'HSU-LAB01' : '');
+  const [orgCode, setOrgCode] = useState('');
   const [org, setOrg] = useState<Organization | null>(null);
   const [orgError, setOrgError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
 
   // 2단계: 로그인
-  const [email, setEmail] = useState(USE_MOCK ? 'expert@hsu.ac.kr' : '');
-  const [password, setPassword] = useState(USE_MOCK ? '1234' : '');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [status, setStatus] = useState<Status>(null);
 
@@ -150,16 +149,7 @@ export default function LoginScreen() {
             </Txt>
           </View>
           {ROLES.map((r) => (
-            <SelectCard
-              key={r.role}
-              title={r.title}
-              description={r.desc}
-              selected={role === r.role}
-              onPress={() => {
-                setRole(r.role);
-                if (USE_MOCK) setEmail(r.role === 'EXPERT' ? 'expert@hsu.ac.kr' : 'performer@hsu.ac.kr');
-              }}
-            />
+            <SelectCard key={r.role} title={r.title} description={r.desc} selected={role === r.role} onPress={() => setRole(r.role)} />
           ))}
         </View>
 
@@ -348,12 +338,6 @@ export default function LoginScreen() {
           소속 조직의 계정으로 로그인해 주세요.
         </Txt>
       )}
-
-      {USE_MOCK ? (
-        <Txt variant="caption" color={colors.gray400}>
-          목업 모드 · 전수자 expert@hsu.ac.kr / 수행자 performer@hsu.ac.kr · 비밀번호 1234
-        </Txt>
-      ) : null}
     </Screen>
   );
 }

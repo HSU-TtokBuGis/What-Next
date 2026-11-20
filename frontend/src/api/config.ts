@@ -1,9 +1,6 @@
 // frontend/.env 파일에서 바꿀 수 있다 (EXPO_PUBLIC_ 접두사만 앱에 들어감).
-//   EXPO_PUBLIC_USE_MOCK=false
 //   EXPO_PUBLIC_API_BASE_URL=http://192.168.0.12:8080
 // 실제 기기에서 테스트할 때 localhost는 휴대폰 자신을 가리키므로, 서버 PC의 IP나 배포 주소를 써야 한다.
-
-export const USE_MOCK = (process.env.EXPO_PUBLIC_USE_MOCK ?? 'true') !== 'false';
 
 export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
 

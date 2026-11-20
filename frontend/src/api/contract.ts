@@ -19,7 +19,7 @@ import type {
 
 export type LessonFrameInput = { skillId: string; stepOrder: number; imageUri: string | null };
 
-/** 화면이 쓰는 모든 서버 기능. mock.ts와 remote.ts가 같은 모양으로 구현한다. */
+/** 화면이 쓰는 모든 서버 기능. remote.ts가 docs/API.md의 경로로 구현한다. */
 export interface WhatNextApi {
   // 인증 · 조직
   verifyOrganization(code: string): Promise<Organization>;
