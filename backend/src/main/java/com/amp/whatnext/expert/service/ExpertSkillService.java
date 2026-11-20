@@ -3,7 +3,12 @@ package com.amp.whatnext.expert.service;
 import com.amp.whatnext.infra.ai.AiClient;
 import com.amp.whatnext.infra.ai.AiResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+
+import java.io.InputStream;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -12,5 +17,20 @@ public class ExpertSkillService {
 
     public AiResponse getSkills() {
         return aiClient.get("/api/expert/skills");
+    }
+
+    public AiResponse uploadVideo(
+            String skillId, String title, String equipment,
+            MediaType contentType, long contentLength, InputStream video
+    ) {
+        Map<String, String> query = new LinkedHashMap<>();
+        query.put("skill_id", skillId);
+        if (title != null) {
+            query.put("title", title);
+        }
+        if (equipment != null) {
+            query.put("equipment", equipment);
+        }
+        return aiClient.postStream("/api/expert/videos", query, contentType, contentLength, video);
     }
 }
