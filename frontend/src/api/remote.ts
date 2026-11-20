@@ -61,7 +61,7 @@ async function jobSummary(job: MyJob): Promise<SkillSummary | null> {
     return summaryFromJob(res, job);
   } catch (e) {
     // AI 서버에서 job이 사라졌으면(다시 켜짐 등) 목록에서 뺀다
-    if (e instanceof ApiError && e.status === 404) return null;
+    if (e instanceof ApiError && e.status === 404 && e.code !== 'NO_ENDPOINT') return null;
     throw e;
   }
 }

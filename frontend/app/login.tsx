@@ -74,7 +74,7 @@ export default function LoginScreen() {
       setOrg(await api.verifyOrganization(orgCode));
     } catch (e) {
       setOrg(null);
-      if (e instanceof ApiError && (e.code === 'INVALID_ORG_CODE' || e.status === 404)) {
+      if (e instanceof ApiError && (e.code === 'INVALID_ORG_CODE' || e.code === 'NOT_FOUND')) {
         setOrgError('코드를 찾을 수 없어요. 다시 확인해 주세요.');
       } else if ((await connectionKind(e)) === 'network') {
         setOrgError('네트워크 연결이 필요해요. 연결을 확인해 주세요.');

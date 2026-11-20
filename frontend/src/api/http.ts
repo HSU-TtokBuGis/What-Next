@@ -30,7 +30,10 @@ function parseError(status: number, body: any) {
   if (status === 409 && body?.stale) code = 'STALE';
   // AI 서버 접속 키 문제는 앱 사용자에게 'AI 서버 연결 실패'로 보여 준다
   if (status === 401 && code === 'ACCESS_KEY') code = 'AI_UNAVAILABLE';
-  if ((status === 502 || status === 504) && code === 'SERVER') code = 'AI_UNAVAILABLE';
+  // 백엔드: AI 서버와 통신 실패 502 AI_502 · 시간 초과 504 AI_504
+  if (status === 502 || status === 504) code = 'AI_UNAVAILABLE';
+  // 백엔드에 아직 없는 경로 (404 GLOBAL_404) — AI 서버의 '없는 세션·작업' 404와 구분한다
+  if (status === 404 && code === 'GLOBAL_404') code = 'NO_ENDPOINT';
   if (status === 503 && code === 'SERVER') code = 'UNAVAILABLE';
   if (status === 401 && code === 'SERVER') code = 'UNAUTHORIZED';
   if (status === 403 && code === 'SERVER') code = 'FORBIDDEN';

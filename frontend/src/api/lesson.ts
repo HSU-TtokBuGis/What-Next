@@ -21,7 +21,8 @@ import { myRequests } from '../store/local';
 
 const withPrefix = (b64: string) => (b64.startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`);
 
-const isSessionGone = (e: unknown) => e instanceof ApiError && e.status === 404;
+/** AI 서버가 다시 켜져 세션이 없어졌다 (백엔드에 경로가 없는 404는 아니다) */
+const isSessionGone = (e: unknown) => e instanceof ApiError && e.status === 404 && e.code !== 'NO_ENDPOINT';
 
 export function createLesson(skill: Skill): LessonApi {
   let sid: string | null = null;

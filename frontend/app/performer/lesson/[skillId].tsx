@@ -156,7 +156,7 @@ export default function LessonScreen() {
 
   // 작업이 삭제됐으면(404) 이어 하기 기록도 지운다 → 홈에 열 수 없는 '이어서 하기'가 남지 않게
   useEffect(() => {
-    if (error instanceof ApiError && error.status === 404) lessonProgress.clear(skillId);
+    if (error instanceof ApiError && error.code === 'NOT_FOUND') lessonProgress.clear(skillId);
   }, [error, skillId]);
 
   // 단계가 바뀌거나 화면을 떠나면 읽어 주기를 멈춘다

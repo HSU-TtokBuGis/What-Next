@@ -14,6 +14,7 @@ export type ApiErrorCode =
   | 'UNAVAILABLE' // 503 그 기능을 지금 쓸 수 없음 (예: 장비 인식기 없음)
   | 'TOO_LARGE' // 413 영상이 너무 큼
   | 'FILE' // 단말 파일을 열지 못함
+  | 'NO_ENDPOINT' // 404 백엔드에 아직 없는 경로
   | 'SERVER'
   | string;
 
@@ -43,6 +44,7 @@ export function errorMessage(e: unknown, fallback = '잠시 후 다시 시도해
     if (e.code === 'NETWORK') return '네트워크 연결이 필요합니다.';
     if (e.code === 'TIMEOUT') return '응답이 늦어지고 있어요. 다시 시도해 주세요.';
     if (e.code === 'AI_UNAVAILABLE') return 'AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    if (e.code === 'NO_ENDPOINT') return '서버에 아직 준비되지 않은 기능이에요.';
     if (e.code === 'TOO_LARGE') return '영상이 너무 커요. 화질을 낮추거나 더 짧게 촬영해 주세요.';
     return e.message || fallback;
   }
