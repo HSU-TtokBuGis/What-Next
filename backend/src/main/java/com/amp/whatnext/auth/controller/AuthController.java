@@ -1,5 +1,7 @@
 package com.amp.whatnext.auth.controller;
 
+import com.amp.whatnext.auth.dto.AuthResponse;
+import com.amp.whatnext.auth.dto.LoginRequest;
 import com.amp.whatnext.auth.dto.OrganizationVerifyRequest;
 import com.amp.whatnext.auth.service.AuthService;
 import com.amp.whatnext.organization.dto.OrganizationResponse;
@@ -19,5 +21,10 @@ public class AuthController {
     @PostMapping("/organizations/verify")
     public OrganizationResponse verifyOrganization(@Valid @RequestBody OrganizationVerifyRequest request) {
         return authService.verifyOrganization(request);
+    }
+
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }
