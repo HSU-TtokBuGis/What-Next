@@ -1,10 +1,8 @@
 package com.amp.whatnext.expert.controller;
 
 import com.amp.whatnext.expert.service.ExpertSkillService;
-import com.amp.whatnext.infra.ai.AiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,7 +19,7 @@ public class ExpertSkillController {
 
     @GetMapping("/api/expert/skills")
     public ResponseEntity<byte[]> getSkills() {
-        return relay(expertSkillService.getSkills());
+        return expertSkillService.getSkills().toResponseEntity();
     }
 
     @PostMapping(path = "/api/expert/videos", consumes = {"video/mp4", "video/quicktime", "video/webm"})
@@ -31,17 +29,9 @@ public class ExpertSkillController {
             @RequestParam(value = "equipment", required = false) String equipment,
             HttpServletRequest request
     ) throws IOException {
-        return relay(expertSkillService.uploadVideo(
+        return expertSkillService.uploadVideo(
                 skillId, title, equipment, MediaType.parseMediaType(request.getContentType()),
                 request.getContentLengthLong(), request.getInputStream()
-        ));
-    }
-
-    private ResponseEntity<byte[]> relay(AiResponse response) {
-        ResponseEntity.BodyBuilder responseBuilder = ResponseEntity.status(response.statusCode());
-        if (response.contentType() != null) {
-            responseBuilder.header(HttpHeaders.CONTENT_TYPE, response.contentType());
-        }
-        return responseBuilder.body(response.body());
+        ).toResponseEntity();
     }
 }
