@@ -3,11 +3,13 @@ package com.amp.whatnext.auth.service;
 import com.amp.whatnext.auth.dto.AuthResponse;
 import com.amp.whatnext.auth.dto.LoginRequest;
 import com.amp.whatnext.auth.dto.OrganizationVerifyRequest;
+import com.amp.whatnext.auth.dto.SignupRequest;
 import com.amp.whatnext.auth.exception.AuthErrorCode;
 import com.amp.whatnext.global.exception.BaseException;
 import com.amp.whatnext.global.security.AuthUser;
 import com.amp.whatnext.global.security.jwt.JwtProvider;
 import com.amp.whatnext.organization.dto.OrganizationResponse;
+import com.amp.whatnext.organization.entity.Organization;
 import com.amp.whatnext.organization.repository.OrganizationRepository;
 import com.amp.whatnext.user.dto.UserResponse;
 import com.amp.whatnext.user.entity.User;
@@ -40,6 +42,19 @@ public class AuthService {
         if (!user.hasRole(request.role())) {
             throw new BaseException(AuthErrorCode.ROLE_MISMATCH);
         }
+        return issueToken(user);
+    }
+
+    @Transactional
+    public AuthResponse signup(SignupRequest request) {
+        Organization organization = organizationRepository.findById(request.organizationId())
+                .orElseThrow(() -> new BaseException(AuthErrorCode.INVALID_ORG_CODE));
+        String email = request.normalizedEmail();
+        if (userRepository.existsByEmail(email)) {
+            throw new BaseException(AuthErrorCode.EMAIL_TAKEN);
+        }
+        User user = userRepository.save(User.create(
+                request.trimmedName(), email, passwordEncoder.encode(request.password()), request.role(), organization));
         return issueToken(user);
     }
 
