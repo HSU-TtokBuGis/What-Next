@@ -4,6 +4,7 @@ import com.amp.whatnext.global.exception.BaseException;
 import com.amp.whatnext.global.response.code.ErrorResponseCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -72,10 +73,31 @@ public class AiClient {
                     response.getBody().readAllBytes()
             ));
         } catch (ResourceAccessException exception) {
-            ErrorResponseCode code = exception.contains(SocketTimeoutException.class)
-                    ? ErrorResponseCode.AI_TIMEOUT
-                    : ErrorResponseCode.AI_UNAVAILABLE;
-            throw new BaseException(code);
+            throw toBaseException(exception);
         }
+    }
+
+    public void stream(
+            HttpMethod method, String path, HttpHeaders requestHeaders,
+            AiStreamHandler handler, Object... uriVariables
+    ) {
+        try {
+            client.method(method)
+                    .uri(uri -> uri.path(path).build(uriVariables))
+                    .headers(headers -> headers.addAll(requestHeaders))
+                    .exchange((sentRequest, response) -> {
+                        handler.handle(response.getStatusCode().value(), response.getHeaders(), response.getBody());
+                        return null;
+                    });
+        } catch (ResourceAccessException exception) {
+            throw toBaseException(exception);
+        }
+    }
+
+    private BaseException toBaseException(ResourceAccessException exception) {
+        ErrorResponseCode code = exception.contains(SocketTimeoutException.class)
+                ? ErrorResponseCode.AI_TIMEOUT
+                : ErrorResponseCode.AI_UNAVAILABLE;
+        return new BaseException(code);
     }
 }
