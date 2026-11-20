@@ -16,12 +16,18 @@ export const equipmentSelection = {
 };
 
 /**
- * 장비 QR 내용 규칙: `whatnext://equipment/<장비 ID>`
- * 장비번호(예: 3DP-01)나 장비 ID만 들어 있는 QR도 허용한다.
+ * 장비 QR 내용 규칙: `whatnext://equipment/<장비 이름>` (이름은 URL 인코딩해도 된다)
+ * 장비 이름만 들어 있는 QR도 허용한다. 장비 이름은 AI 서버 작업의 equipment 값이다.
  */
 export function parseEquipmentQr(data: string, list: Equipment[]): Equipment | null {
   const raw = data.trim();
   const m = raw.match(/^whatnext:\/\/equipment\/(.+)$/i);
-  const key = (m ? m[1] : raw).trim().toLowerCase();
-  return list.find((e) => e.id.toLowerCase() === key || e.code.toLowerCase() === key) ?? null;
+  let key = (m ? m[1] : raw).trim();
+  try {
+    key = decodeURIComponent(key);
+  } catch {
+    // 인코딩되지 않은 이름 그대로
+  }
+  key = key.toLowerCase();
+  return list.find((e) => e.id.toLowerCase() === key || e.name.toLowerCase() === key) ?? null;
 }

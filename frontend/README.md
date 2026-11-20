@@ -1,6 +1,7 @@
 # What-Next Frontend (Expo · React Native)
 
-Android · iOS 크로스 플랫폼 앱. 백엔드가 `docs/API.md` 대로 응답하면 모든 화면이 바로 동작합니다.
+Android · iOS 크로스 플랫폼 앱. 로그인은 백엔드 자체 API, 그 밖의 기능은 팀 AI 서버 API(`ai/AI_API_GUIDE.md`)를 백엔드 중계로 부릅니다.
+어떤 경로를 부르는지와 백엔드에 부탁할 것은 `docs/API.md`에 있어요.
 
 ## 실행
 
@@ -17,10 +18,11 @@ npx expo start                  # 휴대폰의 Expo Go로 QR 스캔 (같은 Wi-F
 
 ## 서버 연결
 
-1. 백엔드가 `docs/API.md` 대로 구현되었는지 확인 (오류 응답 `{ code, message }`, 인증 `Authorization: Bearer <token>`)
-2. `.env`의 `EXPO_PUBLIC_API_BASE_URL=http://서버PC의IP:8080` — 휴대폰에서는 `localhost`가 휴대폰 자신이라 서버 PC의 IP나 배포 주소를 써야 함
-3. HTTP(https 아님) 서버에 붙을 때 iOS Expo Go는 로컬 네트워크 접근 권한을 물어볼 수 있음 → 허용
-4. 로그인 테스트 계정·조직 코드·장비는 백엔드 시드 데이터로 준비 (`docs/API.md` 맨 아래 '시드 데이터 요청')
+1. `.env`의 `EXPO_PUBLIC_API_BASE_URL=http://서버PC의IP:8080` (백엔드 주소). 휴대폰에서는 `localhost`가 휴대폰 자신이라 서버 PC의 IP나 배포 주소를 써야 함
+2. 백엔드가 로그인(`docs/API.md` §1)과 `/api/*` 중계(§3)를 하는지 확인
+3. 백엔드 없이 레슨·전수자 화면만 볼 때: 가짜 AI 서버를 `./ai/mock/run_mock.sh --host 0.0.0.0`으로 켜고 `.env`에 `http://<PC IP>:8800` (로그인은 백엔드가 있어야 함)
+4. HTTP(https 아님) 서버에 붙을 때 iOS Expo Go는 로컬 네트워크 접근 권한을 물어볼 수 있음 → 허용
+5. 로그인 테스트 계정·조직 코드는 백엔드 시드 데이터로 준비 (`docs/API.md` 맨 아래)
 
 ## 구조
 
@@ -45,14 +47,14 @@ app/                         # expo-router 파일 기반 라우팅
   performer/qa/[id].tsx                # S-28 저장된 질문·답변
   performer/requests/[id].tsx          # S-30 요청 상세·답변 보기
 src/
-  api/        # types(데이터 계약) · contract · remote(서버 호출) · http · config
+  api/        # types(화면 데이터) · contract · remote(서버 호출) · ai(AI 서버 응답 → 화면 데이터) · lesson(레슨 세션) · http · config
   components/ # 디자인 시스템 컴포넌트 (Button, TextField, Chip, IconButton, SelectCard, TextLink, Sheet, ConfirmDialog …)
-  store/      # 로그인 세션, 단말 저장(북마크·질문답변·임시 저장·이어 하기, 계정별)
+  store/      # 로그인 세션, 단말 저장(북마크·질문답변·임시 저장·이어 하기·내 job·보낸 요청, 계정별)
   theme/      # 색·글자·간격 토큰 (Figma Design System) · 라이트/다크 모드
-docs/API.md   # 백엔드와 맞출 API 명세
+docs/API.md   # 앱이 부르는 API · 백엔드에 부탁할 것
 ```
 
 ## 장비 QR
 
 - 수행자 홈 '[QR 코드로 찾기]', 전수자 새 작업 '[QR로 찾기]'에서 스캔
-- 인쇄용 QR: `docs/equipment-qr.png` → 장비에 붙이기 (내용 규칙은 `docs/API.md`)
+- 인쇄용 QR: `docs/equipment-qr.png` (가짜 AI 서버의 레슨 장비 4개) → 장비에 붙이기. 내용 규칙은 `docs/API.md`

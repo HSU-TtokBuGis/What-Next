@@ -7,12 +7,11 @@ import { Button } from '../../../src/components/Button';
 import { Chip } from '../../../src/components/Chip';
 import { ConfirmDialog, FullBlockError, InlineBanner, Loading } from '../../../src/components/Feedback';
 import { AppBar, ProgressBar, Screen } from '../../../src/components/Layout';
-import { formFromStep, MissingStepCard, StepForm } from '../../../src/components/MissingStepCard';
+import { editFromForm, formFromStep, MissingStepCard, StepForm } from '../../../src/components/MissingStepCard';
 import { StepCard } from '../../../src/components/StepCard';
 import { Txt } from '../../../src/components/Txt';
 import { useAsync, useInterval } from '../../../src/hooks/useAsync';
 import { useOnline } from '../../../src/hooks/useNetwork';
-import { criteriaWarnings } from '../../../src/lib/criteria';
 import { FAILURE, FAILURE_KEEP } from '../../../src/lib/labels';
 import { DRAFT_KEYS, drafts } from '../../../src/store/local';
 import { colors, space } from '../../../src/theme/tokens';
@@ -100,19 +99,12 @@ export default function ReviewScreen() {
     if (!skill) return;
     setSavingEdits(true);
     try {
-      const steps = skill.steps.map((st) => {
+      const changes: Record<string, ReturnType<typeof editFromForm>> = {};
+      for (const st of skill.steps) {
         const f = edits[st.order];
-        if (!f) return st;
-        return {
-          ...st,
-          instruction: f.instruction.trim(),
-          warning: f.warning.trim() || null,
-          expertTip: f.tip.trim() || null,
-          needsReview: false,
-          reviewNotes: [],
-        };
-      });
-      const updated = await api.updateSteps(id, steps);
+        if (f) changes[st.stepId] = editFromForm(st, f);
+      }
+      const updated = await api.editSteps(id, changes);
       for (const st of missingSteps) await drafts.clear(DRAFT_KEYS.editStep(id, String(st.order)));
       setData(updated);
       setConfirm(true);
@@ -195,7 +187,8 @@ export default function ReviewScreen() {
           </Txt>
           <ProgressBar value={skill.progress ?? 10} />
           <Txt variant="bodyS" color={colors.gray700} center>
-            {skill.progress != null ? `${skill.progress}% · ` : ''}화면을 떠나도 분석은 계속돼요.
+            {[skill.progressMessage, skill.progress != null ? `${skill.progress}%` : null].filter(Boolean).join(' · ')}
+            {'\n'}화면을 떠나도 분석은 계속돼요.
           </Txt>
         </View>
       </Screen>
@@ -206,7 +199,7 @@ export default function ReviewScreen() {
     const f = FAILURE[skill.failureReason ?? 'UNKNOWN'];
     return (
       <Screen scroll={false} header={<AppBar title={offlineRetry ? '초안 검토' : '촬영 확인·등록'} />}>
-        <Chip label={`${skill.title} · ${skill.equipment.name}`} tone="source" block />
+        <Chip label={[skill.title, skill.equipment.name].filter(Boolean).join(' · ')} tone="source" block />
         {offlineRetry ? (
           // FR02-E2 오프라인 분석 요청
           <FullBlockError
@@ -232,7 +225,8 @@ export default function ReviewScreen() {
   const missing = skill.steps.some((s) => !s.instruction.trim());
   const warnings = skill.steps.filter((s) => s.warning).length;
   const tips = skill.steps.filter((s) => s.expertTip).length;
-  const warnedSteps = skill.steps.filter((s) => s.visualCheck.enabled && criteriaWarnings(s.visualCheck.expectedState).length > 0);
+  // 완료 기준 경고(서버가 계산한 VIEWPOINT · MULTI)가 남은 단계
+  const warnedSteps = skill.steps.filter((s) => s.lint.length > 0);
   const warned = warnedSteps[0];
   const warnedCount = warnedSteps.length;
   const editStep = (order: number) => router.push({ pathname: '/expert/edit-step', params: { id, order: String(order) } });
@@ -254,7 +248,7 @@ export default function ReviewScreen() {
     >
       {/* 머리 묶음: 출처 칩 · 제목 (간격 8) */}
       <View style={styles.group}>
-        <Chip label={`${skill.title} · ${skill.equipment.name}`} tone="source" block />
+        <Chip label={[skill.title, skill.equipment.name].filter(Boolean).join(' · ')} tone="source" block />
         <View style={styles.titleRow}>
           <Txt variant="title" style={{ flex: 1 }}>
             {approved ? '작업 단계' : 'AI가 정리한 작업 단계'}
@@ -263,13 +257,18 @@ export default function ReviewScreen() {
         </View>
       </View>
 
-      {/* 승인된 작업도 고칠 수 있다: 고치면 검토 대기로 돌아가 다시 승인해야 수행자에게 보인다 */}
+      {/* AI 서버 규칙: 승인된 작업은 읽기 전용 (고치려면 새로 등록) */}
       {approved ? (
         <InlineBanner
           tone="info"
           title="승인된 작업이에요"
-          description="단계를 누르면 수정할 수 있어요. 수정하면 '검토 대기'로 바뀌고, 다시 승인할 때까지 업무 수행자에게 보이지 않아요."
+          description="업무 수행자가 레슨으로 따라 하고 있어요. 승인된 작업은 고칠 수 없어요."
         />
+      ) : null}
+
+      {/* 승인을 막는 검증 오류 (서버) */}
+      {!approved && skill.validationErrors.length ? (
+        <InlineBanner title="고쳐야 승인할 수 있어요" description={skill.validationErrors.slice(0, 3).join('\n')} />
       ) : null}
 
       {!online ? (
@@ -295,7 +294,7 @@ export default function ReviewScreen() {
               key={`${st.order}-${st.instruction}`}
               step={st}
               hasDraft={draftOrders.includes(st.order)}
-              onPress={() => editStep(st.order)}
+              onPress={approved ? undefined : () => editStep(st.order)}
             />
           ),
         )}
@@ -327,7 +326,9 @@ export default function ReviewScreen() {
       <ConfirmDialog
         visible={confirm}
         title="이 작업을 승인할까요?"
-        description="승인하면 업무 수행자가 바로 레슨으로 따라 할 수 있어요."
+        description={
+          'AI가 확인하는 단계의 완료 기준을 모두 확인했다는 뜻이에요.\n승인하면 업무 수행자가 바로 레슨으로 따라 할 수 있고, 승인한 작업은 더 고칠 수 없어요.'
+        }
         confirmLabel="승인하기"
         onCancel={() => setConfirm(false)}
         onConfirm={approve}

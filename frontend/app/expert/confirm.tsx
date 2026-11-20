@@ -81,7 +81,7 @@ export default function ConfirmScreen() {
     const controller = new AbortController();
     upload.current = controller;
     try {
-      await api.createSkill({ title: p.title, equipmentId: p.equipmentId, videoUri: p.videoUri }, setProgress, controller.signal);
+      await api.createSkill({ title: p.title, equipmentName: p.equipmentName, videoUri: p.videoUri }, setProgress, controller.signal);
       await pendingUploads.remove(p.videoUri);
       await drafts.clear(DRAFT_KEYS.newSkillTitle);
       if (!alive.current) return;

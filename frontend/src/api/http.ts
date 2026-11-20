@@ -18,27 +18,41 @@ function notifyUnauthorized(err: ApiError) {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** 서버 공통 오류 응답: { "code": "ROLE_MISMATCH", "message": "..." } */
+/**
+ * 오류 응답은 두 가지 모양이 온다.
+ * - 백엔드: { "isSuccess": false, "code": "...", "message": "..." }
+ * - AI 서버(백엔드가 그대로 중계): { "error": "사람이 읽는 설명", "stale"?: true, "code"?: "ACCESS_KEY" }
+ */
+function parseError(status: number, body: any) {
+  let code: string = body?.code ?? 'SERVER';
+  const message: string = body?.message ?? body?.error ?? '';
+  // Step이 바뀐 뒤 도착한 판정 → 조용히 무시한다
+  if (status === 409 && body?.stale) code = 'STALE';
+  // AI 서버 접속 키 문제는 앱 사용자에게 'AI 서버 연결 실패'로 보여 준다
+  if (status === 401 && code === 'ACCESS_KEY') code = 'AI_UNAVAILABLE';
+  if ((status === 502 || status === 504) && code === 'SERVER') code = 'AI_UNAVAILABLE';
+  if (status === 503 && code === 'SERVER') code = 'UNAVAILABLE';
+  if (status === 401 && code === 'SERVER') code = 'UNAUTHORIZED';
+  if (status === 403 && code === 'SERVER') code = 'FORBIDDEN';
+  if (status === 404 && code === 'SERVER') code = 'NOT_FOUND';
+  if (status === 413 && code === 'SERVER') code = 'TOO_LARGE';
+  return new ApiError(code, message, status);
+}
+
 async function toApiError(res: Response) {
-  let code = 'SERVER';
-  let message = '';
+  let body: any = null;
   try {
-    const body = await res.json();
-    code = body?.code ?? code;
-    message = body?.message ?? '';
+    body = await res.json();
   } catch {
-    // 본문이 JSON이 아니면 상태 코드로만 판단
+    // 본문이 JSON이 아니면(예: 터널의 413 HTML) 상태 코드로만 판단
   }
-  if (res.status === 401 && code === 'SERVER') code = 'UNAUTHORIZED';
-  if (res.status === 403 && code === 'SERVER') code = 'FORBIDDEN';
-  if (res.status === 404 && code === 'SERVER') code = 'NOT_FOUND';
-  return new ApiError(code, message, res.status);
+  return parseError(res.status, body);
 }
 
 export async function request<T>(
   method: Method,
   path: string,
-  options: { body?: unknown; form?: FormData; timeout?: number; signal?: AbortSignal } = {},
+  options: { body?: unknown; timeout?: number; signal?: AbortSignal } = {},
 ): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
@@ -53,9 +67,7 @@ export async function request<T>(
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
   let body: BodyInit | undefined;
-  if (options.form) {
-    body = options.form;
-  } else if (options.body !== undefined) {
+  if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(options.body);
   }
@@ -82,20 +94,34 @@ export async function request<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-/** fetch는 업로드 진행률을 주지 않아서 영상 업로드만 XMLHttpRequest를 쓴다. */
-export function uploadWithProgress<T>(path: string, form: FormData, onProgress?: (pct: number) => void, signal?: AbortSignal): Promise<T> {
+/**
+ * 영상 업로드: 본문 = 파일 bytes 그대로 (AI 서버 POST /api/expert/videos, JSON·multipart 아님).
+ * fetch는 업로드 진행률을 주지 않아서 XMLHttpRequest를 쓴다. 파일은 fetch(uri).blob()으로 열어
+ * 메모리에 다 읽지 않고 네이티브에서 바로 보낸다.
+ */
+export async function uploadFile<T>(
+  path: string,
+  fileUri: string,
+  contentType: string,
+  onProgress?: (pct: number) => void,
+  signal?: AbortSignal,
+): Promise<T> {
+  if (signal?.aborted) throw new ApiError('CANCELLED', '업로드를 멈췄어요.');
+  let blob: Blob;
+  try {
+    blob = await (await fetch(fileUri)).blob();
+  } catch {
+    throw new ApiError('FILE', '영상 파일을 열지 못했어요.');
+  }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     // [업로드 멈추기]: 전송을 끊고 CANCELLED로 끝낸다
-    if (signal?.aborted) {
-      reject(new ApiError('CANCELLED', '업로드를 멈췄어요.'));
-      return;
-    }
     signal?.addEventListener('abort', () => xhr.abort());
     xhr.onabort = () => reject(new ApiError('CANCELLED', '업로드를 멈췄어요.'));
     xhr.open('POST', `${API_BASE_URL}${path}`);
     xhr.timeout = TIMEOUT.upload;
     xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('Content-Type', contentType);
     if (authToken) xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
@@ -109,22 +135,14 @@ export function uploadWithProgress<T>(path: string, form: FormData, onProgress?:
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
       else {
-        const err = new ApiError(
-          body?.code ?? (xhr.status === 401 ? 'UNAUTHORIZED' : 'SERVER'),
-          body?.message ?? '업로드에 실패했어요.',
-          xhr.status,
-        );
+        const err = parseError(xhr.status, body);
+        if (!err.message) err.message = '업로드에 실패했어요.';
         notifyUnauthorized(err);
         reject(err);
       }
     };
     xhr.onerror = () => reject(new ApiError('NETWORK', '네트워크 오류'));
     xhr.ontimeout = () => reject(new ApiError('TIMEOUT', '업로드 시간 초과'));
-    xhr.send(form);
+    xhr.send(blob);
   });
-}
-
-/** React Native FormData 파일 항목 */
-export function fileField(uri: string, name: string, type: string) {
-  return { uri, name, type } as unknown as Blob;
 }

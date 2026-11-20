@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { Step } from '../api/types';
+import type { Step, StepEdit } from '../api/types';
 import { colors, radius, space, themedStyles } from '../theme/tokens';
 import { IconLabel } from './Icon';
 import { StepNumber } from './StepCard';
@@ -9,21 +9,42 @@ import { Txt } from './Txt';
 /** 단계 편집 화면(S-15)과 같은 임시 저장 형식 — 두 화면이 같은 초안을 이어서 쓴다 */
 export type StepForm = {
   instruction: string;
-  description: string;
+  /** 봐야 할 대상 · 있는 곳 */
+  target: string;
+  where: string;
+  /** 주의사항 · 완료 기준: 한 줄에 하나 */
   warning: string;
   tip: string;
-  checkOn: boolean;
   expected: string;
 };
 
 export const formFromStep = (st: Step): StepForm => ({
   instruction: st.instruction,
-  description: st.description ?? '',
+  target: st.visualTarget ?? '',
+  where: st.where ?? '',
   warning: st.warning ?? '',
   tip: st.expertTip ?? '',
-  checkOn: st.visualCheck.enabled,
   expected: st.visualCheck.expectedState ?? '',
 });
+
+const lines = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+/** 입력값 중 원래 단계와 달라진 칸만 AI 서버 고치기로 보낸다 */
+export function editFromForm(st: Step, f: StepForm): StepEdit {
+  const before = formFromStep(st);
+  const edit: StepEdit = {};
+  if (f.instruction.trim() !== before.instruction.trim()) edit.instruction = f.instruction.trim();
+  if (f.target.trim() !== before.target.trim()) edit.target = f.target.trim();
+  if (f.where.trim() !== before.where.trim()) edit.where = f.where.trim();
+  if (f.tip.trim() !== before.tip.trim()) edit.tip = f.tip.trim();
+  if (lines(f.warning).join('\n') !== lines(before.warning).join('\n')) edit.warnings = lines(f.warning);
+  if (lines(f.expected).join('\n') !== lines(before.expected).join('\n')) edit.complete = lines(f.expected);
+  return edit;
+}
 
 /**
  * 단계 설명이 비어 있는 단계를 초안 검토 화면 안에서 바로 채우는 카드

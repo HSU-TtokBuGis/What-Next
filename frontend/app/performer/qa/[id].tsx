@@ -8,12 +8,10 @@ import { ActionSheet, AppBarMore, EditTextSheet, Memo } from '../../../src/compo
 import { TextLink } from '../../../src/components/TextLink';
 import { toast } from '../../../src/components/Toast';
 import { Txt } from '../../../src/components/Txt';
-import { formatDate } from '../../../src/lib/labels';
+import { formatDate, SOURCE_LABEL } from '../../../src/lib/labels';
 import { QaRecord, qaRecords } from '../../../src/store/local';
 import { colors, space } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
-
-const SOURCE_LABEL = { EXPERT_VIDEO: '전수자 영상', EXPERT_ANSWER: '전수자 답변', MANUAL: '설명서' } as const;
 
 /** S-28 질문·답변 상세 (단말 저장본, 카메라 이미지는 없음) · 내 메모 · 삭제 */
 export default function QaDetailScreen() {
@@ -56,7 +54,7 @@ export default function QaDetailScreen() {
             <Chip
               label={
                 rec.source
-                  ? `저장된 답변 · 근거 ${rec.source.stepOrder ? `${rec.source.stepOrder}단계 · ` : ''}${SOURCE_LABEL[rec.source.type]}`
+                  ? `저장된 답변 · 근거 ${rec.source.stepOrder ? `${rec.source.stepOrder}단계 · ` : ''}${SOURCE_LABEL[rec.source.type] ?? '근거'}`
                   : '저장된 답변'
               }
               tone="source"

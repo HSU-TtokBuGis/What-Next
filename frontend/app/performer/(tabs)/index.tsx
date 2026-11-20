@@ -45,6 +45,13 @@ export default function EquipmentSelectScreen() {
       <FlatList
         data={data ?? []}
         keyExtractor={(e) => e.id}
+        ListEmptyComponent={
+          data && !error ? (
+            <Txt variant="bodyS" color={colors.textSecondary} center>
+              아직 승인된 작업이 있는 장비가 없어요.
+            </Txt>
+          ) : undefined
+        }
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.head}>
@@ -108,11 +115,11 @@ export default function EquipmentSelectScreen() {
         }
         renderItem={({ item }) => (
           // 표준 카드: 제목 Body-Strong · 보조 Caption text/secondary (간격 8)
-          <Card onPress={() => router.push(`/performer/skills/${item.id}`)}>
+          <Card onPress={() => router.push({ pathname: '/performer/skills/[equipmentId]', params: { equipmentId: item.id } })}>
             <Txt variant="bodyStrong">{item.name}</Txt>
             <View style={styles.cardRow}>
               <Txt variant="caption" color={colors.textSecondary} style={{ flex: 1 }}>
-                {item.typeLabel} · 장비번호 {item.code}
+                따라 할 수 있는 작업 {item.skillCount}개
               </Txt>
               <TextLink label="작업 보기" color={colors.textSecondary} />
             </View>

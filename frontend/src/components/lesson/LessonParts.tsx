@@ -51,15 +51,16 @@ export function BookmarkButton({ on, onPress, dark }: { on: boolean; onPress: ()
 }
 
 /** 배우기: 전수자 영상 구간 → 없으면 사진 대체(시작 전/완료) → 둘 다 없으면 영상 자리 */
-export function DemoMedia({ step, videoUrl }: { step: Step; videoUrl: string | null }) {
+export function DemoMedia({ step }: { step: Step }) {
   // '전수자 시연' 표시는 영상을 가리지 않게 영상 위 Caption으로 (사진 대체와 같은 자리)
-  if (videoUrl && step.clip) {
+  if (step.clip?.url) {
     return (
       <View style={styles.stack}>
         <Txt variant="caption" color={colors.textSecondary}>
           전수자 시연 · {formatDuration(step.clip.startSec)}~{formatDuration(step.clip.endSec)}
         </Txt>
-        <ClipPlayer url={videoUrl} start={step.clip.startSec} end={step.clip.endSec} />
+        {/* 단계마다 새 플레이어 (영상 주소를 바꿔 끼우면 웹에서 재생 요청이 끊겨 오류가 난다) */}
+        <ClipPlayer key={step.clip.url} url={step.clip.url} />
       </View>
     );
   }
@@ -105,7 +106,8 @@ export function DemoMedia({ step, videoUrl }: { step: Step; videoUrl: string | n
 
 function Photo({ uri, chip, height = 128 }: { uri: string | null; chip?: string; height?: number }) {
   return (
-    <View style={[styles.photo, { height }]}>
+    // minHeight: 세로로 쌓인 칸(결과 시트) 안에서도 flex 때문에 높이가 0이 되지 않게
+    <View style={[styles.photo, { height, minHeight: height }]}>
       {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Icon name="image" color={colors.gray400} />}
       {chip ? <Chip label={chip} tone="source" style={styles.photoChip} /> : null}
     </View>
@@ -113,11 +115,22 @@ function Photo({ uri, chip, height = 128 }: { uri: string | null; chip?: string;
 }
 
 /**
- * 전수자 영상의 한 구간만 재생 — 시연 영상 H216 · graphite · 모서리 12
+ * 전수자 시연 구간 재생 — 시연 영상 H216 · graphite · 모서리 12
+ * AI 서버가 구간만 잘라 준 mp4(최대 20초)라 처음부터 끝까지 재생한다. start·end를 주면 그 안에서만 재생한다.
  * 가운데 재생 아이콘 버튼(56) · 아래 '다시 보기' · '소리 켜기' (영상 위에는 칩을 올리지 않는다 — '전수자 시연'은 영상 밖에 표시)
  * 재생 중에는 가운데 버튼을 숨겨 영상을 가리지 않고, 영상을 누르면 일시 정지 → 버튼이 다시 보인다.
  */
-export function ClipPlayer({ url, start, end, height = 216 }: { url: string; start: number; end: number; height?: number }) {
+export function ClipPlayer({
+  url,
+  start = 0,
+  end = Infinity,
+  height = 216,
+}: {
+  url: string;
+  start?: number;
+  end?: number;
+  height?: number;
+}) {
   const [muted, setMuted] = useState(true);
   const [duration, setDuration] = useState(0);
   const player = useVideoPlayer(url, (p) => {
@@ -131,6 +144,7 @@ export function ClipPlayer({ url, start, end, height = 216 }: { url: string; sta
   // 구간이 영상 길이를 벗어나면(영상이 짧을 때) 영상 전체를, 끝이 길이를 넘으면 영상 끝까지 재생한다
   const clipStart = duration > 0 && start >= duration ? 0 : start;
   const clipEnd = duration > 0 ? (start >= duration ? duration : Math.min(end, duration)) : end;
+  // 길이를 아직 모르면(불러오는 중) 끝에서 멈추지 않는다
   const clip = useRef({ start: clipStart, end: clipEnd });
   clip.current = { start: clipStart, end: clipEnd };
 
@@ -140,7 +154,7 @@ export function ClipPlayer({ url, start, end, height = 216 }: { url: string; sta
 
   useEffect(() => {
     const id = setInterval(() => {
-      if (player.playing && player.currentTime >= clip.current.end - 0.05) {
+      if (player.playing && Number.isFinite(clip.current.end) && player.currentTime >= clip.current.end - 0.05) {
         player.pause();
         player.currentTime = clip.current.start;
       }
@@ -151,7 +165,8 @@ export function ClipPlayer({ url, start, end, height = 216 }: { url: string; sta
   const play = () => {
     // 구간 끝(또는 영상 끝)에 멈춰 있으면 구간 처음부터
     const t = player.currentTime;
-    if (t < clip.current.start || t >= clip.current.end - 0.1) player.currentTime = clip.current.start;
+    if (t < clip.current.start || (Number.isFinite(clip.current.end) && t >= clip.current.end - 0.1))
+      player.currentTime = clip.current.start;
     player.play();
   };
   const toggle = () => (isPlaying ? player.pause() : play());
@@ -198,7 +213,7 @@ export function ClipPlayer({ url, start, end, height = 216 }: { url: string; sta
 
 /** 배우기의 '이렇게 되면 완료' 카드 — Figma lime100 · 모서리 12 · 안쪽 16 · 썸네일 62 · Body-Strong + Caption (lime800) */
 export function DoneWhenCard({ step }: { step: Step }) {
-  if (!step.visualCheck.enabled || !step.visualCheck.expectedState) return null;
+  if (!step.visualCheck.expectedState) return null;
   return (
     <View style={styles.doneWhen}>
       <View style={styles.thumb}>
@@ -436,7 +451,7 @@ const STATUS_TEXT: Record<LessonCheckState, string> = {
   HOLDING: '거의 됐어요! 그대로 잠깐만요',
   NOT_STARTED: '아직 시작 전이에요 · 시연대로 해 보세요',
   OUT_OF_VIEW: '대상이 화면 안에 보이게 해 주세요',
-  MANUAL: 'AI가 보기에 완료 장면과 비슷해요',
+  MANUAL: '직접 확인하는 단계예요',
 };
 
 function dotColor(state: LessonCheckState) {
@@ -447,14 +462,14 @@ function dotColor(state: LessonCheckState) {
 }
 
 /** 해보기 상태 패널 — graphite · 모서리 16 · 안쪽 16 · 줄 간격 8 · 막대 4 (gray700 바탕 · 형광 라임 채움) */
-export function CheckStatus({ state, progress }: { state: LessonCheckState; progress: number; message?: string | null }) {
+export function CheckStatus({ state, progress, message }: { state: LessonCheckState; progress: number; message?: string | null }) {
   const pct = state === 'READY' ? 0 : Math.max(0, Math.min(100, progress));
   return (
     <View style={styles.status}>
       <View style={styles.statusTop}>
         <View style={[styles.dot, { backgroundColor: dotColor(state) }]} />
         <Txt variant="caption" color={colors.white} style={{ flex: 1 }} numberOfLines={1}>
-          {STATUS_TEXT[state]}
+          {message || STATUS_TEXT[state]}
         </Txt>
       </View>
       <View style={styles.statusRow}>
@@ -472,8 +487,11 @@ export function CheckStatus({ state, progress }: { state: LessonCheckState; prog
   );
 }
 
-/** unconfirmed: AI가 아직 확인 못 함 / notStarted: 작업 전 화면과 거의 같음 / manual: 전수자 완료 장면과 직접 비교 */
-export type ResultVariant = 'unconfirmed' | 'notStarted' | 'manual';
+/**
+ * unconfirmed: AI가 아직 확인 못 함 / notStarted: 작업 전 화면과 거의 같음(hint) /
+ * manual: 사람이 확인하는 단계 → 전수자 완료 장면과 직접 비교 / error: 확인 요청 실패 (AI_API_GUIDE §6-2)
+ */
+export type ResultVariant = 'unconfirmed' | 'notStarted' | 'manual' | 'error';
 
 /** 결과 바텀시트: 통과(AI/직접/마지막) · 다시 확인 */
 export function ResultSheet({
@@ -485,6 +503,9 @@ export function ResultSheet({
   doneRatio,
   myFrameUri,
   step,
+  hint,
+  aiSimilar,
+  manualAllowed,
   onNext,
   onRetry,
   onManualPass,
@@ -497,6 +518,12 @@ export function ResultSheet({
   doneRatio: number;
   myFrameUri: string | null;
   step: Step;
+  /** 서버의 잘못된 행동 안내 (예: 작업 전 화면과 거의 같아요…) */
+  hint: string | null;
+  /** 직접 확인 단계에서 AI도 완료 장면과 비슷하다고 봤다 */
+  aiSimilar: boolean;
+  /** [맞게 했어요] 버튼을 보여도 되는가 (step.manual_allowed) */
+  manualAllowed: boolean;
   onNext: () => void;
   onRetry: () => void;
   onManualPass: () => void;
@@ -526,15 +553,32 @@ export function ResultSheet({
       ) : (
         <View style={styles.result}>
           <View style={styles.stack}>
-            <Txt variant="heading">{variant === 'manual' ? '전수자 완료 장면과 같나요?' : 'AI가 아직 확인하지 못했어요'}</Txt>
-            {variant === 'manual' ? (
-              <Chip label="AI도 완료 장면과 비슷하다고 봐요" tone="source" block />
-            ) : (
+            <Txt variant="heading">
+              {variant === 'manual'
+                ? hint
+                  ? '아직 바뀐 게 없어 보여요'
+                  : '전수자 완료 장면과 같나요?'
+                : variant === 'error'
+                  ? '확인 중 문제가 생겼어요'
+                  : variant === 'notStarted'
+                    ? 'AI가 아직 확인하지 못했어요'
+                    : '완료 장면과 다른 부분이 있어요'}
+            </Txt>
+            {variant === 'manual' && aiSimilar ? <Chip label="AI도 비슷하다고 봤어요" tone="source" block /> : null}
+            {/* 서버가 준 안내 문구는 그대로 보여 준다 */}
+            {hint ? (
               <Txt variant="bodyS" color={colors.gray700}>
-                {/* new 화면(시작 전·미확인) 모두 같은 문구 */}
-                {'완료 장면과 다른 부분이 있어요.\n두 화면을 비교해 주세요.'}
+                {hint}
               </Txt>
-            )}
+            ) : variant === 'manual' && step.visualCheck.expectedState ? (
+              <Txt variant="bodyS" color={colors.gray700}>
+                {`완료 기준 · ${step.visualCheck.expectedState}`}
+              </Txt>
+            ) : variant !== 'manual' ? (
+              <Txt variant="bodyS" color={colors.gray700}>
+                두 화면을 비교해 주세요.
+              </Txt>
+            ) : null}
           </View>
           <View style={styles.compare}>
             <View style={styles.compareCol}>
@@ -548,7 +592,9 @@ export function ResultSheet({
           </View>
           <View style={styles.actions}>
             <Button label="다시 해볼게요" onPress={onRetry} />
-            <Button label={variant === 'manual' ? '네, 같아요' : '맞게 했어요 (직접 확인)'} type="secondary" onPress={onManualPass} />
+            {variant === 'manual' || manualAllowed ? (
+              <Button label={variant === 'manual' ? '네, 같아요' : '맞게 했어요 (직접 확인)'} type="secondary" onPress={onManualPass} />
+            ) : null}
             <Txt variant="caption" color={colors.textSecondary} center>
               AI 판단은 참고예요. 안전을 먼저 확인해요.
             </Txt>

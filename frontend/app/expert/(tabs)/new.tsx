@@ -24,6 +24,8 @@ export default function NewSkillScreen() {
   useTheme();
   const [title, setTitle] = useState('');
   const [equipment, setEquipment] = useState<Equipment | null>(null);
+  // 목록에 없는 새 장비: 이름을 직접 적는다 (AI 서버는 장비를 이름으로만 구분한다)
+  const [customName, setCustomName] = useState('');
   const [micPermission, requestMic] = useMicrophonePermissions();
   const [micSheet, setMicSheet] = useState(false);
   const [galleryDenied, setGalleryDenied] = useState(false);
@@ -34,7 +36,10 @@ export default function NewSkillScreen() {
     useCallback(() => {
       drafts.get(DRAFT_KEYS.newSkillTitle).then((t) => setTitle(t ?? ''));
       const picked = equipmentSelection.take();
-      if (picked) setEquipment(picked);
+      if (picked) {
+        setEquipment(picked);
+        setCustomName('');
+      }
     }, []),
   );
 
@@ -43,8 +48,9 @@ export default function NewSkillScreen() {
     drafts.set(DRAFT_KEYS.newSkillTitle, t);
   };
 
-  const ready = title.trim().length > 0 && !!equipment;
-  const params = () => ({ title: title.trim(), equipmentId: equipment!.id, equipmentName: equipment!.name });
+  const equipmentName = customName.trim() || equipment?.name || '';
+  const ready = title.trim().length > 0 && !!equipmentName;
+  const params = () => ({ title: title.trim(), equipmentId: equipmentName, equipmentName });
 
   const goRecord = () => router.push({ pathname: '/expert/record', params: params() });
 
@@ -119,11 +125,22 @@ export default function NewSkillScreen() {
           <SelectCard
             key={eq.id}
             title={eq.name}
-            description={`${eq.typeLabel} · 장비번호 ${eq.code}`}
-            selected={equipment?.id === eq.id}
-            onPress={() => setEquipment(eq)}
+            description={`등록된 작업 ${eq.skillCount}개`}
+            selected={!customName.trim() && equipment?.id === eq.id}
+            onPress={() => {
+              setEquipment(eq);
+              setCustomName('');
+            }}
           />
         ))}
+        <TextField
+          label="목록에 없으면 장비 이름 입력"
+          placeholder="예: 3D 프린터"
+          value={customName}
+          onChangeText={setCustomName}
+          returnKeyType="done"
+          helper="같은 이름의 장비끼리 작업이 묶여요."
+        />
       </View>
 
       {galleryDenied ? (

@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useMicrophonePermissions } from 'expo-camera';
 import { router } from 'expo-router';
-import { api, AskResult, errorMessage, isCancelled, isNetworkError, Skill, Step } from '../../api';
+import { AskResult, Clip, errorMessage, isCancelled, isNetworkError, LessonApi, Skill, Step } from '../../api';
+import { ANSWER_POLL_INTERVAL } from '../../api/config';
 import { DRAFT_KEYS, drafts, qaRecords } from '../../store/local';
+import { useInterval } from '../../hooks/useAsync';
 import { useOnline } from '../../hooks/useNetwork';
+import { SOURCE_LABEL } from '../../lib/labels';
 import { colors, radius, size, space, themedStyles } from '../../theme/tokens';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
@@ -15,19 +18,23 @@ import { ClipPlayer } from './LessonParts';
 import { Txt } from '../Txt';
 
 const SUGGESTIONS = ['이거 어떻게 해요?', '잘못하면 어떻게 돼요?', '다 했는지 어떻게 알아요?'];
-const SOURCE_LABEL = { EXPERT_VIDEO: '전수자 영상', EXPERT_ANSWER: '전수자 답변', MANUAL: '설명서' } as const;
 
 type Props = {
   visible: boolean;
   onClose: () => void;
   skill: Skill;
   step: Step;
-  /** 해보기 중이면 현재 카메라 프레임을 찍어 함께 보낸다 */
-  captureFrame?: () => Promise<string | null>;
+  /** AI 서버의 레슨 세션 (질문은 지금 단계 기준으로 답한다) */
+  lesson: LessonApi | null;
+  stepIndex: number;
 };
 
-/** 레슨 중 질문 시트 (S-24) + 도움 요청 확인 (S-25): 근거 있는 답변 · 근거 없으면 확인 후 전수자에게 도움 요청 */
-export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: Props) {
+/**
+ * 레슨 중 질문 시트 (S-24) + 도움 요청 확인 (S-25)
+ * AI가 근거로 답하고, 답하지 못하면 서버가 전수자에게 자동으로 전달한다(→ '전수자에게 전달됨').
+ * AI가 답했어도 수행자가 원하면 [전수자에게 물어보기]로 보낼 수 있다.
+ */
+export function QuestionSheet({ visible, onClose, skill, step, lesson, stepIndex }: Props) {
   const online = useOnline();
   const [question, setQuestion] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
@@ -37,6 +44,8 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
   const [saved, setSaved] = useState(false);
   const [helpSent, setHelpSent] = useState(false);
   const [helpLoading, setHelpLoading] = useState(false);
+  // 전수자에게 전달된 질문에 답이 오면 시트 안에 바로 보여 준다
+  const [expertAnswer, setExpertAnswer] = useState<string | null>(null);
   // S-25 도움 요청 확인: 다이얼로그만 닫히고 요청은 보내지 않는다 (UI 설계 2.4)
   const [helpConfirm, setHelpConfirm] = useState(false);
   // AI 답변 대기 중 [취소] · 시트 닫기 → 요청을 멈춘다 (UI 설계 2.3 · NFR-P06)
@@ -72,11 +81,28 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
     setError(null);
     setSaved(false);
     setHelpSent(false);
+    setExpertAnswer(null);
   }, [step.order]);
+
+  // 기다리는 요청이 있고 시트가 열려 있으면 4초쯤마다 답 도착을 확인한다 (AI_API_GUIDE §7-3)
+  const waitingFor = helpSent && !expertAnswer ? result?.requestId : null;
+  useInterval(
+    () => {
+      if (!lesson || !waitingFor) return;
+      lesson
+        .answers()
+        .then((list) => {
+          const found = list.find((a) => a.requestId === waitingFor);
+          if (found) setExpertAnswer(found.answer);
+        })
+        .catch(() => undefined);
+    },
+    visible && online && waitingFor ? ANSWER_POLL_INTERVAL : null,
+  );
 
   const send = async (q: string) => {
     const text = q.trim();
-    if (!text || loading) return;
+    if (!text || loading || !lesson) return;
     if (!online) {
       setError('네트워크 연결이 필요합니다. 저장된 답변은 보관함에서 볼 수 있어요.');
       return;
@@ -88,13 +114,17 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
     setError(null);
     setSaved(false);
     setHelpSent(false);
+    setExpertAnswer(null);
     setLoading(true);
     const controller = new AbortController();
     pendingAsk.current = controller;
     try {
-      const imageUri = captureFrame ? await captureFrame() : null;
-      const res = await api.ask({ skillId: skill.id, stepOrder: step.order, question: text, imageUri }, controller.signal);
-      if (!controller.signal.aborted) setResult(res);
+      const res = await lesson.ask(stepIndex, text, controller.signal);
+      if (!controller.signal.aborted) {
+        setResult(res);
+        // 답하지 못한 질문은 서버가 이미 전수자에게 보냈다
+        if (!res.answerable) setHelpSent(true);
+      }
     } catch (e) {
       if (!isCancelled(e)) setError(isNetworkError(e) ? '연결이 끊겨 답변을 받지 못했어요. 다시 보내 주세요.' : errorMessage(e));
     } finally {
@@ -118,25 +148,29 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
   };
 
   const save = async () => {
-    if (!asked || !result?.answer) return;
+    const answer = expertAnswer ?? result?.answer;
+    if (!asked || !answer) return;
     await qaRecords.add({
       skillId: skill.id,
       skillTitle: skill.title,
       equipmentName: skill.equipment.name,
       stepOrder: step.order,
       question: asked,
-      answer: result.answer,
-      source: result.source,
+      answer,
+      source: expertAnswer ? { type: 'EXPERT_ANSWER', stepOrder: step.order, clip: null } : (result?.source ?? null),
     });
     setSaved(true);
   };
 
+  /** AI가 답했어도 [전수자에게 물어보기] → 같은 질문을 전수자에게 보낸다 */
   const requestHelp = async () => {
     setHelpConfirm(false);
-    if (!asked) return;
+    if (!asked || !lesson) return;
     setHelpLoading(true);
     try {
-      await api.createHelpRequest({ skillId: skill.id, stepOrder: step.order, question: asked });
+      const res = await lesson.escalate(stepIndex, asked);
+      setResult(res);
+      setSaved(false);
       setHelpSent(true);
     } catch (e) {
       setError(errorMessage(e, '도움 요청을 보내지 못했어요.'));
@@ -145,20 +179,12 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
     }
   };
 
-  const changeQuestionAgain = () => {
-    // '질문 바꾸기': 답변을 지우고 입력으로 돌아간다
-    setAsked(null);
-    setResult(null);
-    setError(null);
-    setHelpSent(false);
-  };
-
   return (
     <Sheet
       visible={visible}
       onClose={close}
       scrim={colors.overlayLight}
-      topBanner={`${skill.equipment.typeLabel} · Step ${step.order}/${skill.steps.length} · 레슨 진행 중`}
+      topBanner={`${skill.equipment.name} · Step ${step.order}/${skill.steps.length} · 레슨 진행 중`}
     >
       {/* 시트 머리: 제목 Heading + 닫기 아이콘 버튼 */}
       <View style={styles.header}>
@@ -217,6 +243,36 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
             ) : null}
             <Button label="취소" type="secondary" onPress={cancelAsk} />
           </View>
+        ) : asked && expertAnswer ? (
+          // 전수자 답 도착 (같은 질문은 다음부터 AI가 이 답으로 바로 답한다)
+          <View style={styles.answerCard}>
+            <Chip label={`근거 · ${step.order}단계 · 전수자 답변`} tone="source" block />
+            <Txt variant="bodyS">{expertAnswer}</Txt>
+            <Txt variant="caption" color={colors.textSecondary}>
+              질문: {asked}
+            </Txt>
+            <Button label={saved ? '저장했어요' : '저장하기'} type="secondary" disabled={saved} onPress={save} />
+          </View>
+        ) : result && asked && helpSent ? (
+          // Figma [NEW] 전수자에게 전달됨
+          <View style={styles.answerCard}>
+            <Chip label="전수자에게 전달됨" tone="muted" block />
+            <Txt variant="bodyS" color={result.safety ? colors.error : colors.graphite}>
+              {result.answer || '전수자에게 질문을 전달했어요.\n답변이 오면 알려 드릴게요.'}
+            </Txt>
+            {result.related ? (
+              <Txt variant="caption" color={colors.textSecondary}>
+                참고 (확실하지 않음) · {result.related}
+              </Txt>
+            ) : null}
+            <Txt variant="caption" color={colors.textSecondary}>
+              질문: {asked}
+            </Txt>
+            <Txt variant="caption" color={colors.textSecondary}>
+              답변은 이 창이나 [도움 요청] 탭에서 볼 수 있어요. 기다리는 동안 시연을 다시 봐요.
+            </Txt>
+            {step.clip?.url ? <ClipButton clip={step.clip} /> : null}
+          </View>
         ) : result?.answerable && asked ? (
           <View style={styles.answerCard}>
             {/* 답변의 근거: 출처 종류 + 근거가 된 단계 (UI 설계 3.3) */}
@@ -231,51 +287,17 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
                 block
               />
             ) : null}
-            <Txt variant="bodyS">{result.answer}</Txt>
+            {/* 안전 질문(연기·탄내·감전 …)은 경고색 */}
+            <Txt variant={result.safety ? 'bodyStrong' : 'bodyS'} color={result.safety ? colors.error : colors.graphite}>
+              {result.answer}
+            </Txt>
             <Txt variant="caption" color={colors.textSecondary}>
               질문: {asked}
             </Txt>
-            {result.source?.clip ? <ClipButton skill={skill} clip={result.source.clip} /> : null}
+            {result.source?.clip?.url ? <ClipButton clip={result.source.clip} /> : null}
             <Button label={saved ? '저장했어요' : '저장하기'} type="secondary" disabled={saved} onPress={save} />
+            <Button label="전수자에게 물어보기" type="ghost" loading={helpLoading} onPress={() => setHelpConfirm(true)} />
           </View>
-        ) : result && !result.answerable && asked && result.reason === 'EQUIPMENT_NOT_FOUND' ? (
-          // FR03-E4 장비 미인식 (기존 S-24 4.3-07 문구)
-          <View style={styles.answerCard}>
-            <Txt variant="bodyStrong" color={colors.error}>
-              화면에서 장비를 찾지 못했어요
-            </Txt>
-            <Txt variant="bodyS">장비가 화면 가운데 오도록 비춘 뒤 다시 질문해 주세요.</Txt>
-            <Txt variant="caption" color={colors.textSecondary}>
-              질문: {asked}
-            </Txt>
-            <Button label="다시 질문하기" onPress={() => send(asked)} />
-            <Button label="닫기" type="secondary" onPress={close} />
-          </View>
-        ) : result && !result.answerable && asked ? (
-          helpSent ? (
-            // Figma [NEW] 전수자에게 전달됨
-            <View style={styles.answerCard}>
-              <Chip label="전수자에게 전달됨" tone="muted" block />
-              <Txt variant="bodyS">전수자에게 질문을 전달했어요.{'\n'}답변이 오면 알려 드릴게요.</Txt>
-              <Txt variant="caption" color={colors.textSecondary}>
-                답변을 기다리는 동안 시연을 다시 봐요.
-              </Txt>
-              {step.clip ? <ClipButton skill={skill} clip={step.clip} /> : null}
-            </View>
-          ) : (
-            // FR03-E1 답변 근거 없음 (기존 S-24 문구)
-            <View style={styles.answerCard}>
-              <Txt variant="bodyStrong" color={colors.error}>
-                이 질문에는 답할 수 없어요
-              </Txt>
-              <Txt variant="bodyS">승인된 작업 설명에 관련 내용이 없어요.{'\n'}임의로 답하지 않아요.</Txt>
-              <Txt variant="caption" color={colors.textSecondary}>
-                질문: {asked}
-              </Txt>
-              <Button label="전수자에게 도움 요청" loading={helpLoading} onPress={() => setHelpConfirm(true)} />
-              <Button label="질문 바꾸기" type="secondary" onPress={changeQuestionAgain} />
-            </View>
-          )
         ) : null}
 
         {error ? <InlineBanner title={error} tone={online ? 'error' : 'offline'} /> : null}
@@ -356,26 +378,19 @@ export function QuestionSheet({ visible, onClose, skill, step, captureFrame }: P
   );
 }
 
-/** '전수자 영상 보기 (12~18초)' 버튼 → 누르면 그 구간만 재생 */
-function ClipButton({ skill, clip }: { skill: Skill; clip: { startSec: number; endSec: number } }) {
+/** '전수자 영상 보기 (12~18초)' 버튼 → 누르면 그 구간(서버가 잘라 준 mp4)을 재생 */
+function ClipButton({ clip }: { clip: Clip }) {
   const [open, setOpen] = useState(false);
+  if (!clip.url) return null;
   return (
     <>
       <Button
-        label={`${open ? '영상 닫기' : '전수자 영상 보기'} (${clip.startSec}~${clip.endSec}초)`}
+        label={`${open ? '영상 닫기' : '전수자 영상 보기'} (${Math.round(clip.startSec)}~${Math.round(clip.endSec)}초)`}
         icon={open ? 'square' : 'play'}
         type="secondary"
         onPress={() => setOpen((v) => !v)}
       />
-      {open ? (
-        skill.videoUrl ? (
-          <ClipPlayer url={skill.videoUrl} start={clip.startSec} end={clip.endSec} height={176} />
-        ) : (
-          <Txt variant="caption" color={colors.textSecondary} center>
-            전수자 영상이 아직 연결되지 않았어요.
-          </Txt>
-        )
-      ) : null}
+      {open ? <ClipPlayer url={clip.url} height={176} /> : null}
     </>
   );
 }

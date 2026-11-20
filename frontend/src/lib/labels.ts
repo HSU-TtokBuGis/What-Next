@@ -1,5 +1,5 @@
 import type { ChipTone } from '../components/Chip';
-import type { FailureReason, SkillStatus } from '../api/types';
+import type { AnswerSourceType, FailureReason, SkillStatus } from '../api/types';
 
 export const STATUS_CHIP: Record<SkillStatus, { label: string; tone: ChipTone }> = {
   UPLOADING: { label: '업로드 중', tone: 'neutral' },
@@ -34,3 +34,11 @@ export function formatDate(iso: string) {
   if (Number.isNaN(d.getTime())) return '';
   return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+/** 답변 출처 칩 (AI_API_GUIDE §7-1) */
+export const SOURCE_LABEL: Record<AnswerSourceType, string> = {
+  LESSON_GUIDE: '레슨 안내',
+  EXPERT_VIDEO: '전수자 영상',
+  EXPERT_ANSWER: '전수자 답변',
+  MANUAL: '설명서',
+};

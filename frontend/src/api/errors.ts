@@ -8,8 +8,12 @@ export type ApiErrorCode =
   | 'ROLE_MISMATCH'
   | 'INVALID_ORG_CODE'
   | 'EMAIL_TAKEN' // 409 이미 가입된 이메일
-  | 'ALREADY_ANSWERED' // 409 답변이 달린 요청은 질문 수정 불가
   | 'CANCELLED' // 사용자가 요청을 취소함 (서버 응답 아님)
+  | 'STALE' // 409 단계가 바뀐 뒤 도착한 판정 → 무시
+  | 'AI_UNAVAILABLE' // AI 서버가 꺼졌거나 접속 키 문제 (백엔드 502·504 · AI 401)
+  | 'UNAVAILABLE' // 503 그 기능을 지금 쓸 수 없음 (예: 장비 인식기 없음)
+  | 'TOO_LARGE' // 413 영상이 너무 큼
+  | 'FILE' // 단말 파일을 열지 못함
   | 'SERVER'
   | string;
 
@@ -38,6 +42,8 @@ export function errorMessage(e: unknown, fallback = '잠시 후 다시 시도해
   if (e instanceof ApiError) {
     if (e.code === 'NETWORK') return '네트워크 연결이 필요합니다.';
     if (e.code === 'TIMEOUT') return '응답이 늦어지고 있어요. 다시 시도해 주세요.';
+    if (e.code === 'AI_UNAVAILABLE') return 'AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    if (e.code === 'TOO_LARGE') return '영상이 너무 커요. 화질을 낮추거나 더 짧게 촬영해 주세요.';
     return e.message || fallback;
   }
   return fallback;

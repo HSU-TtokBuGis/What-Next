@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -11,7 +11,7 @@ import {
   isCancelled,
   isNetworkError,
   LessonCheckResult,
-  LessonCheckState,
+  LessonFrame,
   LessonVerifyResult,
   TargetBox,
 } from '../../../src/api';
@@ -50,6 +50,8 @@ import { useTheme } from '../../../src/theme/theme';
 type StepRecord = { order: number; verifiedBy: 'AI' | 'MANUAL' };
 
 const READY: LessonCheckResult = { state: 'READY', progress: 0, message: '작업할 곳이 화면에 보이게 해 주세요' };
+/** 사람이 확인하는 단계(MANUAL_ONLY): 자동 확인 없이 [다 했어요]로 */
+const MANUAL_READY: LessonCheckResult = { state: 'MANUAL', progress: 0, message: '직접 확인하는 단계예요 · 다 하면 [다 했어요]' };
 
 /**
  * S-23 레슨: 업무 수행자가 전수자가 등록한 실행 방법을 한 단계씩 따라 한다.
@@ -69,7 +71,9 @@ export default function LessonScreen() {
   const insets = useSafeAreaInsets();
   const [cameraPermission] = useCameraPermissions();
   // 레슨을 시작할 때 모든 단계를 한 번에 받아 둔다 → 다음 단계는 네트워크 없이 바로 표시 (NFR-P04)
-  const { data: skill, error, loading, reload } = useAsync(() => api.getSkill(skillId), [skillId]);
+  const { data: skill, error, loading, reload } = useAsync(() => api.getLesson(skillId), [skillId]);
+  // AI 서버의 레슨 세션 (지금 단계·판정 기록은 서버가 기억한다)
+  const lesson = useMemo(() => (skill ? api.openLesson(skill) : null), [skill]);
 
   const [index, setIndex] = useState(Math.max(0, Number(startStep ?? 1) - 1));
   const [phase, setPhase] = useState<LessonPhase>('learn');
@@ -78,6 +82,11 @@ export default function LessonScreen() {
   const [result, setResult] = useState<LessonVerifyResult | null>(null);
   const [variant, setVariant] = useState<ResultVariant>('unconfirmed');
   const [myFrame, setMyFrame] = useState<string | null>(null);
+  // 작업 전 화면을 보냈는가 (해보기마다 카메라 첫 장 한 번)
+  const baselineSent = useRef(false);
+  // "여기" 위치: 연속으로 못 찾은 횟수 · 덜 정확한 방법(dino_patch)의 직전 후보
+  const locateMisses = useRef(0);
+  const weakCandidate = useRef<TargetBox | null>(null);
   const [askOpen, setAskOpen] = useState(false);
   const [quitOpen, setQuitOpen] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
@@ -87,7 +96,6 @@ export default function LessonScreen() {
   const startedAt = useRef(Date.now());
   const camera = useRef<CameraView>(null);
   const checking = useRef(false);
-  const lastState = useRef<LessonCheckState>('READY');
   // Visual Target 좌표 변환용: 마지막으로 보낸 프레임 크기(세로 기준)와 카메라 화면 크기
   const frameSize = useRef<{ w: number; h: number } | null>(null);
   // 마지막으로 찾은 대상 위치: 대상이 화면 밖으로 나가면 이 방향으로 화살표를 띄운다
@@ -167,46 +175,97 @@ export default function LessonScreen() {
     return () => sub.remove();
   }, []);
 
-  const captureFrame = useCallback(async () => {
+  /** 카메라 프레임 1장: 화면 비교용 uri + 서버로 보낼 JPEG base64 */
+  const captureFrame = useCallback(async (): Promise<(LessonFrame & { uri: string }) | null> => {
     if (!camera.current || !cameraReady || !frame.settled) return null;
     try {
-      // 셔터음·애니메이션 없이 저화질 프레임 1장 (서버 분석용, 단말에 남기지 않음)
-      const pic = await camera.current.takePictureAsync({ quality: 0.3, skipProcessing: true, shutterSound: false });
-      if (pic?.width && pic?.height) {
+      // 셔터음·애니메이션 없이 프레임 1장 (서버 분석용, 단말에 남기지 않음). 서버 권장: JPEG 품질 0.8 정도
+      const pic = await camera.current.takePictureAsync({ quality: 0.6, base64: true, skipProcessing: true, shutterSound: false });
+      if (!pic) return null;
+      if (pic.width && pic.height) {
         // 화면은 세로 고정 → 사진이 가로로 저장돼도 세로로 세운 크기로 맞춘다
         frameSize.current = { w: Math.min(pic.width, pic.height), h: Math.max(pic.width, pic.height) };
       }
-      return pic?.uri ?? null;
+      // 웹은 uri 자체가 data URL로 온다
+      const base64 = pic.base64 ?? (pic.uri?.startsWith('data:') ? pic.uri : null);
+      if (!base64) return null;
+      return { uri: pic.uri, base64, width: frameSize.current?.w, height: frameSize.current?.h };
     } catch {
       return null;
     }
   }, [cameraReady, frame.settled]);
 
-  // 해보기 중에는 주기적으로 프레임을 보내 AI 진행 상태를 받는다
+  /** "여기" 위치 반영: 못 찾으면 상자를 숨기고, 연속 4번이면 '대상이 화면 밖' (AI_API_GUIDE §5-6) */
+  const placeTarget = (found: Awaited<ReturnType<NonNullable<typeof lesson>['locate']>>): { target: TargetBox | null; out: boolean } => {
+    if (!found) {
+      locateMisses.current += 1;
+      weakCandidate.current = null;
+      return { target: null, out: locateMisses.current >= 4 };
+    }
+    locateMisses.current = 0;
+    if (found.method === 'dino_patch') {
+      // 덜 정확한 방법: 두 번 연속 비슷한 자리일 때만 그린다
+      const prev = weakCandidate.current;
+      weakCandidate.current = found.box;
+      const near =
+        prev &&
+        Math.abs(prev.x + prev.width / 2 - (found.box.x + found.box.width / 2)) < 0.1 &&
+        Math.abs(prev.y + prev.height / 2 - (found.box.y + found.box.height / 2)) < 0.1;
+      if (!near) return { target: null, out: false };
+    }
+    lastTarget.current = { box: found.box, frame: frameSize.current };
+    return { target: found.box, out: false };
+  };
+
+  // 해보기 중에는 판정 요청을 한 번에 하나씩 보내 AI 진행 상태를 받는다.
+  // 첫 장은 '작업 전' 화면으로 등록하고, 그다음부터 자동 확인(+ 위치 찾기)
+  const autoCheck = step?.capability !== 'MANUAL_ONLY';
   useEffect(() => {
-    if (phase !== 'try' || !skill || !step || !cameraReady || askOpen || verifying || result || !online) return;
+    if (phase !== 'try' || !lesson || !step || !cameraReady || askOpen || verifying || result || !online || !autoCheck) return;
+    const stepIndex = index;
+    let stopped = false;
     const id = setInterval(async () => {
       if (checking.current) return;
       checking.current = true;
       try {
-        const uri = await captureFrame();
-        const res = await api.checkLesson({ skillId: skill.id, stepOrder: step.order, imageUri: uri });
-        lastState.current = res.state;
-        if (res.target) lastTarget.current = { box: res.target, frame: frameSize.current };
-        setCheck(res);
+        const shot = await captureFrame();
+        if (!shot || stopped) return;
+        if (!baselineSent.current) {
+          baselineSent.current = true;
+          await lesson.baseline(stepIndex, shot).catch(() => undefined);
+          return;
+        }
+        const res = await lesson.check(stepIndex, shot);
+        if (stopped) return;
+        const place = step.locatable ? placeTarget(await lesson.locate(stepIndex, shot).catch(() => null)) : null;
+        if (stopped || !res) return;
+        // 서버가 통과를 확정했다 → 통과 시트
+        if (res.confirmed) {
+          pass('AI');
+          return;
+        }
+        if (place?.out) setCheck({ ...res, state: 'OUT_OF_VIEW', progress: 10, message: '대상이 화면에 보이게 해 주세요', target: null });
+        else setCheck({ ...res, target: place?.target ?? null });
       } catch {
-        // 한 번 실패는 무시하고 다음 주기에 다시 시도
+        // 한 번 실패(409 단계 바뀜 · 네트워크)는 무시하고 다음 차례에 다시
       } finally {
         checking.current = false;
       }
     }, LESSON_CHECK_INTERVAL);
-    return () => clearInterval(id);
-  }, [phase, skill, step, cameraReady, askOpen, verifying, result, online, captureFrame]);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+    // pass·placeTarget은 매번 새로 만들어지지만 단계·상태가 같으면 같은 일을 한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, lesson, step, index, cameraReady, askOpen, verifying, result, online, autoCheck, captureFrame]);
 
   const startTry = () => {
     lastTarget.current = null;
-    setCheck(READY);
-    lastState.current = 'READY';
+    baselineSent.current = false;
+    locateMisses.current = 0;
+    weakCandidate.current = null;
+    setCheck(step?.capability === 'MANUAL_ONLY' ? MANUAL_READY : READY);
     setResult(null);
     setMyFrame(null);
     setCameraReady(false);
@@ -215,6 +274,8 @@ export default function LessonScreen() {
 
   const pass = (verifiedBy: 'AI' | 'MANUAL') => {
     if (!step) return;
+    // 직접 확인은 서버에도 알린다 (실패해도 레슨은 계속)
+    if (verifiedBy === 'MANUAL') lesson?.manualConfirm(index).catch(() => undefined);
     setRecords((r) => [...r.filter((x) => x.order !== step.order), { order: step.order, verifiedBy }]);
     setResult({ result: 'PASS', verifiedBy, reason: null });
     setPhase('pass');
@@ -227,33 +288,40 @@ export default function LessonScreen() {
   };
 
   const done = async () => {
-    if (!skill || !step) return;
+    if (!skill || !step || !lesson) return;
     setVerifying(true);
     const controller = new AbortController();
     verifyCtl.current = controller;
-    const uri = await captureFrame();
+    const shot = await captureFrame();
     if (controller.signal.aborted) return;
-    setMyFrame(uri);
-    // AI가 판단하기 어려운 상태였으면 '전수자 완료 장면과 같나요?' 직접 비교로
-    const manual = lastState.current === 'MANUAL';
-    if (!online || manual) {
-      setVariant(manual ? 'manual' : 'unconfirmed');
-      setResult({ result: 'RETRY', verifiedBy: 'AI', reason: 'UNCONFIRMED' });
+    setMyFrame(shot?.uri ?? null);
+    // 오프라인: AI 확인 없이 직접 비교로
+    if (!online) {
+      setVariant(step.capability === 'MANUAL_ONLY' || step.capability === 'ASSISTED_MANUAL' ? 'manual' : 'error');
+      setResult({ result: 'RETRY', verifiedBy: 'AI', reason: 'ERROR' });
       setVerifying(false);
       return;
     }
     try {
-      const res = await api.verifyLesson({ skillId: skill.id, stepOrder: step.order, imageUri: uri }, controller.signal);
+      const res = await lesson.verify(index, shot, controller.signal);
       if (res.result === 'PASS') pass(res.verifiedBy);
       else {
-        setVariant(res.reason === 'NOT_STARTED' ? 'notStarted' : 'unconfirmed');
+        setVariant(
+          res.reason === 'MANUAL'
+            ? 'manual'
+            : res.reason === 'NOT_STARTED'
+              ? 'notStarted'
+              : res.reason === 'ERROR'
+                ? 'error'
+                : 'unconfirmed',
+        );
         setResult(res);
       }
     } catch (e) {
       // [취소]: 해보기 화면 그대로 (결과 시트 없음)
       if (isCancelled(e)) return;
-      setVariant('unconfirmed');
-      setResult({ result: 'RETRY', verifiedBy: 'AI', reason: 'UNCONFIRMED' });
+      setVariant('error');
+      setResult({ result: 'RETRY', verifiedBy: 'AI', reason: 'ERROR' });
       if (!isNetworkError(e)) console.warn('verifyLesson', errorMessage(e));
     } finally {
       if (verifyCtl.current === controller) verifyCtl.current = null;
@@ -303,8 +371,7 @@ export default function LessonScreen() {
 
   const retry = () => {
     setResult(null);
-    setCheck({ ...READY, message: '다시 한 번 해 볼까요?' });
-    lastState.current = 'READY';
+    setCheck(step?.capability === 'MANUAL_ONLY' ? MANUAL_READY : { ...READY, message: '다시 한 번 해 볼까요?' });
   };
 
   const toggleBookmark = async () => {
@@ -326,12 +393,7 @@ export default function LessonScreen() {
       setSpeaking(false);
       return;
     }
-    const text = [
-      step.instruction,
-      step.description,
-      step.warning ? `주의. ${step.warning}` : null,
-      step.expertTip ? `팁. ${step.expertTip}` : null,
-    ]
+    const text = [step.instruction, step.warning ? `주의. ${step.warning}` : null, step.expertTip ? `팁. ${step.expertTip}` : null]
       .filter(Boolean)
       .join('. ');
     setSpeaking(true);
@@ -365,7 +427,7 @@ export default function LessonScreen() {
     );
   }
 
-  const stepChip = `${skill.equipment.typeLabel} · Step ${step.order}/${total}`;
+  const stepChip = `${skill.equipment.name} · Step ${step.order}/${total}`;
   const outOfView = check.state === 'OUT_OF_VIEW' && !check.target;
   const showingResult = !!result;
 
@@ -403,13 +465,7 @@ export default function LessonScreen() {
   );
 
   const questionSheet = (
-    <QuestionSheet
-      visible={askOpen}
-      onClose={() => setAskOpen(false)}
-      skill={skill}
-      step={step}
-      captureFrame={phase !== 'learn' ? captureFrame : undefined}
-    />
+    <QuestionSheet visible={askOpen} onClose={() => setAskOpen(false)} skill={skill} step={step} lesson={lesson} stepIndex={index} />
   );
 
   // ── 배우기 ── (Figma [NEW] 레슨 · 배우기 · 영상)
@@ -430,7 +486,7 @@ export default function LessonScreen() {
           <LessonProgress total={total} index={index} phase="learn" />
           <Chip label={stepChip} tone="source" block />
         </View>
-        <DemoMedia step={step} videoUrl={skill.videoUrl} />
+        <DemoMedia step={step} />
         <View style={styles.group}>
           <View style={styles.stepMeta}>
             {/* 단계 이동: ‹ 이전 · n / N단계 · 다음 › (아이콘 버튼 48, 아이콘 바깥 끝을 화면 여백에 맞춤) */}
@@ -453,8 +509,9 @@ export default function LessonScreen() {
           </View>
           <Txt variant="title">{step.instruction}</Txt>
           {step.description ? (
+            // 전수자가 영상에서 실제로 한 말 (음성 인식이라 표현이 거칠 수 있다)
             <Txt variant="bodyS" color={colors.gray700}>
-              {step.description}
+              {`전수자 · “${step.description}”`}
             </Txt>
           ) : null}
         </View>
@@ -569,6 +626,9 @@ export default function LessonScreen() {
         doneRatio={(index + 1) / total}
         myFrameUri={myFrame}
         step={step}
+        hint={result?.hint ?? null}
+        aiSimilar={!!result?.aiSimilar}
+        manualAllowed={step.manualAllowed}
         onNext={next}
         onRetry={retry}
         onManualPass={() => pass('MANUAL')}

@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Step } from '../api/types';
-import { criteriaWarnings } from '../lib/criteria';
 import { colors, radius, space, themedStyles } from '../theme/tokens';
 import { IconLabel } from './Icon';
 import { Txt } from './Txt';
@@ -32,9 +31,11 @@ type StepCardProps = {
 
 export function StepCard({ step, onPress, hasDraft }: StepCardProps) {
   const missing = !step.instruction.trim();
-  const warnings = step.visualCheck.enabled ? criteriaWarnings(step.visualCheck.expectedState) : [];
+  // 완료 기준 경고는 AI 서버가 고칠 때마다 다시 계산해 준다 (VIEWPOINT · MULTI)
+  const warnings = step.lint;
   const notes: string[] = [];
-  if (step.visualTarget) notes.push(`대상 · ${step.visualTarget}`);
+  if (step.visualTarget) notes.push(`대상 · ${step.visualTarget}${step.where ? ` (${step.where})` : ''}`);
+  if (!warnings.length && step.visualCheck.expectedState) notes.push(`완료 · ${step.visualCheck.expectedState.split('\n').join(' / ')}`);
   if (step.warning) notes.push(`주의 · ${step.warning}`);
   if (step.expertTip) notes.push(`TIP · ${step.expertTip}`);
 
@@ -62,9 +63,9 @@ export function StepCard({ step, onPress, hasDraft }: StepCardProps) {
             <Txt variant="bodyS">{step.visualCheck.expectedState}</Txt>
             {warnings.map((w) => (
               <IconLabel
-                key={w.kind}
+                key={`${w.code}-${w.criterion}`}
                 icon="alert-circle"
-                label={w.short}
+                label={w.message}
                 variant="bodyS"
                 color={colors.error}
                 flex
@@ -79,11 +80,6 @@ export function StepCard({ step, onPress, hasDraft }: StepCardProps) {
             </Txt>
           ))
         )}
-        {step.reviewNotes.map((n) => (
-          <Txt key={n} variant="caption" color={colors.error}>
-            {n}
-          </Txt>
-        ))}
         {hasDraft ? (
           <Txt variant="caption" color={colors.textSecondary}>
             임시 저장된 수정 있음

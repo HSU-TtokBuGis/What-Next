@@ -52,9 +52,10 @@ export default function HelpDetailScreen() {
   const menu = useHelpRequestMenu({ role: 'EXPERT', onChanged: setData, onDeleted: () => router.back() });
 
   const send = async () => {
+    if (!data) return;
     setSending(true);
     try {
-      setData(await api.answerHelpRequest(id, answer.trim()));
+      setData(await api.answerHelpRequest(data, answer.trim()));
       setAnswer('');
       dirty.current = false;
       await drafts.clear(draftKey);

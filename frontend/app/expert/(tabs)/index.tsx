@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { api, errorMessage, isNetworkError, SkillSummary } from '../../../src/api';
+import { api, isNetworkError, SkillSummary } from '../../../src/api';
 import { POLL_INTERVAL } from '../../../src/api/config';
 import { Button } from '../../../src/components/Button';
 import { Chip } from '../../../src/components/Chip';
@@ -68,45 +68,26 @@ export default function MySkillsScreen() {
     analyzing && online ? POLL_INTERVAL : null,
   );
 
-  // 더보기 메뉴: 이름 수정 · 단계 수정 · 삭제
+  // 더보기 메뉴: 이름 수정 · 단계 수정(승인 전) / 단계 보기(승인 후).
+  // AI 서버에는 작업 삭제·분석 취소가 없고, 승인된 작업은 고칠 수 없다 (ai/AI_API_GUIDE.md §8-6)
   const [menuFor, setMenuFor] = useState<SkillSummary | null>(null);
   const [renameFor, setRenameFor] = useState<SkillSummary | null>(null);
-  const [deleteFor, setDeleteFor] = useState<SkillSummary | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const refresh = () =>
     api
       .listMySkills()
       .then(setData)
       .catch(() => undefined);
 
-  const remove = async () => {
-    // 처리 중에 [삭제]를 한 번 더 눌러도 요청은 한 번만
-    if (!deleteFor || deleting) return;
-    setDeleting(true);
-    try {
-      await api.deleteSkill(deleteFor.id);
-      setData((data ?? []).filter((s) => s.id !== deleteFor.id));
-      toast.show(deleteFor.status === 'ANALYZING' ? '분석을 취소했어요.' : '작업을 삭제했어요.');
-    } catch (e) {
-      Alert.alert('삭제하지 못했어요', errorMessage(e));
-    } finally {
-      setDeleting(false);
-      setDeleteFor(null);
-    }
-  };
-
   const menuActions = (s: SkillSummary): MenuAction[] => {
-    const actions: MenuAction[] = [{ label: '작업 이름 수정', icon: 'edit-2', onPress: () => setRenameFor(s) }];
-    if (s.status === 'REVIEW_PENDING' || s.status === 'APPROVED') {
-      actions.push({ label: '단계 수정', icon: 'list', onPress: () => router.push(`/expert/review/${s.id}`) });
+    if (s.status === 'REVIEW_PENDING') {
+      return [
+        { label: '작업 이름 수정', icon: 'edit-2', onPress: () => setRenameFor(s) },
+        { label: '단계 수정', icon: 'list', onPress: () => router.push(`/expert/review/${s.id}`) },
+      ];
     }
-    // 분석 중에는 '분석 취소' (NFR-P05): 서버 분석을 멈추고 작업을 지운다
-    actions.push(
-      s.status === 'ANALYZING'
-        ? { label: '분석 취소', icon: 'x-circle', destructive: true, onPress: () => setDeleteFor(s) }
-        : { label: '작업 삭제', icon: 'trash-2', destructive: true, onPress: () => setDeleteFor(s) },
-    );
-    return actions;
+    if (s.status === 'APPROVED') return [{ label: '단계 보기', icon: 'list', onPress: () => router.push(`/expert/review/${s.id}`) }];
+    if (s.status === 'FAILED') return [{ label: '다시 분석', icon: 'rotate-ccw', onPress: () => router.push(`/expert/review/${s.id}`) }];
+    return [];
   };
 
   const open = (s: SkillSummary) => {
@@ -178,9 +159,8 @@ export default function MySkillsScreen() {
             key={s.id}
             skill={s}
             onPress={() => open(s)}
-            onMore={() => setMenuFor(s)}
+            onMore={s.status === 'ANALYZING' ? undefined : () => setMenuFor(s)}
             onRetry={() => router.push(`/expert/review/${s.id}`)}
-            onCancel={() => setDeleteFor(s)}
           />
         ))}
 
@@ -246,22 +226,6 @@ export default function MySkillsScreen() {
           toast.show('영상을 삭제했어요.');
         }}
       />
-      <ConfirmDialog
-        visible={!!deleteFor}
-        title={deleteFor?.status === 'ANALYZING' ? 'AI 분석을 취소할까요?' : '이 작업을 삭제할까요?'}
-        description={
-          deleteFor?.status === 'ANALYZING'
-            ? '분석을 멈추고 등록한 영상과 작업을 지워요. 다시 하려면 새로 등록해야 해요.'
-            : deleteFor?.status === 'APPROVED'
-              ? '영상과 단계가 모두 지워지고, 업무 수행자도 더 이상 이 작업을 볼 수 없어요. 삭제한 작업은 되돌릴 수 없어요.'
-              : '영상과 단계가 모두 지워져요. 삭제한 작업은 되돌릴 수 없어요.'
-        }
-        confirmLabel={deleting ? '처리 중…' : deleteFor?.status === 'ANALYZING' ? '분석 취소' : '삭제'}
-        cancelLabel={deleteFor?.status === 'ANALYZING' ? '계속 분석' : '취소'}
-        destructive
-        onCancel={() => setDeleteFor(null)}
-        onConfirm={remove}
-      />
     </SafeAreaView>
   );
 }
@@ -272,13 +236,12 @@ function SkillCard({
   onPress,
   onMore,
   onRetry,
-  onCancel,
 }: {
   skill: SkillSummary;
   onPress: () => void;
-  onMore: () => void;
+  /** 분석 중에는 메뉴가 없다 */
+  onMore?: () => void;
   onRetry: () => void;
-  onCancel: () => void;
 }) {
   const chip = STATUS_CHIP[skill.status];
   const info =
@@ -302,13 +265,10 @@ function SkillCard({
           {skill.status === 'FAILED' ? (
             <TextLink label="다시 분석" color={colors.textSecondary} onPress={onRetry} />
           ) : skill.status === 'ANALYZING' ? (
-            // 분석 대기 중: 진행률 + [분석 취소] (NFR-P05)
-            <View style={styles.inline}>
-              <Txt variant="caption" color={colors.textSecondary}>
-                {info}
-              </Txt>
-              <TextLink label="분석 취소" icon="x" color={colors.textSecondary} onPress={onCancel} />
-            </View>
+            // 분석 중: 지금 하는 일 + 진행률
+            <Txt variant="caption" color={colors.textSecondary} numberOfLines={1}>
+              {[skill.progressMessage, info].filter(Boolean).join(' · ')}
+            </Txt>
           ) : (
             <Txt variant="caption" color={colors.textSecondary}>
               {info}

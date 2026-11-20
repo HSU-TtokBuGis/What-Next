@@ -52,9 +52,6 @@ export default function SkillSelectScreen() {
         <View style={styles.group}>
           <Chip label="찾은 장비" icon="check" tone="source" />
           <Txt variant="title">{equipment.name}</Txt>
-          <Txt variant="caption" color={colors.textSecondary}>
-            {equipment.typeLabel} · 장비번호 {equipment.code}
-          </Txt>
         </View>
       ) : null}
 

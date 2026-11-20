@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useState } from 'react';
 import type { CameraView } from 'expo-camera';
 
-/** 서버로 보내는 카메라 프레임의 긴 변 목표 (docs/API.md: 질문·레슨 이미지 긴 변 약 1024px) */
+/** 서버로 보내는 카메라 프레임의 긴 변 목표 (AI 서버 권장: 긴 변 960px 정도 → 그보다 조금 큰 가장 작은 크기) */
 const TARGET_LONG_SIDE = 1024;
 
 /**

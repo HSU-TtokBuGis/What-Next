@@ -176,13 +176,16 @@ const styles = StyleSheet.create({
  * 카드 머리: 제목 묶음 + 오른쪽 더보기 버튼.
  * 버튼(48)의 아이콘(24) 바깥 끝이 카드 안쪽 여백(16)과 맞도록 위·아래·오른쪽을 12씩 당긴다 → 카드 높이는 그대로.
  */
-export function CardHeader({ children, onMore, moreLabel }: { children: ReactNode; onMore: () => void; moreLabel?: string }) {
+export function CardHeader({ children, onMore, moreLabel }: { children: ReactNode; onMore?: () => void; moreLabel?: string }) {
   return (
     <View style={headStyles.row}>
       <View style={headStyles.body}>{children}</View>
-      <View style={headStyles.more}>
-        <MoreButton onPress={onMore} label={moreLabel} />
-      </View>
+      {/* 메뉴가 없는 카드(예: 분석 중)는 더보기 버튼을 숨긴다 */}
+      {onMore ? (
+        <View style={headStyles.more}>
+          <MoreButton onPress={onMore} label={moreLabel} />
+        </View>
+      ) : null}
     </View>
   );
 }

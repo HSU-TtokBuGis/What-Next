@@ -42,7 +42,7 @@ export default function ScanScreen() {
       equipmentSelection.set(eq);
       router.back();
     } else {
-      router.replace(`/performer/skills/${eq.id}`);
+      router.replace({ pathname: '/performer/skills/[equipmentId]', params: { equipmentId: eq.id } });
     }
   };
 

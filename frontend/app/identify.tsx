@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { api, isNetworkError } from '../src/api';
+import { api, ApiError, Equipment, isNetworkError } from '../src/api';
 import { Button } from '../src/components/Button';
 import { Chip } from '../src/components/Chip';
 import { CameraFrame } from '../src/components/CameraFrame';
@@ -35,6 +35,8 @@ export default function IdentifyScreen() {
   const [failure, setFailure] = useState<Failure>(null);
   // 인식 성공 시 Design System '카메라 인식 칩'(✓ 장비 이름)을 잠깐 보여 준 뒤 이동
   const [recognized, setRecognized] = useState<string | null>(null);
+  // 비슷한 장비가 여럿이면 후보를 보여 주고 고르게 한다
+  const [candidates, setCandidates] = useState<Equipment[]>([]);
   const done = useRef(false);
   // 서버로 보낼 사진은 긴 변 약 1024px 크기로 찍는다 (원본 사진은 수 MB)
   const frame = useFramePictureSize(camera, ready);
@@ -52,21 +54,11 @@ export default function IdentifyScreen() {
     [],
   );
 
-  const identify = useCallback(async () => {
-    if (!camera.current || busy || done.current) return;
-    setBusy(true);
-    setFailure(null);
-    try {
-      const shot = await camera.current.takePictureAsync({ quality: 0.5, skipProcessing: true });
-      if (!shot?.uri) throw new Error('capture');
-      const res = await api.identifyEquipment(shot.uri);
-      if (!alive.current) return;
-      if (!res.equipment) {
-        setFailure({ title: '어떤 장비인지 알아보지 못했어요', description: '장비 전체가 보이게 정면에서 다시 비춰 주세요.' });
-        return;
-      }
+  /** 장비를 정했으면 잠깐 칩을 보여 준 뒤 이동 */
+  const choose = useCallback(
+    (eq: Equipment, delay = 800) => {
       done.current = true;
-      const eq = res.equipment;
+      setCandidates([]);
       setRecognized(eq.name);
       setTimeout(() => {
         if (!alive.current) return;
@@ -74,27 +66,54 @@ export default function IdentifyScreen() {
           equipmentSelection.set(eq);
           router.back();
         } else {
-          router.replace(`/performer/skills/${eq.id}`);
+          router.replace({ pathname: '/performer/skills/[equipmentId]', params: { equipmentId: eq.id } });
         }
-      }, 800);
+      }, delay);
+    },
+    [target],
+  );
+
+  const identify = useCallback(async () => {
+    if (!camera.current || busy || done.current) return;
+    setBusy(true);
+    setFailure(null);
+    setCandidates([]);
+    try {
+      const shot = await camera.current.takePictureAsync({ quality: 0.6, base64: true, skipProcessing: true });
+      // 웹은 uri 자체가 data URL로 온다
+      const base64 = shot?.base64 ?? (shot?.uri?.startsWith('data:') ? shot.uri : null);
+      if (!base64) throw new Error('capture');
+      const res = await api.identifyEquipment({ base64 });
+      if (!alive.current) return;
+      if (res.equipment) {
+        choose(res.equipment);
+        return;
+      }
+      if (res.candidates.length) {
+        setCandidates(res.candidates);
+        return;
+      }
+      setFailure({ title: '어떤 장비인지 알아보지 못했어요', description: '장비 전체가 보이게 정면에서 다시 비춰 주세요.' });
     } catch (e) {
       if (!alive.current) return;
       setFailure(
         isNetworkError(e)
           ? { title: '네트워크 연결이 필요합니다', description: '연결을 확인하고 다시 시도해 주세요.' }
-          : { title: '어떤 장비인지 알아보지 못했어요', description: '장비 전체가 보이게 정면에서 다시 비춰 주세요.' },
+          : e instanceof ApiError && e.code === 'UNAVAILABLE'
+            ? { title: '지금은 장비 인식을 쓸 수 없어요', description: '장비 목록에서 골라 주세요.' }
+            : { title: '어떤 장비인지 알아보지 못했어요', description: '장비 전체가 보이게 정면에서 다시 비춰 주세요.' },
       );
     } finally {
       if (alive.current) setBusy(false);
     }
-  }, [busy, target]);
+  }, [busy, choose]);
 
   // 카메라가 준비되면 잠깐 비출 시간을 준 뒤 자동으로 인식한다
   useEffect(() => {
-    if (!ready || !frame.settled || failure || done.current) return;
+    if (!ready || !frame.settled || failure || candidates.length || done.current) return;
     const t = setTimeout(identify, 1500);
     return () => clearTimeout(t);
-  }, [ready, frame.settled, failure, identify]);
+  }, [ready, frame.settled, failure, candidates.length, identify]);
 
   if (permission && !permission.granted && !permission.canAskAgain) {
     return (
@@ -145,6 +164,19 @@ export default function IdentifyScreen() {
         </View>
       </SafeAreaView>
 
+      {/* 비슷한 장비가 여럿: 위 2~3개 중에서 고르기 */}
+      <Sheet visible={candidates.length > 0 && !failure} dismissable={false}>
+        <Txt variant="heading">어떤 장비인가요?</Txt>
+        <Txt variant="bodyS" color={colors.textSecondary}>
+          비슷한 장비가 여럿 보여요. 맞는 장비를 골라 주세요.
+        </Txt>
+        <View style={styles.actions}>
+          {candidates.map((eq) => (
+            <Button key={eq.id} label={eq.name} type="secondary" onPress={() => choose(eq, 0)} />
+          ))}
+          <Button label="다시 인식하기" type="ghost" onPress={identify} loading={busy} />
+        </View>
+      </Sheet>
       {/* 오류 패턴 C · 카메라 위 바텀시트 */}
       <Sheet visible={!!failure} dismissable={false}>
         <View style={styles.sheetTitle}>

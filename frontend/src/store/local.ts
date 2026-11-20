@@ -10,6 +10,9 @@ const BASE_KEYS = {
   drafts: 'wn.drafts.v1',
   lesson: 'wn.lesson-progress.v2',
   seen: 'wn.seen-answers.v1',
+  jobs: 'wn.my-jobs.v1',
+  requests: 'wn.my-requests.v1',
+  hidden: 'wn.hidden-requests.v1',
 };
 type StoreName = keyof typeof BASE_KEYS;
 
@@ -221,5 +224,59 @@ export const seenAnswers = {
     const all = await seenAnswers.list();
     const next = Array.from(new Set([...all, ...ids]));
     if (next.length !== all.length) await writeJson('seen', next);
+  },
+};
+
+// ── 백엔드가 기록하기 전까지 이 휴대폰이 기억하는 '내 것' (ai/AI_API_GUIDE.md §9) ──
+// AI 서버는 사람을 모른다. 그래서 내가 올린 영상의 분석 작업(job)과 내가 보낸 도움 요청 번호를 계정별로 기억해 두고,
+// 상태·답변은 AI 서버에서 다시 읽는다. 백엔드가 이 기록을 맡게 되면 api/remote.ts에서 백엔드 API로 바꾼다.
+
+export type MyJob = {
+  jobId: string;
+  skillId: string;
+  title: string;
+  equipmentName: string;
+  createdAt: string;
+};
+
+export const myJobs = {
+  list: () => readJson<MyJob[]>('jobs', []),
+  async bySkill(skillId: string) {
+    return (await myJobs.list()).find((j) => j.skillId === skillId) ?? null;
+  },
+  /** 같은 작업(skillId)이면 새 job으로 바꾼다 (다시 분석) */
+  async save(j: MyJob) {
+    const all = await myJobs.list();
+    await writeJson('jobs', [j, ...all.filter((x) => x.skillId !== j.skillId)]);
+  },
+};
+
+export type MyRequest = {
+  requestId: string;
+  skillId: string;
+  skillTitle: string;
+  equipmentName: string;
+  stepOrder: number;
+  question: string;
+  createdAt: string;
+};
+
+export const myRequests = {
+  list: () => readJson<MyRequest[]>('requests', []),
+  /** 같은 요청 번호(비슷한 질문을 다시 해 서버가 묶은 경우)는 한 번만 */
+  async add(r: MyRequest) {
+    const all = await myRequests.list();
+    if (all.some((x) => x.requestId === r.requestId)) return;
+    await writeJson('requests', [r, ...all]);
+  },
+};
+
+/** 내 목록에서 숨긴 도움 요청 (수행자 '보낸 요청' · 전수자 '받은 요청'을 따로) */
+export const hiddenRequests = {
+  list: async (role: 'EXPERT' | 'PERFORMER') => (await readJson<Record<string, string[]>>('hidden', {}))[role] ?? [],
+  async add(role: 'EXPERT' | 'PERFORMER', id: string) {
+    const all = await readJson<Record<string, string[]>>('hidden', {});
+    all[role] = Array.from(new Set([...(all[role] ?? []), id]));
+    await writeJson('hidden', all);
   },
 };
