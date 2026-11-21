@@ -1,5 +1,6 @@
 package com.amp.whatnext.performer.service;
 
+import com.amp.whatnext.global.security.AuthUser;
 import com.amp.whatnext.infra.ai.AiClient;
 import com.amp.whatnext.infra.ai.AiResponse;
 import lombok.RequiredArgsConstructor;
@@ -14,9 +15,12 @@ public class LessonSessionService {
     private static final byte[] EMPTY_JSON = "{}".getBytes(StandardCharsets.UTF_8);
 
     private final AiClient aiClient;
+    private final LessonActivityRecorder lessonActivityRecorder;
 
-    public AiResponse start(byte[] body) {
-        return aiClient.postJson("/api/sessions", body);
+    public AiResponse start(AuthUser authUser, byte[] body) {
+        AiResponse response = aiClient.postJson("/api/sessions", body);
+        lessonActivityRecorder.recordSessionStart(authUser, response);
+        return response;
     }
 
     public AiResponse getView(String sessionId) {
