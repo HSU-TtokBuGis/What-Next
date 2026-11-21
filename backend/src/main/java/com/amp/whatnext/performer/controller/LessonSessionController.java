@@ -1,8 +1,10 @@
 package com.amp.whatnext.performer.controller;
 
+import com.amp.whatnext.global.security.AuthUser;
 import com.amp.whatnext.performer.service.LessonSessionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,8 +19,8 @@ public class LessonSessionController {
     private final LessonSessionService lessonSessionService;
 
     @PostMapping
-    public ResponseEntity<byte[]> start(@RequestBody byte[] body) {
-        return lessonSessionService.start(body).toResponseEntity();
+    public ResponseEntity<byte[]> start(@AuthenticationPrincipal AuthUser authUser, @RequestBody byte[] body) {
+        return lessonSessionService.start(authUser, body).toResponseEntity();
     }
 
     @GetMapping("/{sessionId}")
@@ -63,13 +65,15 @@ public class LessonSessionController {
     }
 
     @PostMapping("/{sessionId}/ask")
-    public ResponseEntity<byte[]> ask(@PathVariable String sessionId, @RequestBody byte[] body) {
-        return lessonSessionService.ask(sessionId, body).toResponseEntity();
+    public ResponseEntity<byte[]> ask(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable String sessionId, @RequestBody byte[] body) {
+        return lessonSessionService.ask(authUser, sessionId, body).toResponseEntity();
     }
 
     @PostMapping("/{sessionId}/escalate")
-    public ResponseEntity<byte[]> escalate(@PathVariable String sessionId, @RequestBody byte[] body) {
-        return lessonSessionService.escalate(sessionId, body).toResponseEntity();
+    public ResponseEntity<byte[]> escalate(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable String sessionId, @RequestBody byte[] body) {
+        return lessonSessionService.escalate(authUser, sessionId, body).toResponseEntity();
     }
 
     @GetMapping("/{sessionId}/answers")
