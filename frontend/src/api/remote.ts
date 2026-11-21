@@ -1,8 +1,7 @@
 // 실제 서버 구현.
 // - 로그인·회원가입·조직: 백엔드 자체 API (docs/API.md)
 // - 그 밖의 /api/*: 팀 AI 서버 경로 (ai/AI_API_GUIDE.md). 백엔드가 그대로 중계한다.
-// AI 서버는 사람을 모른다. 내가 보낸 도움 요청은 백엔드가 기록하고(/api/performer/requests),
-// 내가 올린 영상(job)은 백엔드가 기록하기 전까지 이 휴대폰에 기억한다.
+// AI 서버는 사람을 모른다. 내가 올린 영상(/api/expert/works)과 내가 보낸 도움 요청(/api/performer/requests)은 백엔드가 기록한다.
 
 import {
   equipmentOf,
@@ -12,13 +11,14 @@ import {
   stepFromLesson,
   summaryFromJob,
   summaryFromList,
-  type AiExpertSkill,
+  summaryFromWork,
   type AiJob,
   type AiLessonStep,
   type AiRecognize,
   type AiRequest,
   type AiReview,
   type AiSkillListItem,
+  type AiWork,
   type SkillInfo,
 } from './ai';
 import { TIMEOUT } from './config';
@@ -27,7 +27,7 @@ import { ApiError } from './errors';
 import { request, uploadFile } from './http';
 import { createLesson } from './lesson';
 import type { Equipment, Skill, SkillSummary, StepEdit } from './types';
-import { hiddenRequests, myJobs, type MyJob } from '../store/local';
+import { hiddenRequests } from '../store/local';
 
 const enc = encodeURIComponent;
 
@@ -54,23 +54,12 @@ function videoType(uri: string) {
   return 'video/mp4';
 }
 
-/** 내 job의 지금 상태: 분석 중·실패면 그 모양으로, 끝났으면 null (Skill 목록에 나온다) */
-async function jobSummary(job: MyJob): Promise<SkillSummary | null> {
-  try {
-    const res = await request<AiJob>('GET', `/api/expert/jobs/${job.jobId}`);
-    if (res.status === 'done') return null;
-    return summaryFromJob(res, job);
-  } catch (e) {
-    // AI 서버에서 job이 사라졌으면(다시 켜짐 등) 목록에서 뺀다
-    if (e instanceof ApiError && e.status === 404 && e.code !== 'NO_ENDPOINT') return null;
-    throw e;
-  }
-}
+/** 내가 올린 영상(분석 작업) 목록: 백엔드가 최신순으로, AI 서버의 분석 상태·작업 정보와 함께 준다 */
+const listWorks = () => request<AiWork[]>('GET', '/api/expert/works');
 
 async function review(id: string): Promise<Skill> {
   const r = await request<AiReview>('GET', `/api/expert/skills/${id}/review`);
-  const job = await myJobs.bySkill(id);
-  return skillFromReview(r, job?.equipmentName ?? null);
+  return skillFromReview(r, null);
 }
 
 /** 화면의 고치기 → AI 서버 edits (보낸 키만 바뀐다) */
@@ -87,8 +76,7 @@ function toAiEdit(e: StepEdit) {
 
 async function postEdits(id: string, body: Record<string, unknown>): Promise<Skill> {
   const r = await request<AiReview>('POST', `/api/expert/skills/${id}/edits`, { body });
-  const job = await myJobs.bySkill(id);
-  return skillFromReview(r, job?.equipmentName ?? null);
+  return skillFromReview(r, null);
 }
 
 export const remoteApi: WhatNextApi = {
@@ -132,44 +120,33 @@ export const remoteApi: WhatNextApi = {
   createSkill: async (input, onProgress, signal) => {
     const skillId = newSkillId();
     const path = `/api/expert/videos?skill_id=${skillId}&title=${enc(input.title)}&equipment=${enc(input.equipmentName)}`;
+    // 백엔드가 업로드 성공 시 job과 올린 사람을 기록한다 (내 작업 목록)
     const job = await uploadFile<AiJob>(path, input.videoUri, videoType(input.videoUri), onProgress, signal);
-    const record: MyJob = {
-      jobId: job.job_id,
-      skillId,
-      title: input.title,
-      equipmentName: input.equipmentName,
-      createdAt: new Date().toISOString(),
-    };
-    await myJobs.save(record);
-    return summaryFromJob(job, record);
+    return summaryFromJob(job, { skillId, title: input.title, equipmentName: input.equipmentName, createdAt: new Date().toISOString() });
   },
 
   listMySkills: async () => {
-    // AI 서버에는 '누가 올렸는지'가 없어 전체 작업(초안 포함)을 보여 주고, 분석 중인 작업은 이 휴대폰이 기억한 job으로 채운다
-    const [all, approved, jobs] = await Promise.all([request<AiExpertSkill[]>('GET', '/api/expert/skills'), listApproved(), myJobs.list()]);
-    const known = new Set(all.map((s) => s.skill_id));
-    const pending = (await Promise.all(jobs.filter((j) => !known.has(j.skillId)).map((j) => jobSummary(j).catch(() => null)))).filter(
-      (s): s is SkillSummary => !!s,
-    );
-    const equipmentOfSkill = (id: string) =>
-      approved.find((s) => s.skill_id === id)?.equipment ?? jobs.find((j) => j.skillId === id)?.equipmentName ?? '';
-    const skills: SkillSummary[] = all
-      // 예전 방식 Skill은 검토할 수 없어 숨긴다
-      .filter((s) => !s.legacy)
-      .map((s) => ({ ...summaryFromList({ ...s, equipment: equipmentOfSkill(s.skill_id) }) }));
-    // 분석 중·실패 → 검토 대기 → 승인됨
+    // 내가 올린 영상만 (같은 작업을 다시 분석했으면 가장 최근 것 하나)
+    const list = (await listWorks()).map(summaryFromWork).filter((s): s is SkillSummary => !!s);
+    // 분석 중·실패 → 검토 대기 → 승인됨 (같은 상태 안에서는 최신순 그대로)
     const rank = { ANALYZING: 0, FAILED: 0, UPLOADING: 0, REVIEW_PENDING: 1, APPROVED: 2 } as const;
-    return [...pending, ...skills].sort((a, b) => rank[a.status] - rank[b.status]);
+    return list
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) => rank[a.s.status] - rank[b.s.status] || a.i - b.i)
+      .map(({ s }) => s);
   },
 
   getSkill: async (id) => {
-    // 이 휴대폰에서 올린 영상이 아직 분석 중·실패면 job 상태를 보여 준다
-    const job = await myJobs.bySkill(id);
-    if (job) {
-      const summary = await jobSummary(job);
-      if (summary) return { ...summary, steps: [], validationErrors: [] };
+    try {
+      return await review(id);
+    } catch (e) {
+      // 아직 분석 중이거나 분석에 실패해 초안이 없다(AI 서버 404) → 내 작업 목록의 분석 상태를 보여 준다
+      if (!(e instanceof ApiError && e.code === 'NOT_FOUND')) throw e;
+      const work = (await listWorks()).find((w) => w.skillId === id);
+      const summary = work ? summaryFromWork(work) : null;
+      if (!summary) throw e;
+      return { ...summary, steps: [], validationErrors: [] };
     }
-    return review(id);
   },
 
   editStep: (id, stepId, edit) => postEdits(id, { steps: { [stepId]: toAiEdit(edit) } }),
@@ -183,12 +160,16 @@ export const remoteApi: WhatNextApi = {
     await request('POST', `/api/expert/skills/${id}/approve`, { body: { criteria_confirmed: true }, timeout: TIMEOUT.approve });
   },
   reanalyzeSkill: async (id) => {
-    const job = await myJobs.bySkill(id);
-    if (!job) throw new ApiError('NOT_FOUND', '이 휴대폰에서 올린 영상만 다시 분석할 수 있어요.', 404);
-    const next = await request<AiJob>('POST', `/api/expert/jobs/${job.jobId}/retry`);
-    const record = { ...job, jobId: next.job_id };
-    await myJobs.save(record);
-    return summaryFromJob(next, record);
+    const work = (await listWorks()).find((w) => w.skillId === id);
+    if (!work) throw new ApiError('NOT_FOUND', '다시 분석할 영상을 찾지 못했어요.', 404);
+    // 백엔드가 새 job을 내 작업으로 기록한다
+    const next = await request<AiJob>('POST', `/api/expert/jobs/${work.jobId}/retry`);
+    return summaryFromJob(next, {
+      skillId: id,
+      title: work.title ?? '',
+      equipmentName: work.equipment ?? '',
+      createdAt: new Date().toISOString(),
+    });
   },
 
   // ── 수행자 ──

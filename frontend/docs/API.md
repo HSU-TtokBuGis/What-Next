@@ -83,7 +83,7 @@ AI 서버의 응답을 화면 데이터로 바꾸는 일은 앱이 합니다 (`s
 | 시연 영상 · 사진 | `/api/skills/{id}/clip/{a}-{b}.mp4`, `/api/skills/{id}/steps/{step}/reference.jpg` · `before.jpg`, 초안은 `/api/expert/skills/{id}/steps/{step}/reference.jpg` |
 | 전수자 영상 등록 | `POST /api/expert/videos?skill_id=&title=&equipment=` (`skill_id`는 앱이 만든다) |
 | 분석 진행 · 다시 분석 | `GET /api/expert/jobs/{id}` · `POST /api/expert/jobs/{id}/retry` |
-| 내 작업 | `GET /api/expert/skills` (+ 분석 중인 job) |
+| 내 작업 | `GET /api/expert/works` (백엔드: 내가 올린 영상만 최신순, 분석 상태 · 작업 정보 포함) |
 | 초안 검토 · 고치기 · 승인 | `GET /api/expert/skills/{id}/review` · `POST …/edits` · `POST …/approve {criteria_confirmed: true}` |
 | 받은 도움 요청 · 답변 | `GET /api/expert/requests/all` · `POST /api/expert/requests/{rid}/answer {skill_id, answer}` |
 | 보낸 도움 요청 | `GET /api/performer/requests` (백엔드: 내가 보낸 요청만 최신순, 수행자만. 응답은 AI 서버 요청 객체 모양) |
@@ -92,26 +92,21 @@ AI 서버의 응답을 화면 데이터로 바꾸는 일은 앱이 합니다 (`s
 
 1. **`/api/*` 그대로 중계** (위 `/api/auth/*`, `/api/me` 빼고): 메서드·쿼리·본문·상태 코드·오류 본문을 바꾸지 않는다.
    - 경로마다 따로 만들어도 된다. §2 표의 경로가 모두 있어야 앱 전체가 동작한다.
-   - 아직 백엔드에 없는 것: 받은 도움 요청 `GET /api/expert/requests/all` · 답변 `POST /api/expert/requests/{rid}/answer`
    - 영상 업로드(최대 2 GB)는 본문을 메모리에 다 읽지 말고 스트리밍으로 넘긴다.
    - 영상 재생은 `Range` 요청(206)을 그대로 넘긴다 (iPhone 재생 조건).
 2. **미디어(`.jpg`, `.mp4`)는 토큰 없이** 받을 수 있게 한다. 앱의 이미지·영상 플레이어는 `Authorization` 헤더를 붙이지 않는다.
 3. **중계 타임아웃**을 AI 서버 권장값보다 길게: 질문 45초, 승인 120초, 영상 업로드는 수 분. (지금 `ai.read-timeout` 기본값 30초면 승인·업로드가 끊길 수 있음)
 4. AI 서버가 꺼졌거나 주소가 틀리면 **502**로 돌려준다.
 
-## 4. 백엔드가 기록하기 전까지 휴대폰이 기억하는 것
+## 4. 누가 무엇을 기록하나
 
-AI 서버는 사람을 모릅니다 (`AI_API_GUIDE.md` §9). 아래는 지금 **계정별로 휴대폰에** 기억하고, 상태·답은 AI 서버에서 다시 읽어요.
-백엔드가 기록 API를 만들면 `src/api/remote.ts`의 해당 함수만 바꾸면 됩니다.
+AI 서버는 사람을 모릅니다 (`AI_API_GUIDE.md` §9). 그래서 '누구 것'인지는 백엔드가 기록해요.
 
-| 기억하는 것 | 쓰는 곳 | 바꿀 함수 |
+| 기록 | 어디에 | 앱이 부르는 곳 |
 | --- | --- | --- |
-| 내가 올린 영상의 `job_id` · 제목 · 장비 | 전수자 '내 작업'의 분석 중·실패 카드, [다시 분석] | `createSkill` · `listMySkills` · `getSkill` · `reanalyzeSkill` |
-| 목록에서 숨긴 요청 | 두 역할의 '목록에서 삭제' | `hideHelpRequest` |
-
-- '내 작업'은 AI 서버에 '누가 올렸는지'가 없어 **모든 전수자의 작업**이 보입니다.
-- 다른 휴대폰에서 로그인하면 분석 중 카드는 보이지 않아요.
-- 보낸 도움 요청은 백엔드가 기록해서(`/api/performer/requests`) 어느 휴대폰에서든 보여요.
+| 내가 올린 영상(분석 작업) | 백엔드 | `GET /api/expert/works` → 전수자 '내 작업', [다시 분석] |
+| 내가 보낸 도움 요청 | 백엔드 | `GET /api/performer/requests` → 수행자 '보낸 도움 요청' |
+| 목록에서 숨긴 요청 | **휴대폰** (계정별) | 두 역할의 '목록에서 삭제' (백엔드에 없는 기능이라 내 휴대폰에서만 숨김) |
 
 ## 5. AI 서버에 없어 화면에서 뺀 기능
 
