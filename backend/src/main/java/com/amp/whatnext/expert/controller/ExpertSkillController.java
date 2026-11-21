@@ -22,13 +22,13 @@ public class ExpertSkillController {
     private final ExpertSkillService expertSkillService;
 
     @GetMapping("/api/expert/skills")
-    public ResponseEntity<byte[]> getSkills() {
-        return expertSkillService.getSkills().toResponseEntity();
+    public ResponseEntity<byte[]> getSkills(@AuthenticationPrincipal AuthUser authUser) {
+        return expertSkillService.getSkills(authUser).toResponseEntity();
     }
 
     @GetMapping("/api/expert/jobs/{jobId}")
-    public ResponseEntity<byte[]> getJob(@PathVariable("jobId") String jobId) {
-        return expertSkillService.getJob(jobId).toResponseEntity();
+    public ResponseEntity<byte[]> getJob(@AuthenticationPrincipal AuthUser authUser, @PathVariable("jobId") String jobId) {
+        return expertSkillService.getJob(authUser, jobId).toResponseEntity();
     }
 
     @PostMapping("/api/expert/jobs/{jobId}/retry")
@@ -51,17 +51,23 @@ public class ExpertSkillController {
     }
 
     @GetMapping("/api/expert/skills/{id}/review")
-    public ResponseEntity<byte[]> getReview(@PathVariable("id") String skillId) {
-        return expertSkillService.getReview(skillId).toResponseEntity();
+    public ResponseEntity<byte[]> getReview(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable("id") String skillId
+    ) {
+        return expertSkillService.getReview(authUser, skillId).toResponseEntity();
     }
 
     @PostMapping("/api/expert/skills/{id}/edits")
-    public ResponseEntity<byte[]> editDraft(@PathVariable("id") String skillId, @RequestBody byte[] body) {
-        return expertSkillService.editDraft(skillId, body).toResponseEntity();
+    public ResponseEntity<byte[]> editDraft(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable("id") String skillId, @RequestBody byte[] body
+    ) {
+        return expertSkillService.editDraft(authUser, skillId, body).toResponseEntity();
     }
 
     @PostMapping("/api/expert/skills/{id}/approve")
-    public ResponseEntity<byte[]> approveDraft(@PathVariable("id") String skillId, @RequestBody byte[] body) {
-        return expertSkillService.approveDraft(skillId, body).toResponseEntity();
+    public ResponseEntity<byte[]> approveDraft(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable("id") String skillId, @RequestBody byte[] body
+    ) {
+        return expertSkillService.approveDraft(authUser, skillId, body).toResponseEntity();
     }
 }
