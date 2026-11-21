@@ -40,7 +40,15 @@ export interface LessonApi {
   escalate(index: number, question: string): Promise<AskResult>;
   /** 이 레슨에서 보낸 질문 중 전수자가 답한 것 */
   answers(): Promise<{ requestId: string; answer: string }[]>;
+  /**
+   * 사용자 행동 기록 (AI 팀 실험 로그, AI_API_GUIDE §5-8). 판정과 무관하고 응답을 기다리지 않는다. 실패해도 무시한다.
+   * extra: lesson_pass일 때 { kind: 'ai' | 'self', rule }
+   */
+  event(index: number, action: LessonAction, extra?: Record<string, string | null>): void;
 }
+
+/** AI_API_GUIDE §5-8: 앱이 보내는 행동 이름 */
+export type LessonAction = 'lesson_try' | 'lesson_back_to_learn' | 'lesson_claim' | 'lesson_retry' | 'lesson_pass' | 'lesson_quit';
 
 /** 화면이 쓰는 모든 서버 기능. remote.ts가 팀 AI 서버(백엔드 중계)와 백엔드 인증 API로 구현한다. */
 export interface WhatNextApi {

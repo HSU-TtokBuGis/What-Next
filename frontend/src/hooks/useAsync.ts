@@ -1,4 +1,5 @@
 import { DependencyList, useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 export type AsyncState<T> = {
   data: T | undefined;
@@ -42,13 +43,33 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList = []): As
   return { data, error, loading, reload, setData };
 }
 
-/** 조건이 참인 동안 주기적으로 실행 (분석 상태 폴링) */
+/**
+ * 조건이 참인 동안 주기적으로 실행 (분석 상태 폴링).
+ * 앱이 백그라운드에 있는 동안은 건너뛴다 (보이지 않는 화면을 위해 서버·배터리를 쓰지 않게)
+ */
 export function useInterval(callback: () => void, ms: number | null) {
   const saved = useRef(callback);
   saved.current = callback;
   useEffect(() => {
     if (ms === null) return;
-    const id = setInterval(() => saved.current(), ms);
+    const id = setInterval(() => {
+      if (AppState.currentState === 'active') saved.current();
+    }, ms);
     return () => clearInterval(id);
   }, [ms]);
+}
+
+/**
+ * 화면에 다시 돌아왔을 때만 true를 돌려주는 판별 함수.
+ * useAsync가 처음 불러오는 것과 useFocusEffect의 첫 실행이 겹쳐 같은 요청을 두 번 보내지 않게 한다.
+ */
+export function useRefocus() {
+  const first = useRef(true);
+  return useCallback(() => {
+    if (first.current) {
+      first.current = false;
+      return false;
+    }
+    return true;
+  }, []);
 }

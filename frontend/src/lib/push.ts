@@ -3,6 +3,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 type NotificationsModule = typeof import('expo-notifications');
 type NotificationResponse = import('expo-notifications').NotificationResponse;
+type Notification = import('expo-notifications').Notification;
 
 /**
  * 원격 푸시를 받을 수 있는 실행 환경인가.
@@ -51,6 +52,22 @@ export async function getExpoPushToken(): Promise<string | null> {
   }
 }
 
+/** 알림 데이터의 도움 요청 id. 백엔드가 data: { requestId }로 보낸다 */
+function requestIdOf(n: Notification): string | null {
+  const id: unknown = n.request.content.data?.requestId;
+  return typeof id === 'string' || typeof id === 'number' ? String(id) : null;
+}
+
+/** 앱을 보고 있는 동안 답변 알림이 도착했을 때 (배지 · 보낸 도움 요청 목록 바로 갱신). 해제 함수를 돌려준다 */
+export function onHelpAnswerReceived(handler: (requestId: string) => void): () => void {
+  if (!N) return () => undefined;
+  const sub = N.addNotificationReceivedListener((n) => {
+    const id = requestIdOf(n);
+    if (id) handler(id);
+  });
+  return () => sub.remove();
+}
+
 /** 같은 알림을 두 번 처리하지 않는다 (앱이 알림으로 켜진 경우 '마지막 응답'과 리스너가 겹칠 수 있다) */
 const handled = new Set<string>();
 
@@ -65,8 +82,8 @@ export function onHelpAnswerOpened(handler: (requestId: string) => void): () => 
     const key = res.notification.request.identifier;
     if (handled.has(key)) return;
     handled.add(key);
-    const id: unknown = res.notification.request.content.data?.requestId;
-    if (typeof id === 'string' || typeof id === 'number') handler(String(id));
+    const id = requestIdOf(res.notification);
+    if (id) handler(id);
   };
   const sub = N.addNotificationResponseReceivedListener(handle);
   N.getLastNotificationResponseAsync()

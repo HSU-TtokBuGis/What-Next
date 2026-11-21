@@ -144,6 +144,20 @@ export function createLesson(skill: Skill): LessonApi {
       return answerToResult(res, stepOrderOf);
     },
 
+    event(index, action, extra) {
+      // 레슨 시작([해볼게요])은 세션이 아직 없을 수 있어 만들어서 보낸다. 그만둘 때는 세션이 있을 때만.
+      // 세션 없음(404)이어도 새로 만들지 않는다 (기록 하나 때문에 세션을 다시 열지 않게)
+      const session = sid ? Promise.resolve(sid) : action === 'lesson_quit' ? null : ensure(index);
+      session
+        ?.then((s) =>
+          request('POST', `/api/sessions/${s}/events`, {
+            body: { type: 'user_action', client_ts: Date.now(), action, step_id: stepAt(index).stepId, ...extra },
+            timeout: TIMEOUT.check,
+          }),
+        )
+        .catch(() => undefined);
+    },
+
     async answers() {
       if (!sid) return [];
       const res = await request<{ answers: AiRequest[] }>('GET', `/api/sessions/${sid}/answers`);

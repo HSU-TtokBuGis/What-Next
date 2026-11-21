@@ -92,7 +92,7 @@ AI 서버의 응답을 화면 데이터로 바꾸는 일은 앱이 합니다 (`s
 | 장비 선택 · 작업 선택 | `GET /api/skills` — 승인된 작업을 **장비 이름(`equipment`)으로 묶어** 장비 목록을 만든다 (AI 서버에는 장비 id가 없음) |
 | 카메라 장비 인식 | `POST /api/recognize` (`ambiguous`면 후보 장비를 고르게 함, 503이면 목록에서 고르기) |
 | 레슨 시작 | `GET /api/skills/{id}` + 단계마다 `GET /api/skills/{id}/steps/{step}` (모든 단계를 한 번에) |
-| 레슨 진행 | `POST /api/sessions` → `/next` · `/previous`(북마크·이어 하기·‹ ›) · `/baseline` · `/check`(자동 확인 · [다 했어요]) · `/locate` · `/manual_confirm` |
+| 레슨 진행 | `POST /api/sessions` → `/next` · `/previous`(북마크·이어 하기·‹ ›) · `/baseline` · `/check`(자동 확인 · [다 했어요]) · `/locate` · `/manual_confirm` · `/events`(행동 기록) |
 | 레슨 질문 | `POST /api/sessions/{sid}/ask` · `/escalate` · `GET /api/sessions/{sid}/answers` (4초마다) |
 | 시연 영상 · 사진 | `/api/skills/{id}/clip/{a}-{b}.mp4`, `/api/skills/{id}/steps/{step}/reference.jpg` · `before.jpg`, 초안은 `/api/expert/skills/{id}/steps/{step}/reference.jpg` |
 | 전수자 영상 등록 | `POST /api/expert/videos?skill_id=&title=&equipment=` (`skill_id`는 앱이 만든다) |
@@ -121,6 +121,20 @@ AI 서버는 사람을 모릅니다 (`AI_API_GUIDE.md` §9). 그래서 '누구 �
 | 내가 올린 영상(분석 작업) | 백엔드 | `GET /api/expert/works` → 전수자 '내 작업', [다시 분석] |
 | 내가 보낸 도움 요청 | 백엔드 | `GET /api/performer/requests` → 수행자 '보낸 도움 요청' |
 | 목록에서 숨긴 요청 | **휴대폰** (계정별) | 두 역할의 '목록에서 삭제' (백엔드에 없는 기능이라 내 휴대폰에서만 숨김) |
+
+### 레슨 행동 기록 (`POST /api/sessions/{sid}/events`, AI_API_GUIDE §5-8)
+AI 팀 실험 로그. 판정과 무관하고, 앱은 응답을 기다리지 않으며 실패해도 무시한다.
+```json
+{ "type": "user_action", "client_ts": 1795009041663, "action": "lesson_pass", "step_id": "s01", "kind": "ai", "rule": "complete_choice" }
+```
+| action | 언제 |
+| --- | --- |
+| `lesson_try` | [해볼게요] |
+| `lesson_back_to_learn` | 해보기 화면의 [다시 보기] |
+| `lesson_claim` | [다 했어요] |
+| `lesson_retry` | 결과 시트의 [다시 해볼게요] |
+| `lesson_pass` | 통과. `kind`: `ai`(AI 확인) · `self`(직접 확인), `rule`: AI 판정 규칙 이름 |
+| `lesson_quit` | 레슨 그만두기 |
 
 ## 5. AI 서버에 없어 화면에서 뺀 기능
 

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, isNetworkError, SkillSummary } from '../../../src/api';
 import { POLL_INTERVAL } from '../../../src/api/config';
@@ -14,7 +14,7 @@ import { toast } from '../../../src/components/Toast';
 import { PendingUpload, pendingUploads } from '../../../src/store/local';
 import { TextLink } from '../../../src/components/TextLink';
 import { Txt } from '../../../src/components/Txt';
-import { useAsync, useInterval } from '../../../src/hooks/useAsync';
+import { useAsync, useInterval, useRefocus } from '../../../src/hooks/useAsync';
 import { useOnline } from '../../../src/hooks/useNetwork';
 import { STATUS_CHIP } from '../../../src/lib/labels';
 import { colors, space, themedStyles } from '../../../src/theme/tokens';
@@ -32,15 +32,18 @@ export default function MySkillsScreen() {
   const [pendingMenu, setPendingMenu] = useState<PendingUpload | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingUpload | null>(null);
 
-  // 다른 화면(등록·승인)에서 돌아오면 다시 불러온다
+  // 다른 화면(등록·승인)에서 돌아오면 다시 불러온다 (처음 열 때는 위 useAsync가 불러온다)
+  const refocused = useRefocus();
   useFocusEffect(
     useCallback(() => {
-      api
-        .listMySkills()
-        .then(setData)
-        .catch(() => undefined);
+      if (refocused()) {
+        api
+          .listMySkills()
+          .then(setData)
+          .catch(() => undefined);
+      }
       pendingUploads.list().then(setPending);
-    }, [setData]),
+    }, [setData, refocused]),
   );
 
   const resume = (u: PendingUpload) =>
@@ -56,7 +59,9 @@ export default function MySkillsScreen() {
       },
     });
 
-  // 분석 중인 작업이 있으면 3초마다 상태를 갱신 (로딩 표시 없이)
+  // 분석 중인 작업이 있으면 3초마다 상태를 갱신 (로딩 표시 없이).
+  // 이 화면이 보일 때만: 검토 화면 등으로 들어가 있으면 그 화면이 따로 갱신한다
+  const focused = useIsFocused();
   const analyzing = data?.some((s) => s.status === 'ANALYZING');
   useInterval(
     () => {
@@ -65,7 +70,7 @@ export default function MySkillsScreen() {
         .then(setData)
         .catch(() => undefined);
     },
-    analyzing && online ? POLL_INTERVAL : null,
+    analyzing && online && focused ? POLL_INTERVAL : null,
   );
 
   // 더보기 메뉴: 이름 수정 · 단계 수정(승인 전) / 단계 보기(승인 후).
