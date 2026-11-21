@@ -56,4 +56,9 @@ public class ExpertSkillController {
     public ResponseEntity<byte[]> editDraft(@PathVariable("id") String skillId, @RequestBody byte[] body) {
         return expertSkillService.editDraft(skillId, body).toResponseEntity();
     }
+
+    @PostMapping("/api/expert/skills/{id}/approve")
+    public ResponseEntity<byte[]> approveDraft(@PathVariable("id") String skillId, @RequestBody byte[] body) {
+        return expertSkillService.approveDraft(skillId, body).toResponseEntity();
+    }
 }

@@ -52,4 +52,8 @@ public class ExpertSkillService {
     public AiResponse editDraft(String skillId, byte[] body) {
         return aiClient.postJson("/api/expert/skills/{id}/edits", body, skillId);
     }
+
+    public AiResponse approveDraft(String skillId, byte[] body) {
+        return aiClient.postJson(AiClient.Timeout.APPROVAL, "/api/expert/skills/{id}/approve", body, skillId);
+    }
 }
