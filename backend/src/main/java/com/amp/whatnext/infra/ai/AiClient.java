@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 
 @Component
@@ -88,11 +89,20 @@ public class AiClient {
             String path, Map<String, String> query, MediaType contentType,
             long contentLength, InputStream body
     ) {
+        return postStream(path, query, contentType, contentLength, body, Map.of());
+    }
+
+    public AiResponse postStream(
+            String path, Map<String, String> query, MediaType contentType,
+            long contentLength, InputStream body, Map<String, String> pathVariables
+    ) {
         RestClient.RequestBodySpec request = uploadClient.post()
                 .uri(uri -> {
                     uri.path(path);
                     query.keySet().forEach(name -> uri.queryParam(name, "{" + name + "}"));
-                    return uri.build(query);
+                    Map<String, String> uriVariables = new HashMap<>(query);
+                    uriVariables.putAll(pathVariables);
+                    return uri.build(uriVariables);
                 })
                 .contentType(contentType);
         if (contentLength >= 0) {
