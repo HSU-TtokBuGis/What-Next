@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface HelpRequestRepository extends JpaRepository<HelpRequest, Long> {
     boolean existsByUserIdAndAiRequestId(Long userId, String aiRequestId);
 
+    boolean existsByAiRequestId(String aiRequestId);
+
     List<HelpRequest> findAllByUserIdOrderByCreatedAtDesc(Long userId);
 
     Optional<HelpRequest> findByUserIdAndAiRequestId(Long userId, String aiRequestId);
