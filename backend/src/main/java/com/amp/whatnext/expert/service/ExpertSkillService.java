@@ -7,12 +7,15 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class ExpertSkillService {
+    private static final byte[] EMPTY_JSON = "{}".getBytes(StandardCharsets.UTF_8);
+
     private final AiClient aiClient;
 
     public AiResponse getSkills() {
@@ -21,6 +24,10 @@ public class ExpertSkillService {
 
     public AiResponse getJob(String jobId) {
         return aiClient.get("/api/expert/jobs/{jobId}", jobId);
+    }
+
+    public AiResponse retryJob(String jobId) {
+        return aiClient.postJson("/api/expert/jobs/{jobId}/retry", EMPTY_JSON, jobId);
     }
 
     public AiResponse uploadVideo(
@@ -36,5 +43,9 @@ public class ExpertSkillService {
             query.put("equipment", equipment);
         }
         return aiClient.postStream("/api/expert/videos", query, contentType, contentLength, video);
+    }
+
+    public AiResponse getReview(String skillId) {
+        return aiClient.get("/api/expert/skills/{id}/review", skillId);
     }
 }

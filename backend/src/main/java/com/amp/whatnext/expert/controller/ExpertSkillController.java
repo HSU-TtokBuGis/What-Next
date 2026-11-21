@@ -28,6 +28,11 @@ public class ExpertSkillController {
         return expertSkillService.getJob(jobId).toResponseEntity();
     }
 
+    @PostMapping("/api/expert/jobs/{jobId}/retry")
+    public ResponseEntity<byte[]> retryJob(@PathVariable("jobId") String jobId) {
+        return expertSkillService.retryJob(jobId).toResponseEntity();
+    }
+
     @PostMapping(path = "/api/expert/videos", consumes = {"video/mp4", "video/quicktime", "video/webm"})
     public ResponseEntity<byte[]> uploadVideo(
             @RequestParam("skill_id") String skillId,
@@ -39,5 +44,10 @@ public class ExpertSkillController {
                 skillId, title, equipment, MediaType.parseMediaType(request.getContentType()),
                 request.getContentLengthLong(), request.getInputStream()
         ).toResponseEntity();
+    }
+
+    @GetMapping("/api/expert/skills/{id}/review")
+    public ResponseEntity<byte[]> getReview(@PathVariable("id") String skillId) {
+        return expertSkillService.getReview(skillId).toResponseEntity();
     }
 }
