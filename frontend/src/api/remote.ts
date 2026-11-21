@@ -226,4 +226,6 @@ export const remoteApi: WhatNextApi = {
   },
 
   hideHelpRequest: (role, id) => hiddenRequests.add(role, id),
+
+  registerPushToken: (token) => request<void>('PUT', '/api/notifications/push-token', { body: { token } }),
 };
