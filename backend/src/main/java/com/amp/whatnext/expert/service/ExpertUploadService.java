@@ -18,6 +18,10 @@ public class ExpertUploadService {
         return aiClient.postJson("/api/expert/uploads", body);
     }
 
+    public AiResponse getUploadStatus(String uploadId) {
+        return aiClient.get("/api/expert/uploads/{uploadId}", uploadId);
+    }
+
     public AiResponse uploadPart(
             String uploadId, String partNumber, MediaType contentType, long contentLength, InputStream body
     ) {

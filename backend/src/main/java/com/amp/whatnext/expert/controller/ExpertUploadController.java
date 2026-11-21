@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,6 +23,11 @@ public class ExpertUploadController {
     @PostMapping
     public ResponseEntity<byte[]> startUpload(@RequestBody byte[] body) {
         return expertUploadService.startUpload(body).toResponseEntity();
+    }
+
+    @GetMapping("/{uploadId}")
+    public ResponseEntity<byte[]> getUploadStatus(@PathVariable("uploadId") String uploadId) {
+        return expertUploadService.getUploadStatus(uploadId).toResponseEntity();
     }
 
     @PostMapping("/{uploadId}/parts/{partNumber}")
