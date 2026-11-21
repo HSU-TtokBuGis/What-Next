@@ -56,7 +56,8 @@ public class LessonSessionService {
     }
 
     public AiResponse ask(AuthUser authUser, String sessionId, byte[] body) {
-        AiResponse response = postToSession(sessionId, "ask", body);
+        AiResponse response = aiClient.postJson(
+                AiClient.Timeout.QUESTION, SESSION_PATH + "/ask", body == null ? EMPTY_JSON : body, sessionId);
         lessonActivityRecorder.recordEscalation(authUser, response);
         return response;
     }
