@@ -46,6 +46,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers("/api/performer/**").hasRole(Role.PERFORMER.name())
+                        .requestMatchers("/api/expert/**").hasRole(Role.EXPERT.name())
                         .anyRequest().authenticated())
                 .exceptionHandling(handler -> handler
                         .authenticationEntryPoint((request, response, exception) -> exceptionResolver.resolveException(

@@ -1,10 +1,12 @@
 package com.amp.whatnext.expert.controller;
 
 import com.amp.whatnext.expert.service.ExpertUploadService;
+import com.amp.whatnext.global.security.AuthUser;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,8 +33,10 @@ public class ExpertUploadController {
     }
 
     @PostMapping("/{uploadId}/complete")
-    public ResponseEntity<byte[]> completeUpload(@PathVariable("uploadId") String uploadId, @RequestBody byte[] body) {
-        return expertUploadService.completeUpload(uploadId, body).toResponseEntity();
+    public ResponseEntity<byte[]> completeUpload(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable("uploadId") String uploadId, @RequestBody byte[] body
+    ) {
+        return expertUploadService.completeUpload(authUser, uploadId, body).toResponseEntity();
     }
 
     @PostMapping("/{uploadId}/parts/{partNumber}")
