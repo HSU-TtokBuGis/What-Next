@@ -55,12 +55,16 @@ public class LessonSessionService {
         return postToSession(sessionId, "events", body);
     }
 
-    public AiResponse ask(String sessionId, byte[] body) {
-        return postToSession(sessionId, "ask", body);
+    public AiResponse ask(AuthUser authUser, String sessionId, byte[] body) {
+        AiResponse response = postToSession(sessionId, "ask", body);
+        lessonActivityRecorder.recordEscalation(authUser, response);
+        return response;
     }
 
-    public AiResponse escalate(String sessionId, byte[] body) {
-        return postToSession(sessionId, "escalate", body);
+    public AiResponse escalate(AuthUser authUser, String sessionId, byte[] body) {
+        AiResponse response = postToSession(sessionId, "escalate", body);
+        lessonActivityRecorder.recordEscalation(authUser, response);
+        return response;
     }
 
     public AiResponse getAnswers(String sessionId) {

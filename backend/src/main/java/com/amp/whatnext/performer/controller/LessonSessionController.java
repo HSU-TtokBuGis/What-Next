@@ -65,13 +65,15 @@ public class LessonSessionController {
     }
 
     @PostMapping("/{sessionId}/ask")
-    public ResponseEntity<byte[]> ask(@PathVariable String sessionId, @RequestBody byte[] body) {
-        return lessonSessionService.ask(sessionId, body).toResponseEntity();
+    public ResponseEntity<byte[]> ask(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable String sessionId, @RequestBody byte[] body) {
+        return lessonSessionService.ask(authUser, sessionId, body).toResponseEntity();
     }
 
     @PostMapping("/{sessionId}/escalate")
-    public ResponseEntity<byte[]> escalate(@PathVariable String sessionId, @RequestBody byte[] body) {
-        return lessonSessionService.escalate(sessionId, body).toResponseEntity();
+    public ResponseEntity<byte[]> escalate(
+            @AuthenticationPrincipal AuthUser authUser, @PathVariable String sessionId, @RequestBody byte[] body) {
+        return lessonSessionService.escalate(authUser, sessionId, body).toResponseEntity();
     }
 
     @GetMapping("/{sessionId}/answers")
