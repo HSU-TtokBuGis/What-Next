@@ -35,5 +35,8 @@ export const POLL_INTERVAL = 3_000;
  */
 export const LESSON_CHECK_INTERVAL = 500;
 
+/** 해보기 중 "여기" 작업 위치를 찾는 최소 간격 (ms, AI 서버 권장 0.9초) */
+export const LOCATE_INTERVAL = 900;
+
 /** 질문을 전수자에게 보낸 뒤 답 도착 확인 주기 (ms) */
 export const ANSWER_POLL_INTERVAL = 4_000;
