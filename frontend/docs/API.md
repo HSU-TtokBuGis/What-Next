@@ -86,19 +86,18 @@ AI 서버의 응답을 화면 데이터로 바꾸는 일은 앱이 합니다 (`s
 | 내 작업 | `GET /api/expert/skills` (+ 분석 중인 job) |
 | 초안 검토 · 고치기 · 승인 | `GET /api/expert/skills/{id}/review` · `POST …/edits` · `POST …/approve {criteria_confirmed: true}` |
 | 받은 도움 요청 · 답변 | `GET /api/expert/requests/all` · `POST /api/expert/requests/{rid}/answer {skill_id, answer}` |
-| 보낸 도움 요청 | 내가 보낸 `request_id` + `GET /api/expert/requests/all`의 상태·답 |
+| 보낸 도움 요청 | `GET /api/performer/requests` (백엔드: 내가 보낸 요청만 최신순, 수행자만. 응답은 AI 서버 요청 객체 모양) |
 
 ## 3. 백엔드에 부탁할 것
 
 1. **`/api/*` 그대로 중계** (위 `/api/auth/*`, `/api/me` 빼고): 메서드·쿼리·본문·상태 코드·오류 본문을 바꾸지 않는다.
    - 경로마다 따로 만들어도 된다. §2 표의 경로가 모두 있어야 앱 전체가 동작한다.
-   - 지금 백엔드에 있는 것: `GET /api/expert/skills`, `POST /api/expert/videos`
+   - 아직 백엔드에 없는 것: 받은 도움 요청 `GET /api/expert/requests/all` · 답변 `POST /api/expert/requests/{rid}/answer`
    - 영상 업로드(최대 2 GB)는 본문을 메모리에 다 읽지 말고 스트리밍으로 넘긴다.
    - 영상 재생은 `Range` 요청(206)을 그대로 넘긴다 (iPhone 재생 조건).
 2. **미디어(`.jpg`, `.mp4`)는 토큰 없이** 받을 수 있게 한다. 앱의 이미지·영상 플레이어는 `Authorization` 헤더를 붙이지 않는다.
 3. **중계 타임아웃**을 AI 서버 권장값보다 길게: 질문 45초, 승인 120초, 영상 업로드는 수 분. (지금 `ai.read-timeout` 기본값 30초면 승인·업로드가 끊길 수 있음)
-4. 수행자도 `GET /api/expert/requests/all`을 부를 수 있어야 한다 (보낸 도움 요청의 답 확인). 역할로 막는다면 수행자용 경로를 따로 알려 주기.
-5. AI 서버가 꺼졌거나 주소가 틀리면 **502**로 돌려준다.
+4. AI 서버가 꺼졌거나 주소가 틀리면 **502**로 돌려준다.
 
 ## 4. 백엔드가 기록하기 전까지 휴대폰이 기억하는 것
 
@@ -108,11 +107,11 @@ AI 서버는 사람을 모릅니다 (`AI_API_GUIDE.md` §9). 아래는 지금 **
 | 기억하는 것 | 쓰는 곳 | 바꿀 함수 |
 | --- | --- | --- |
 | 내가 올린 영상의 `job_id` · 제목 · 장비 | 전수자 '내 작업'의 분석 중·실패 카드, [다시 분석] | `createSkill` · `listMySkills` · `getSkill` · `reanalyzeSkill` |
-| 내가 보낸 질문의 `request_id` | 수행자 '보낸 도움 요청' | `listMyHelpRequests` (기록은 `lesson.ts`의 `remember`) |
 | 목록에서 숨긴 요청 | 두 역할의 '목록에서 삭제' | `hideHelpRequest` |
 
 - '내 작업'은 AI 서버에 '누가 올렸는지'가 없어 **모든 전수자의 작업**이 보입니다.
-- 다른 휴대폰에서 로그인하면 분석 중 카드와 보낸 도움 요청은 보이지 않아요.
+- 다른 휴대폰에서 로그인하면 분석 중 카드는 보이지 않아요.
+- 보낸 도움 요청은 백엔드가 기록해서(`/api/performer/requests`) 어느 휴대폰에서든 보여요.
 
 ## 5. AI 서버에 없어 화면에서 뺀 기능
 

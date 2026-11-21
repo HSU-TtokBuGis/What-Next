@@ -11,7 +11,6 @@ const BASE_KEYS = {
   lesson: 'wn.lesson-progress.v2',
   seen: 'wn.seen-answers.v1',
   jobs: 'wn.my-jobs.v1',
-  requests: 'wn.my-requests.v1',
   hidden: 'wn.hidden-requests.v1',
 };
 type StoreName = keyof typeof BASE_KEYS;
@@ -228,8 +227,8 @@ export const seenAnswers = {
 };
 
 // ── 백엔드가 기록하기 전까지 이 휴대폰이 기억하는 '내 것' (ai/AI_API_GUIDE.md §9) ──
-// AI 서버는 사람을 모른다. 그래서 내가 올린 영상의 분석 작업(job)과 내가 보낸 도움 요청 번호를 계정별로 기억해 두고,
-// 상태·답변은 AI 서버에서 다시 읽는다. 백엔드가 이 기록을 맡게 되면 api/remote.ts에서 백엔드 API로 바꾼다.
+// AI 서버는 사람을 모른다. 그래서 내가 올린 영상의 분석 작업(job)을 계정별로 기억해 두고, 상태는 AI 서버에서 다시 읽는다.
+// 백엔드가 이 기록을 맡게 되면 api/remote.ts에서 백엔드 API로 바꾼다. (보낸 도움 요청은 이미 백엔드가 기록한다)
 
 export type MyJob = {
   jobId: string;
@@ -248,26 +247,6 @@ export const myJobs = {
   async save(j: MyJob) {
     const all = await myJobs.list();
     await writeJson('jobs', [j, ...all.filter((x) => x.skillId !== j.skillId)]);
-  },
-};
-
-export type MyRequest = {
-  requestId: string;
-  skillId: string;
-  skillTitle: string;
-  equipmentName: string;
-  stepOrder: number;
-  question: string;
-  createdAt: string;
-};
-
-export const myRequests = {
-  list: () => readJson<MyRequest[]>('requests', []),
-  /** 같은 요청 번호(비슷한 질문을 다시 해 서버가 묶은 경우)는 한 번만 */
-  async add(r: MyRequest) {
-    const all = await myRequests.list();
-    if (all.some((x) => x.requestId === r.requestId)) return;
-    await writeJson('requests', [r, ...all]);
   },
 };
 
