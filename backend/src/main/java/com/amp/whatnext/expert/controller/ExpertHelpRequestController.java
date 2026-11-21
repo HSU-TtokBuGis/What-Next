@@ -17,4 +17,9 @@ public class ExpertHelpRequestController {
     public ResponseEntity<byte[]> getOpenRequests() {
         return expertHelpRequestService.getOpenRequests().toResponseEntity();
     }
+
+    @GetMapping("/all")
+    public ResponseEntity<byte[]> getAllRequests() {
+        return expertHelpRequestService.getAllRequests().toResponseEntity();
+    }
 }

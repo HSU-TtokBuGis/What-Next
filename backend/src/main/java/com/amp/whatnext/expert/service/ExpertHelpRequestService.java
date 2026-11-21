@@ -13,4 +13,8 @@ public class ExpertHelpRequestService {
     public AiResponse getOpenRequests() {
         return aiClient.get("/api/expert/requests");
     }
+
+    public AiResponse getAllRequests() {
+        return aiClient.get("/api/expert/requests/all");
+    }
 }
