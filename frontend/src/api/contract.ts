@@ -85,4 +85,8 @@ export interface WhatNextApi {
   answerHelpRequest(request: HelpRequest, answer: string): Promise<HelpRequest>;
   /** 내 목록에서만 숨긴다 (이 휴대폰에서). 상대방 목록과 서버의 요청은 그대로 */
   hideHelpRequest(role: Role, id: string): Promise<void>;
+
+  // 푸시 알림 (백엔드)
+  /** 이 기기의 Expo 푸시 토큰을 로그인한 계정에 등록한다. 같은 토큰을 다시 보내면 지금 계정으로 옮겨진다 */
+  registerPushToken(token: string): Promise<void>;
 }

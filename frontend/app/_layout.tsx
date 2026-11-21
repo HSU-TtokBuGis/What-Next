@@ -6,6 +6,7 @@ import { useFonts, NotoSansKR_400Regular, NotoSansKR_500Medium, NotoSansKR_700Bo
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo } from 'react';
 import { ToastHost } from '../src/components/Toast';
+import { usePushNotifications } from '../src/hooks/usePushNotifications';
 import { AuthProvider } from '../src/store/auth';
 import { colors } from '../src/theme/tokens';
 import { ThemeModeProvider, useTheme } from '../src/theme/theme';
@@ -65,8 +66,15 @@ function AppRoot() {
             }}
           />
           <ToastHost />
+          <PushNotifications />
         </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
+}
+
+/** 푸시 토큰 등록 · 알림 누르면 요청 상세 열기 (로그인 정보가 필요해서 AuthProvider 안에 둔다) */
+function PushNotifications() {
+  usePushNotifications();
+  return null;
 }
