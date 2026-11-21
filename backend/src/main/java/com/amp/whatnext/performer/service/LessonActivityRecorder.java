@@ -6,11 +6,13 @@ import com.amp.whatnext.performer.dto.AiQaAnswer;
 import com.amp.whatnext.performer.dto.AiSessionView;
 import com.amp.whatnext.performer.entity.HelpRequest;
 import com.amp.whatnext.performer.entity.LessonSession;
+import com.amp.whatnext.performer.event.HelpRequestCreatedEvent;
 import com.amp.whatnext.performer.repository.HelpRequestRepository;
 import com.amp.whatnext.performer.repository.LessonSessionRepository;
 import com.amp.whatnext.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
@@ -28,6 +30,7 @@ public class LessonActivityRecorder {
     private final UserRepository userRepository;
     private final LessonSessionRepository lessonSessionRepository;
     private final HelpRequestRepository helpRequestRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void recordSessionStart(AuthUser authUser, AiResponse response) {
@@ -40,9 +43,18 @@ public class LessonActivityRecorder {
         read(response, AiQaAnswer.class)
                 .filter(AiQaAnswer::isEscalated)
                 .filter(answer -> !helpRequestRepository.existsByUserIdAndAiRequestId(authUser.userId(), answer.requestId()))
-                .ifPresent(answer -> helpRequestRepository.save(HelpRequest.create(
-                        answer.requestId(), answer.skillId(), answer.stepId(), answer.question(),
-                        userRepository.getReferenceById(authUser.userId()))));
+                .ifPresent(answer -> recordHelpRequest(authUser, answer));
+    }
+
+    private void recordHelpRequest(AuthUser authUser, AiQaAnswer answer) {
+        boolean newRequest = !helpRequestRepository.existsByAiRequestId(answer.requestId());
+        helpRequestRepository.save(HelpRequest.create(
+                answer.requestId(), answer.skillId(), answer.stepId(), answer.question(),
+                userRepository.getReferenceById(authUser.userId())));
+        if (newRequest) {
+            eventPublisher.publishEvent(
+                    new HelpRequestCreatedEvent(answer.requestId(), answer.question(), authUser.organizationId()));
+        }
     }
 
     private <T> Optional<T> read(AiResponse response, Class<T> type) {
