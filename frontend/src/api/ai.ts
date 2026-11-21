@@ -31,8 +31,6 @@ export type AiSkillListItem = {
   steps?: { step_id: string; order: number; title: string; capability?: Capability }[];
 };
 
-export type AiExpertSkill = { skill_id: string; title: string; status: string; n_steps: number; open_requests?: number; legacy?: boolean };
-
 /** 레슨 view.step 과 GET /api/skills/{id}/steps/{step} 의 모양 */
 export type AiLessonStep = {
   step_id: string;
@@ -89,11 +87,30 @@ export type AiJob = {
   job_id: string;
   status: 'queued' | 'running' | 'done' | 'failed';
   stage?: string | null;
-  progress?: { t: number; stage: string; message: string }[];
+  progress?: { t?: number; stage: string; message: string }[] | null;
   payload?: { skill_id?: string; title?: string; equipment?: string };
   created_at?: number;
   result?: { skill_id?: string } | null;
   error?: string | null;
+};
+
+/** 백엔드 GET /api/expert/works 한 줄: 내가 올린 영상의 분석 작업 + AI 서버의 분석 상태 · 작업(Skill) 정보 */
+export type AiWork = {
+  jobId: string;
+  skillId: string;
+  title: string | null;
+  equipment: string | null;
+  /** 백엔드 시각 (시간대 없는 ISO, 예: 2026-11-21T19:30:00) */
+  createdAt: string | null;
+  /** AI 서버에 분석 작업이 없으면(다시 켜짐 등) null */
+  analysis: {
+    status: AiJob['status'];
+    stage?: string | null;
+    progress?: { stage: string; message: string }[] | null;
+    error?: string | null;
+  } | null;
+  /** 분석이 끝나 작업이 생겼을 때만 */
+  skill: { skill_id: string; title: string; status: string; n_steps: number | null; legacy?: boolean } | null;
 };
 
 export type AiCheck = {
@@ -212,6 +229,43 @@ export function summaryFromJob(job: AiJob, fallback: { skillId: string; title: s
     updatedAt: isoFromSec(job.created_at) || fallback.createdAt,
   };
   return summary;
+}
+
+function isoFromLocal(text: string | null | undefined) {
+  if (!text) return '';
+  const d = new Date(text);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
+/** 내 작업 한 줄 → 카드. 분석 중·실패면 분석 상태로, 끝났으면 작업(초안·승인) 상태로. 보여 줄 게 없으면 null */
+export function summaryFromWork(w: AiWork): SkillSummary | null {
+  const createdAt = isoFromLocal(w.createdAt);
+  const a = w.analysis;
+  if (a && a.status !== 'done') {
+    return summaryFromJob(
+      {
+        job_id: w.jobId,
+        status: a.status,
+        stage: a.stage,
+        progress: a.progress ?? [],
+        error: a.error,
+        payload: { skill_id: w.skillId, title: w.title ?? undefined, equipment: w.equipment ?? undefined },
+      },
+      { skillId: w.skillId, title: w.title ?? '', equipmentName: w.equipment ?? '', createdAt },
+    );
+  }
+  // 분석은 끝났는데 작업이 없다 (AI 서버가 다시 켜짐 등) → 보여 주지 않는다
+  if (!w.skill || w.skill.legacy) return null;
+  return {
+    id: w.skillId,
+    title: w.skill.title || w.title || '',
+    equipment: equipmentOf(w.equipment),
+    status: skillStatus(w.skill.status),
+    progress: null,
+    stepCount: w.skill.n_steps ?? 0,
+    failureReason: null,
+    updatedAt: createdAt,
+  };
 }
 
 const toClip = (c: AiClip | undefined): Clip | null => (c ? { startSec: c.start, endSec: c.end, url: mediaUrl(c.url) } : null);
