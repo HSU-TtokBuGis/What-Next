@@ -15,7 +15,7 @@ import {
   LessonVerifyResult,
   TargetBox,
 } from '../../../src/api';
-import { LESSON_CHECK_INTERVAL } from '../../../src/api/config';
+import { LESSON_CHECK_INTERVAL, LOCATE_INTERVAL } from '../../../src/api/config';
 import { Button } from '../../../src/components/Button';
 import { Chip } from '../../../src/components/Chip';
 import { ConfirmDialog, FullBlockError, InlineBanner, Loading } from '../../../src/components/Feedback';
@@ -97,6 +97,8 @@ export default function LessonScreen() {
   const startedAt = useRef(Date.now());
   const camera = useRef<CameraView>(null);
   const checking = useRef(false);
+  // 마지막으로 "여기" 위치를 찾은 시각
+  const lastLocateAt = useRef(0);
   // Visual Target 좌표 변환용: 마지막으로 보낸 프레임 크기(세로 기준)와 카메라 화면 크기
   const frameSize = useRef<{ w: number; h: number } | null>(null);
   // 마지막으로 찾은 대상 위치: 대상이 화면 밖으로 나가면 이 방향으로 화살표를 띄운다
@@ -177,7 +179,7 @@ export default function LessonScreen() {
   }, []);
 
   /** 카메라 프레임 1장: 화면 비교용 uri + 서버로 보낼 JPEG base64 */
-  const captureFrame = useCallback(async (): Promise<(LessonFrame & { uri: string }) | null> => {
+  const takeFrame = useCallback(async (): Promise<(LessonFrame & { uri: string }) | null> => {
     if (!camera.current || !cameraReady || !frame.settled) return null;
     try {
       // 셔터음·애니메이션 없이 프레임 1장 (서버 분석용, 단말에 남기지 않음). 서버 권장: JPEG 품질 0.8 정도
@@ -195,6 +197,15 @@ export default function LessonScreen() {
       return null;
     }
   }, [cameraReady, frame.settled]);
+
+  // 사진 찍기는 한 번에 하나씩: 자동 확인 촬영 중에 [다 했어요]를 누르면 앞 촬영이 끝난 뒤 찍는다
+  // (카메라에 촬영 요청이 겹치면 기기에 따라 두 번째가 실패한다)
+  const captureLock = useRef<Promise<unknown>>(Promise.resolve());
+  const captureFrame = useCallback(() => {
+    const run = captureLock.current.then(takeFrame, takeFrame);
+    captureLock.current = run.catch(() => undefined);
+    return run;
+  }, [takeFrame]);
 
   /** "여기" 위치 반영: 못 찾으면 상자를 숨기고, 연속 4번이면 '대상이 화면 밖' (AI_API_GUIDE §5-6) */
   const placeTarget = (found: Awaited<ReturnType<NonNullable<typeof lesson>['locate']>>): { target: TargetBox | null; out: boolean } => {
@@ -220,7 +231,8 @@ export default function LessonScreen() {
 
   // 해보기 중에는 판정 요청을 한 번에 하나씩 보내 AI 진행 상태를 받는다.
   // 첫 장은 '작업 전' 화면으로 등록하고, 그다음부터 자동 확인(+ 위치 찾기)
-  const autoCheck = step?.capability !== 'MANUAL_ONLY';
+  // 자동 확인을 보낼 단계: 사람이 확인하는 단계는 빼고, 직접 확인 단계는 AI가 비교할 완료 장면이 있을 때만 (AI 참고 의견)
+  const autoCheck = !!step && step.capability !== 'MANUAL_ONLY' && !(step.capability === 'ASSISTED_MANUAL' && !step.afterImageUrl);
   // 휴대폰이 멈췄을 때만 판정을 보낸다 (흔들린 사진은 판정이 나쁘고 GPU만 쓴다 · ai/README.md 프론트 체크리스트)
   const device = useDeviceStill(phase === 'try');
   useEffect(() => {
@@ -241,18 +253,29 @@ export default function LessonScreen() {
         }
         const res = await lesson.check(stepIndex, shot);
         if (stopped) return;
-        const found = step.locatable ? await lesson.locate(stepIndex, shot).catch(() => null) : null;
-        // 위치를 찾는 동안 휴대폰이 움직였으면 그 상자는 이미 어긋났다 → 버린다 (못 찾음으로 세지도 않는다)
-        const moved = device.stillSince() !== stillAt;
-        const place = step.locatable && !moved ? placeTarget(found) : null;
+        // "여기" 위치는 0.9초에 한 번만 찾는다 (AI 서버 권장 · 같은 사진을 매번 두 번 보내지 않게)
+        const locateNow = step.locatable && Date.now() - lastLocateAt.current >= LOCATE_INTERVAL;
+        if (locateNow) lastLocateAt.current = Date.now();
+        const found = locateNow ? await lesson.locate(stepIndex, shot).catch(() => null) : null;
         if (stopped || !res) return;
         // 서버가 통과를 확정했다 → 통과 시트
         if (res.confirmed) {
           pass('AI');
           return;
         }
-        if (place?.out) setCheck({ ...res, state: 'OUT_OF_VIEW', progress: 10, message: '대상이 화면에 보이게 해 주세요', target: null });
-        else setCheck({ ...res, target: place?.target ?? null });
+        if (!step.locatable) {
+          setCheck({ ...res, target: null });
+        } else if (!locateNow) {
+          // 이번 차례에는 위치를 찾지 않았다 → 상자는 그대로 둔다
+          setCheck((prev) => ({ ...res, target: prev.target ?? null }));
+        } else if (device.stillSince() !== stillAt) {
+          // 위치를 찾는 동안 휴대폰이 움직였으면 그 상자는 이미 어긋났다 → 버린다 (못 찾음으로 세지도 않는다)
+          setCheck({ ...res, target: null });
+        } else {
+          const place = placeTarget(found);
+          if (place.out) setCheck({ ...res, state: 'OUT_OF_VIEW', progress: 10, message: '대상이 화면에 보이게 해 주세요', target: null });
+          else setCheck({ ...res, target: place.target });
+        }
       } catch {
         // 한 번 실패(409 단계 바뀜 · 네트워크)는 무시하고 다음 차례에 다시
       } finally {
@@ -272,7 +295,8 @@ export default function LessonScreen() {
     baselineSent.current = false;
     locateMisses.current = 0;
     weakCandidate.current = null;
-    setCheck(step?.capability === 'MANUAL_ONLY' ? MANUAL_READY : READY);
+    lastLocateAt.current = 0;
+    setCheck(autoCheck ? READY : MANUAL_READY);
     setResult(null);
     setMyFrame(null);
     setCameraReady(false);
@@ -378,7 +402,7 @@ export default function LessonScreen() {
 
   const retry = () => {
     setResult(null);
-    setCheck(step?.capability === 'MANUAL_ONLY' ? MANUAL_READY : { ...READY, message: '다시 한 번 해 볼까요?' });
+    setCheck(autoCheck ? { ...READY, message: '다시 한 번 해 볼까요?' } : MANUAL_READY);
   };
 
   const toggleBookmark = async () => {
