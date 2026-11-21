@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { api, errorMessage, isNetworkError, Skill } from '../../../src/api';
 import { POLL_INTERVAL } from '../../../src/api/config';
 import { Button } from '../../../src/components/Button';
@@ -115,6 +115,8 @@ export default function ReviewScreen() {
     }
   };
 
+  // 분석 중이면 3초마다 갱신 (단계 편집 화면으로 들어가 있는 동안은 쉰다)
+  const focused = useIsFocused();
   useInterval(
     () => {
       api
@@ -122,7 +124,7 @@ export default function ReviewScreen() {
         .then(setData)
         .catch(() => undefined);
     },
-    skill?.status === 'ANALYZING' && online ? POLL_INTERVAL : null,
+    skill?.status === 'ANALYZING' && online && focused ? POLL_INTERVAL : null,
   );
 
   const approve = async () => {

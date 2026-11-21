@@ -11,7 +11,7 @@ import { HomeHeader } from '../../../src/components/HomeHeader';
 import { Card, SegmentedTabs } from '../../../src/components/Layout';
 import { CardHeader } from '../../../src/components/Menu';
 import { Txt } from '../../../src/components/Txt';
-import { useAsync } from '../../../src/hooks/useAsync';
+import { useAsync, useRefocus } from '../../../src/hooks/useAsync';
 import { formatDate } from '../../../src/lib/labels';
 import { colors, space, themedStyles } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
@@ -23,13 +23,16 @@ export default function ReceivedHelpScreen() {
   const [tab, setTab] = useState<HelpRequestStatus>('UNANSWERED');
   const { data, error, loading, reload, setData } = useAsync(() => api.listReceivedHelpRequests(), []);
 
+  // 다른 화면에서 돌아오면 다시 불러온다 (처음 열 때는 위 useAsync가 불러온다)
+  const refocused = useRefocus();
   useFocusEffect(
     useCallback(() => {
+      if (!refocused()) return;
       api
         .listReceivedHelpRequests()
         .then(setData)
         .catch(() => undefined);
-    }, [setData]),
+    }, [setData, refocused]),
   );
 
   const items = (data ?? []).filter((h) => h.status === tab);

@@ -16,9 +16,11 @@ export function usePushNotifications() {
   const registered = useRef<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
 
-  // 토큰 등록: 같은 계정·같은 토큰이면 앱이 켜져 있는 동안 한 번만
+  // 토큰 등록: 같은 계정·같은 토큰이면 앱이 켜져 있는 동안 한 번만.
+  // 수행자 화면에 들어온 뒤에 한다 → 알림 권한 창이 로그인 직후 카메라 권한 화면과 겹치지 않게
+  const inPerformer = pathname.startsWith('/performer');
   useEffect(() => {
-    if (!user || user.role !== 'PERFORMER') return;
+    if (!user || user.role !== 'PERFORMER' || !inPerformer) return;
     let alive = true;
     (async () => {
       const token = await getExpoPushToken();
@@ -35,7 +37,7 @@ export function usePushNotifications() {
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [user, inPerformer]);
 
   useEffect(() => onHelpAnswerOpened(setPending), []);
 

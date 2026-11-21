@@ -355,6 +355,7 @@ export function checkToResult(c: AiCheck): LessonCheckResult | null {
     progress,
     message,
     confirmed,
+    rule: rule || null,
   });
   if (c.assist?.similar) return r('MANUAL', 85, 'AI가 보기에 완료 장면과 비슷해요');
   if (c.assist) return r('MANUAL', noChange ? 10 : 40, 'AI가 완료 장면과 비교하는 중');
@@ -369,7 +370,7 @@ export function checkToResult(c: AiCheck): LessonCheckResult | null {
 
 /** [다 했어요] 결과 → 결과 시트 (AI_API_GUIDE §6-2) */
 export function claimToResult(c: AiCheck): LessonVerifyResult {
-  if (c.confirmed) return { result: 'PASS', verifiedBy: 'AI', reason: null };
+  if (c.confirmed) return { result: 'PASS', verifiedBy: 'AI', reason: null, rule: c.evidence?.rule ?? null };
   const hint = c.hint?.message ?? null;
   if (c.status === 'MANUAL') return { result: 'RETRY', verifiedBy: 'AI', reason: 'MANUAL', hint, aiSimilar: !!c.assist?.similar };
   if (c.status === 'CHECK_ERROR') return { result: 'RETRY', verifiedBy: 'AI', reason: 'ERROR' };

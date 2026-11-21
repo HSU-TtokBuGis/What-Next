@@ -44,6 +44,7 @@ import { useAsync } from '../../../src/hooks/useAsync';
 import { useDeviceStill } from '../../../src/hooks/useDeviceStill';
 import { useFramePictureSize } from '../../../src/hooks/useFramePictureSize';
 import { useOnline } from '../../../src/hooks/useNetwork';
+import { discardFrame } from '../../../src/lib/frames';
 import { bookmarks, lessonProgress } from '../../../src/store/local';
 import { colors, iconSize, radius, size, space, themedStyles } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
@@ -162,6 +163,9 @@ export default function LessonScreen() {
     if (error instanceof ApiError && error.code === 'NOT_FOUND') lessonProgress.clear(skillId);
   }, [error, skillId]);
 
+  // [다 했어요] 때 찍은 사진은 결과 시트에 보여 준 뒤, 다른 사진으로 바뀌거나 화면을 떠나면 지운다
+  useEffect(() => () => discardFrame(myFrame), [myFrame]);
+
   // 단계가 바뀌거나 화면을 떠나면 읽어 주기를 멈춘다
   useEffect(() => {
     Speech.stop();
@@ -242,9 +246,10 @@ export default function LessonScreen() {
     const id = setInterval(async () => {
       if (checking.current || !device.isStill()) return;
       checking.current = true;
+      let shot: Awaited<ReturnType<typeof captureFrame>> = null;
       try {
         const stillAt = device.stillSince();
-        const shot = await captureFrame();
+        shot = await captureFrame();
         if (!shot || stopped) return;
         if (!baselineSent.current) {
           baselineSent.current = true;
@@ -260,7 +265,7 @@ export default function LessonScreen() {
         if (stopped || !res) return;
         // 서버가 통과를 확정했다 → 통과 시트
         if (res.confirmed) {
-          pass('AI');
+          pass('AI', res.rule);
           return;
         }
         if (!step.locatable) {
@@ -279,6 +284,8 @@ export default function LessonScreen() {
       } catch {
         // 한 번 실패(409 단계 바뀜 · 네트워크)는 무시하고 다음 차례에 다시
       } finally {
+        // 서버로 보낸 사진은 휴대폰 임시 폴더에 남기지 않는다 (0.5초마다 찍어서 금방 쌓인다)
+        discardFrame(shot?.uri);
         checking.current = false;
       }
     }, LESSON_CHECK_INTERVAL);
@@ -291,6 +298,7 @@ export default function LessonScreen() {
   }, [phase, lesson, step, index, cameraReady, askOpen, verifying, result, online, autoCheck, captureFrame, device]);
 
   const startTry = () => {
+    lesson?.event(index, 'lesson_try');
     lastTarget.current = null;
     baselineSent.current = false;
     locateMisses.current = 0;
@@ -303,13 +311,20 @@ export default function LessonScreen() {
     setPhase('try');
   };
 
-  const pass = (verifiedBy: 'AI' | 'MANUAL') => {
+  const pass = (verifiedBy: 'AI' | 'MANUAL', rule?: string | null) => {
     if (!step) return;
+    lesson?.event(index, 'lesson_pass', { kind: verifiedBy === 'AI' ? 'ai' : 'self', rule: rule ?? null });
     // 직접 확인은 서버에도 알린다 (실패해도 레슨은 계속)
     if (verifiedBy === 'MANUAL') lesson?.manualConfirm(index).catch(() => undefined);
     setRecords((r) => [...r.filter((x) => x.order !== step.order), { order: step.order, verifiedBy }]);
     setResult({ result: 'PASS', verifiedBy, reason: null });
     setPhase('pass');
+  };
+
+  /** 해보기 → [다시 보기]: 배우기 화면으로 */
+  const backToLearn = () => {
+    lesson?.event(index, 'lesson_back_to_learn');
+    setPhase('learn');
   };
 
   const cancelVerify = () => {
@@ -320,11 +335,15 @@ export default function LessonScreen() {
 
   const done = async () => {
     if (!skill || !step || !lesson) return;
+    lesson.event(index, 'lesson_claim');
     setVerifying(true);
     const controller = new AbortController();
     verifyCtl.current = controller;
     const shot = await captureFrame();
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) {
+      discardFrame(shot?.uri);
+      return;
+    }
     setMyFrame(shot?.uri ?? null);
     // 오프라인: AI 확인 없이 직접 비교로
     if (!online) {
@@ -335,7 +354,7 @@ export default function LessonScreen() {
     }
     try {
       const res = await lesson.verify(index, shot, controller.signal);
-      if (res.result === 'PASS') pass(res.verifiedBy);
+      if (res.result === 'PASS') pass(res.verifiedBy, res.rule);
       else {
         setVariant(
           res.reason === 'MANUAL'
@@ -401,6 +420,7 @@ export default function LessonScreen() {
   };
 
   const retry = () => {
+    lesson?.event(index, 'lesson_retry');
     setResult(null);
     setCheck(autoCheck ? { ...READY, message: '다시 한 번 해 볼까요?' } : MANUAL_READY);
   };
@@ -490,6 +510,7 @@ export default function LessonScreen() {
         Speech.stop();
         // 직접 그만두면 진행 기록도 지운다 (Figma: 진행 상황은 저장되지 않아요). 이어 하기는 앱이 갑자기 꺼졌을 때만 남는다
         lessonProgress.clear(skill.id);
+        lesson?.event(index, 'lesson_quit');
         router.back();
       }}
     />
@@ -631,7 +652,7 @@ export default function LessonScreen() {
           )}
           {/* 카메라 하단 도크: graphite 90% · 모서리 12 · 안쪽 16 */}
           <View style={styles.dock}>
-            <DockButton icon="rotate-ccw" label="다시 보기" onPress={() => setPhase('learn')} />
+            <DockButton icon="rotate-ccw" label="다시 보기" onPress={backToLearn} />
             <Pressable
               onPress={verifying ? cancelVerify : done}
               accessibilityRole="button"

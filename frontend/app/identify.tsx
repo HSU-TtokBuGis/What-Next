@@ -12,6 +12,7 @@ import { AppBar, Screen } from '../src/components/Layout';
 import { Icon } from '../src/components/Icon';
 import { Txt } from '../src/components/Txt';
 import { useFramePictureSize } from '../src/hooks/useFramePictureSize';
+import { discardFrame } from '../src/lib/frames';
 import { equipmentSelection } from '../src/store/selection';
 import { colors, space, themedStyles } from '../src/theme/tokens';
 import { useTheme } from '../src/theme/theme';
@@ -78,8 +79,9 @@ export default function IdentifyScreen() {
     setBusy(true);
     setFailure(null);
     setCandidates([]);
+    let shot: { uri: string; base64?: string } | undefined;
     try {
-      const shot = await camera.current.takePictureAsync({ quality: 0.6, base64: true, skipProcessing: true });
+      shot = await camera.current.takePictureAsync({ quality: 0.6, base64: true, skipProcessing: true });
       // 웹은 uri 자체가 data URL로 온다
       const base64 = shot?.base64 ?? (shot?.uri?.startsWith('data:') ? shot.uri : null);
       if (!base64) throw new Error('capture');
@@ -104,6 +106,8 @@ export default function IdentifyScreen() {
             : { title: '어떤 장비인지 알아보지 못했어요', description: '장비 전체가 보이게 정면에서 다시 비춰 주세요.' },
       );
     } finally {
+      // 서버로 보낸 사진은 휴대폰 임시 폴더에 남기지 않는다
+      discardFrame(shot?.uri);
       if (alive.current) setBusy(false);
     }
   }, [busy, choose]);

@@ -156,6 +156,8 @@ export type LessonCheckResult = {
   target?: TargetBox | null;
   /** 서버가 통과를 확정했다 → 통과 시트 */
   confirmed?: boolean;
+  /** AI 판정 규칙 이름 (evidence.rule). 통과 기록(lesson_pass)에 함께 보낸다 */
+  rule?: string | null;
 };
 
 /** 프레임 한 장: base64는 JPEG (data: 접두사가 있어도 된다) */
@@ -170,6 +172,8 @@ export type LessonVerifyResult = {
    * MANUAL: 사람이 확인하는 단계 · ERROR: 확인 요청이 실패함
    */
   reason: 'UNCONFIRMED' | 'NOT_STARTED' | 'MANUAL' | 'ERROR' | null;
+  /** AI 판정 규칙 이름 (evidence.rule). 통과 기록(lesson_pass)에 함께 보낸다 */
+  rule?: string | null;
   /** 서버의 잘못된 행동 안내 문구 (있을 때만) */
   hint?: string | null;
   /** 직접 확인 단계에서 AI도 완료 장면과 비슷하다고 봤는가 */

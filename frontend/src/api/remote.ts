@@ -31,14 +31,41 @@ import { hiddenRequests } from '../store/local';
 
 const enc = encodeURIComponent;
 
-const listApproved = () => request<AiSkillListItem[]>('GET', '/api/skills');
-
-async function skillInfos() {
-  const map = new Map<string, SkillInfo>();
-  for (const s of await listApproved()) {
-    map.set(s.skill_id, { title: s.title, equipmentName: s.equipment ?? '', steps: s.steps ?? [] });
+/**
+ * 승인된 작업 목록. 같은 순간에 여러 화면이 부르면(장비 목록 + 작업 목록 등) 요청 하나를 같이 쓴다.
+ * 응답이 오면 바로 잊는다 → 새로 부르면 항상 최신 목록 (전수자가 막 승인한 작업도 보인다)
+ */
+let approvedInFlight: Promise<AiSkillListItem[]> | null = null;
+function listApproved() {
+  if (!approvedInFlight) {
+    approvedInFlight = request<AiSkillListItem[]>('GET', '/api/skills').finally(() => {
+      approvedInFlight = null;
+    });
   }
-  return map;
+  return approvedInFlight;
+}
+
+/**
+ * 도움 요청 카드에 붙일 작업 제목·장비 이름·단계 번호.
+ * 탭 배지(30초마다)와 요청 목록이 자주 부르므로 30초 동안은 앞서 받은 목록을 다시 쓴다
+ * (제목·장비 이름은 거의 바뀌지 않고, 요청의 상태·답변은 매번 새로 받는다)
+ */
+const SKILL_INFO_TTL = 30_000;
+let skillInfoCache: { at: number; value: Promise<Map<string, SkillInfo>> } | null = null;
+function skillInfos() {
+  if (skillInfoCache && Date.now() - skillInfoCache.at < SKILL_INFO_TTL) return skillInfoCache.value;
+  const value = listApproved().then((list) => {
+    const map = new Map<string, SkillInfo>();
+    for (const s of list) map.set(s.skill_id, { title: s.title, equipmentName: s.equipment ?? '', steps: s.steps ?? [] });
+    return map;
+  });
+  const entry = { at: Date.now(), value };
+  skillInfoCache = entry;
+  // 실패한 결과는 다시 쓰지 않는다
+  value.catch(() => {
+    if (skillInfoCache === entry) skillInfoCache = null;
+  });
+  return value;
 }
 
 /** AI 서버 skill_id 규칙: 영문 소문자·숫자·_ 2~41자 */
