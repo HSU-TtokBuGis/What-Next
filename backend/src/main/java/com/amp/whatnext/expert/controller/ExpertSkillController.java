@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +21,11 @@ public class ExpertSkillController {
     @GetMapping("/api/expert/skills")
     public ResponseEntity<byte[]> getSkills() {
         return expertSkillService.getSkills().toResponseEntity();
+    }
+
+    @GetMapping("/api/expert/jobs/{jobId}")
+    public ResponseEntity<byte[]> getJob(@PathVariable("jobId") String jobId) {
+        return expertSkillService.getJob(jobId).toResponseEntity();
     }
 
     @PostMapping(path = "/api/expert/videos", consumes = {"video/mp4", "video/quicktime", "video/webm"})

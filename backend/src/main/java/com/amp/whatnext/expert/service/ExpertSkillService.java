@@ -19,6 +19,10 @@ public class ExpertSkillService {
         return aiClient.get("/api/expert/skills");
     }
 
+    public AiResponse getJob(String jobId) {
+        return aiClient.get("/api/expert/jobs/{jobId}", jobId);
+    }
+
     public AiResponse uploadVideo(
             String skillId, String title, String equipment,
             MediaType contentType, long contentLength, InputStream video
