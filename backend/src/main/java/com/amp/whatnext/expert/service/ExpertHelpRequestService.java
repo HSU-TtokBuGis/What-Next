@@ -17,4 +17,8 @@ public class ExpertHelpRequestService {
     public AiResponse getAllRequests() {
         return aiClient.get("/api/expert/requests/all");
     }
+
+    public AiResponse answerRequest(String requestId, byte[] body) {
+        return aiClient.postJson("/api/expert/requests/{rid}/answer", body, requestId);
+    }
 }
