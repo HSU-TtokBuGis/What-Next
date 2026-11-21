@@ -30,6 +30,11 @@ public class ExpertUploadController {
         return expertUploadService.getUploadStatus(uploadId).toResponseEntity();
     }
 
+    @PostMapping("/{uploadId}/complete")
+    public ResponseEntity<byte[]> completeUpload(@PathVariable("uploadId") String uploadId, @RequestBody byte[] body) {
+        return expertUploadService.completeUpload(uploadId, body).toResponseEntity();
+    }
+
     @PostMapping("/{uploadId}/parts/{partNumber}")
     public ResponseEntity<byte[]> uploadPart(
             @PathVariable String uploadId, @PathVariable String partNumber, HttpServletRequest request

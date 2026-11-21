@@ -22,6 +22,10 @@ public class ExpertUploadService {
         return aiClient.get("/api/expert/uploads/{uploadId}", uploadId);
     }
 
+    public AiResponse completeUpload(String uploadId, byte[] body) {
+        return aiClient.postJson(AiClient.Timeout.UPLOAD, "/api/expert/uploads/{uploadId}/complete", body, uploadId);
+    }
+
     public AiResponse uploadPart(
             String uploadId, String partNumber, MediaType contentType, long contentLength, InputStream body
     ) {
