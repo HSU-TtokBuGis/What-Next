@@ -1,10 +1,12 @@
 package com.amp.whatnext.expert.controller;
 
 import com.amp.whatnext.expert.service.ExpertSkillService;
+import com.amp.whatnext.global.security.AuthUser;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,13 +38,14 @@ public class ExpertSkillController {
 
     @PostMapping(path = "/api/expert/videos", consumes = {"video/mp4", "video/quicktime", "video/webm"})
     public ResponseEntity<byte[]> uploadVideo(
+            @AuthenticationPrincipal AuthUser authUser,
             @RequestParam("skill_id") String skillId,
             @RequestParam(value = "title", required = false) String title,
             @RequestParam(value = "equipment", required = false) String equipment,
             HttpServletRequest request
     ) throws IOException {
         return expertSkillService.uploadVideo(
-                skillId, title, equipment, MediaType.parseMediaType(request.getContentType()),
+                authUser, skillId, title, equipment, MediaType.parseMediaType(request.getContentType()),
                 request.getContentLengthLong(), request.getInputStream()
         ).toResponseEntity();
     }

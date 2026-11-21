@@ -1,5 +1,6 @@
 package com.amp.whatnext.expert.service;
 
+import com.amp.whatnext.global.security.AuthUser;
 import com.amp.whatnext.infra.ai.AiClient;
 import com.amp.whatnext.infra.ai.AiResponse;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class ExpertSkillService {
     private static final byte[] EMPTY_JSON = "{}".getBytes(StandardCharsets.UTF_8);
 
     private final AiClient aiClient;
+    private final ExpertWorkRecorder expertWorkRecorder;
 
     public AiResponse getSkills() {
         return aiClient.get("/api/expert/skills");
@@ -31,7 +33,7 @@ public class ExpertSkillService {
     }
 
     public AiResponse uploadVideo(
-            String skillId, String title, String equipment,
+            AuthUser authUser, String skillId, String title, String equipment,
             MediaType contentType, long contentLength, InputStream video
     ) {
         Map<String, String> query = new LinkedHashMap<>();
@@ -42,7 +44,9 @@ public class ExpertSkillService {
         if (equipment != null) {
             query.put("equipment", equipment);
         }
-        return aiClient.postStream("/api/expert/videos", query, contentType, contentLength, video);
+        AiResponse response = aiClient.postStream("/api/expert/videos", query, contentType, contentLength, video);
+        expertWorkRecorder.recordUpload(authUser, response);
+        return response;
     }
 
     public AiResponse getReview(String skillId) {
