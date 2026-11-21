@@ -1,7 +1,8 @@
 // 실제 서버 구현.
 // - 로그인·회원가입·조직: 백엔드 자체 API (docs/API.md)
 // - 그 밖의 /api/*: 팀 AI 서버 경로 (ai/AI_API_GUIDE.md). 백엔드가 그대로 중계한다.
-// AI 서버는 사람을 모르기 때문에, 내가 올린 영상(job)과 내가 보낸 도움 요청은 백엔드가 기록하기 전까지 이 휴대폰에 기억한다.
+// AI 서버는 사람을 모른다. 내가 보낸 도움 요청은 백엔드가 기록하고(/api/performer/requests),
+// 내가 올린 영상(job)은 백엔드가 기록하기 전까지 이 휴대폰에 기억한다.
 
 import {
   equipmentOf,
@@ -26,7 +27,7 @@ import { ApiError } from './errors';
 import { request, uploadFile } from './http';
 import { createLesson } from './lesson';
 import type { Equipment, Skill, SkillSummary, StepEdit } from './types';
-import { hiddenRequests, myJobs, myRequests, type MyJob } from '../store/local';
+import { hiddenRequests, myJobs, type MyJob } from '../store/local';
 
 const enc = encodeURIComponent;
 
@@ -210,26 +211,13 @@ export const remoteApi: WhatNextApi = {
 
   // ── 도움 요청 ──
   listMyHelpRequests: async () => {
-    const [mine, hidden] = await Promise.all([myRequests.list(), hiddenRequests.list('PERFORMER')]);
-    const visible = mine.filter((r) => !hidden.includes(r.requestId));
+    // 백엔드가 내가 보낸 요청만 최신순으로 준다 (응답 모양은 AI 서버 요청 객체 그대로, 상태·답은 AI 서버 최신 값)
+    const [mine, hidden] = await Promise.all([request<AiRequest[]>('GET', '/api/performer/requests'), hiddenRequests.list('PERFORMER')]);
+    const visible = mine.filter((r) => !hidden.includes(r.request_id));
     if (!visible.length) return [];
-    const all = await request<AiRequest[]>('GET', '/api/expert/requests/all');
-    return visible.map((m) => {
-      const r = all.find((x) => x.request_id === m.requestId);
-      return {
-        id: m.requestId,
-        skillId: m.skillId,
-        skillTitle: m.skillTitle,
-        equipmentName: m.equipmentName,
-        stepOrder: m.stepOrder,
-        question: r?.question ?? m.question,
-        requesterName: '나',
-        status: r?.status === 'answered' ? 'ANSWERED' : 'UNANSWERED',
-        answer: r?.answer ?? null,
-        createdAt: m.createdAt,
-        answeredAt: r?.answered_at ? new Date(r.answered_at * 1000).toISOString() : null,
-      };
-    });
+    // 작업 제목·장비 이름·단계 번호는 승인된 작업 목록에서 찾는다
+    const infos = await skillInfos();
+    return visible.map((r) => helpFromRequest(r, infos.get(r.skill_id), '나'));
   },
 
   listReceivedHelpRequests: async () => {

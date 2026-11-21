@@ -16,8 +16,7 @@ import { TIMEOUT } from './config';
 import type { LessonApi } from './contract';
 import { ApiError } from './errors';
 import { request } from './http';
-import type { AskResult, LessonFrame, Skill } from './types';
-import { myRequests } from '../store/local';
+import type { LessonFrame, Skill } from './types';
 
 const withPrefix = (b64: string) => (b64.startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`);
 
@@ -83,20 +82,6 @@ export function createLesson(skill: Skill): LessonApi {
 
   const stepOrderOf = (stepId: string | undefined) => skill.steps.find((s) => s.stepId === stepId)?.order ?? null;
 
-  /** 전수자에게 전달된 질문은 '보낸 도움 요청'에 남긴다 (백엔드가 기록하기 전까지 이 휴대폰에) */
-  async function remember(index: number, question: string, res: AskResult) {
-    if (!res.requestId) return;
-    await myRequests.add({
-      requestId: res.requestId,
-      skillId: skill.id,
-      skillTitle: skill.title,
-      equipmentName: skill.equipment.name,
-      stepOrder: stepAt(index).order,
-      question,
-      createdAt: new Date().toISOString(),
-    });
-  }
-
   return {
     async baseline(index, frame) {
       await call(index, (s) =>
@@ -149,16 +134,14 @@ export function createLesson(skill: Skill): LessonApi {
       const res = await call(index, (s) =>
         request<AiAnswer>('POST', `/api/sessions/${s}/ask`, { body: { question }, timeout: TIMEOUT.ask, signal }),
       );
-      const result = answerToResult(res, stepOrderOf);
-      await remember(index, question, result);
-      return result;
+      // 전수자에게 전달된 질문은 백엔드가 '보낸 도움 요청'으로 기록한다
+      return answerToResult(res, stepOrderOf);
     },
 
     async escalate(index, question) {
       const res = await call(index, (s) => request<AiAnswer>('POST', `/api/sessions/${s}/escalate`, { body: { question } }));
-      const result = answerToResult(res, stepOrderOf);
-      await remember(index, question, result);
-      return result;
+      // 전수자에게 전달된 질문은 백엔드가 '보낸 도움 요청'으로 기록한다
+      return answerToResult(res, stepOrderOf);
     },
 
     async answers() {
