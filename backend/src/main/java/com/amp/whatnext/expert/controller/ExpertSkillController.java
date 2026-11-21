@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,6 +24,16 @@ public class ExpertSkillController {
         return expertSkillService.getSkills().toResponseEntity();
     }
 
+    @GetMapping("/api/expert/jobs/{jobId}")
+    public ResponseEntity<byte[]> getJob(@PathVariable("jobId") String jobId) {
+        return expertSkillService.getJob(jobId).toResponseEntity();
+    }
+
+    @PostMapping("/api/expert/jobs/{jobId}/retry")
+    public ResponseEntity<byte[]> retryJob(@PathVariable("jobId") String jobId) {
+        return expertSkillService.retryJob(jobId).toResponseEntity();
+    }
+
     @PostMapping(path = "/api/expert/videos", consumes = {"video/mp4", "video/quicktime", "video/webm"})
     public ResponseEntity<byte[]> uploadVideo(
             @RequestParam("skill_id") String skillId,
@@ -33,5 +45,20 @@ public class ExpertSkillController {
                 skillId, title, equipment, MediaType.parseMediaType(request.getContentType()),
                 request.getContentLengthLong(), request.getInputStream()
         ).toResponseEntity();
+    }
+
+    @GetMapping("/api/expert/skills/{id}/review")
+    public ResponseEntity<byte[]> getReview(@PathVariable("id") String skillId) {
+        return expertSkillService.getReview(skillId).toResponseEntity();
+    }
+
+    @PostMapping("/api/expert/skills/{id}/edits")
+    public ResponseEntity<byte[]> editDraft(@PathVariable("id") String skillId, @RequestBody byte[] body) {
+        return expertSkillService.editDraft(skillId, body).toResponseEntity();
+    }
+
+    @PostMapping("/api/expert/skills/{id}/approve")
+    public ResponseEntity<byte[]> approveDraft(@PathVariable("id") String skillId, @RequestBody byte[] body) {
+        return expertSkillService.approveDraft(skillId, body).toResponseEntity();
     }
 }
