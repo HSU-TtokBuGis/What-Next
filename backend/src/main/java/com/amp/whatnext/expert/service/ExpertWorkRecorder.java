@@ -51,4 +51,12 @@ public class ExpertWorkRecorder {
                 organizationRepository.getReferenceById(authUser.organizationId())
         ));
     }
+
+    @Transactional
+    public void recordRetry(AuthUser authUser, String previousJobId, AiResponse response) {
+        if (HttpStatusCode.valueOf(response.statusCode()).is2xxSuccessful()
+                && expertWorkRepository.existsByUserIdAndJobId(authUser.userId(), previousJobId)) {
+            recordUpload(authUser, response);
+        }
+    }
 }

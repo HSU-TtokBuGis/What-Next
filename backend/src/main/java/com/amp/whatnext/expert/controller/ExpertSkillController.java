@@ -32,8 +32,8 @@ public class ExpertSkillController {
     }
 
     @PostMapping("/api/expert/jobs/{jobId}/retry")
-    public ResponseEntity<byte[]> retryJob(@PathVariable("jobId") String jobId) {
-        return expertSkillService.retryJob(jobId).toResponseEntity();
+    public ResponseEntity<byte[]> retryJob(@AuthenticationPrincipal AuthUser authUser, @PathVariable("jobId") String jobId) {
+        return expertSkillService.retryJob(authUser, jobId).toResponseEntity();
     }
 
     @PostMapping(path = "/api/expert/videos", consumes = {"video/mp4", "video/quicktime", "video/webm"})

@@ -28,8 +28,10 @@ public class ExpertSkillService {
         return aiClient.get("/api/expert/jobs/{jobId}", jobId);
     }
 
-    public AiResponse retryJob(String jobId) {
-        return aiClient.postJson("/api/expert/jobs/{jobId}/retry", EMPTY_JSON, jobId);
+    public AiResponse retryJob(AuthUser authUser, String jobId) {
+        AiResponse response = aiClient.postJson("/api/expert/jobs/{jobId}/retry", EMPTY_JSON, jobId);
+        expertWorkRecorder.recordRetry(authUser, jobId, response);
+        return response;
     }
 
     public AiResponse uploadVideo(
