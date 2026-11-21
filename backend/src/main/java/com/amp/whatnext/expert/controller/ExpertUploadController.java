@@ -1,12 +1,17 @@
 package com.amp.whatnext.expert.controller;
 
 import com.amp.whatnext.expert.service.ExpertUploadService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.io.IOException;
 
 @RestController
 @RequiredArgsConstructor
@@ -17,5 +22,18 @@ public class ExpertUploadController {
     @PostMapping
     public ResponseEntity<byte[]> startUpload(@RequestBody byte[] body) {
         return expertUploadService.startUpload(body).toResponseEntity();
+    }
+
+    @PostMapping("/{uploadId}/parts/{partNumber}")
+    public ResponseEntity<byte[]> uploadPart(
+            @PathVariable String uploadId, @PathVariable String partNumber, HttpServletRequest request
+    ) throws IOException {
+        String contentType = request.getContentType();
+        MediaType mediaType = contentType == null
+                ? MediaType.APPLICATION_OCTET_STREAM
+                : MediaType.parseMediaType(contentType);
+        return expertUploadService.uploadPart(
+                uploadId, partNumber, mediaType, request.getContentLengthLong(), request.getInputStream()
+        ).toResponseEntity();
     }
 }
