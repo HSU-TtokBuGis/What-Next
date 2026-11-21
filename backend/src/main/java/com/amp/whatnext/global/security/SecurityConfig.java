@@ -4,6 +4,7 @@ import com.amp.whatnext.global.exception.BaseException;
 import com.amp.whatnext.global.response.code.ErrorResponseCode;
 import com.amp.whatnext.global.security.jwt.JwtAuthenticationFilter;
 import com.amp.whatnext.global.security.jwt.JwtProvider;
+import com.amp.whatnext.user.entity.Role;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,6 +45,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
+                        .requestMatchers("/api/performer/**").hasRole(Role.PERFORMER.name())
                         .anyRequest().authenticated())
                 .exceptionHandling(handler -> handler
                         .authenticationEntryPoint((request, response, exception) -> exceptionResolver.resolveException(
