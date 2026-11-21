@@ -48,4 +48,8 @@ public class ExpertSkillService {
     public AiResponse getReview(String skillId) {
         return aiClient.get("/api/expert/skills/{id}/review", skillId);
     }
+
+    public AiResponse editDraft(String skillId, byte[] body) {
+        return aiClient.postJson("/api/expert/skills/{id}/edits", body, skillId);
+    }
 }

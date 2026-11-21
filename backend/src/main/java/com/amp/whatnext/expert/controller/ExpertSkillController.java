@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -49,5 +50,10 @@ public class ExpertSkillController {
     @GetMapping("/api/expert/skills/{id}/review")
     public ResponseEntity<byte[]> getReview(@PathVariable("id") String skillId) {
         return expertSkillService.getReview(skillId).toResponseEntity();
+    }
+
+    @PostMapping("/api/expert/skills/{id}/edits")
+    public ResponseEntity<byte[]> editDraft(@PathVariable("id") String skillId, @RequestBody byte[] body) {
+        return expertSkillService.editDraft(skillId, body).toResponseEntity();
     }
 }
