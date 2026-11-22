@@ -24,12 +24,11 @@ import {
 import { TIMEOUT } from './config';
 import type { WhatNextApi } from './contract';
 import { ApiError } from './errors';
-import { request, uploadFile } from './http';
+import { request } from './http';
+import { uploadVideo } from './upload';
 import { createLesson } from './lesson';
 import type { Equipment, Skill, SkillSummary, StepEdit } from './types';
 import { hiddenRequests } from '../store/local';
-
-const enc = encodeURIComponent;
 
 /**
  * 승인된 작업 목록. 같은 순간에 여러 화면이 부르면(장비 목록 + 작업 목록 등) 요청 하나를 같이 쓴다.
@@ -146,9 +145,12 @@ export const remoteApi: WhatNextApi = {
   // ── 전수자 ──
   createSkill: async (input, onProgress, signal) => {
     const skillId = newSkillId();
-    const path = `/api/expert/videos?skill_id=${skillId}&title=${enc(input.title)}&equipment=${enc(input.equipmentName)}`;
-    // 백엔드가 업로드 성공 시 job과 올린 사람을 기록한다 (내 작업 목록)
-    const job = await uploadFile<AiJob>(path, input.videoUri, videoType(input.videoUri), onProgress, signal);
+    // 400 MB가 넘으면 나눠 올린다 (src/api/upload.ts). 백엔드가 업로드 성공 시 job과 올린 사람을 기록한다 (내 작업 목록)
+    const job = await uploadVideo(
+      { skillId, title: input.title, equipmentName: input.equipmentName, uri: input.videoUri, contentType: videoType(input.videoUri) },
+      onProgress,
+      signal,
+    );
     return summaryFromJob(job, { skillId, title: input.title, equipmentName: input.equipmentName, createdAt: new Date().toISOString() });
   },
 

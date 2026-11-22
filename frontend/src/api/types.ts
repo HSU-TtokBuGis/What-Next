@@ -161,7 +161,14 @@ export type LessonCheckResult = {
 };
 
 /** 프레임 한 장: base64는 JPEG (data: 접두사가 있어도 된다) */
-export type LessonFrame = { base64: string; width?: number; height?: number };
+export type LessonFrame = {
+  base64: string;
+  width?: number;
+  height?: number;
+  /** 찍은 시각(ms) · 찍는 데 걸린 시간(ms): AI 서버 실험 로그용 실기기 속도 기록 (판정과 무관, AI_API_GUIDE §5-5 meta) */
+  capturedAt?: number;
+  captureMs?: number;
+};
 
 export type LessonVerifyResult = {
   result: 'PASS' | 'RETRY';

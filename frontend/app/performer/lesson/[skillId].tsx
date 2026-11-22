@@ -187,8 +187,10 @@ export default function LessonScreen() {
     if (!camera.current || !cameraReady || !frame.settled) return null;
     try {
       // 셔터음·애니메이션 없이 프레임 1장 (서버 분석용, 단말에 남기지 않음). 서버 권장: JPEG 품질 0.8 정도
+      const startedAt = Date.now();
       const pic = await camera.current.takePictureAsync({ quality: 0.6, base64: true, skipProcessing: true, shutterSound: false });
       if (!pic) return null;
+      const capturedAt = Date.now();
       if (pic.width && pic.height) {
         // 화면은 세로 고정 → 사진이 가로로 저장돼도 세로로 세운 크기로 맞춘다
         frameSize.current = { w: Math.min(pic.width, pic.height), h: Math.max(pic.width, pic.height) };
@@ -196,7 +198,14 @@ export default function LessonScreen() {
       // 웹은 uri 자체가 data URL로 온다
       const base64 = pic.base64 ?? (pic.uri?.startsWith('data:') ? pic.uri : null);
       if (!base64) return null;
-      return { uri: pic.uri, base64, width: frameSize.current?.w, height: frameSize.current?.h };
+      return {
+        uri: pic.uri,
+        base64,
+        width: frameSize.current?.w,
+        height: frameSize.current?.h,
+        capturedAt,
+        captureMs: capturedAt - startedAt,
+      };
     } catch {
       return null;
     }

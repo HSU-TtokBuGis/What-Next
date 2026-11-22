@@ -97,55 +97,72 @@ export async function request<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/** 업로드처럼 request()를 거치지 않는 요청이 붙일 로그인 헤더 */
+export function authHeaders(): Record<string, string> {
+  return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+}
+
+/** 업로드처럼 request()를 거치지 않는 요청의 실패 응답 → ApiError (401이면 로그인 만료 처리도 한다) */
+export function failedResponse(status: number, bodyText: string | null | undefined, fallback = '업로드에 실패했어요.') {
+  let body: any = null;
+  try {
+    body = bodyText ? JSON.parse(bodyText) : null;
+  } catch {
+    // 본문이 JSON이 아니면(예: 터널의 413 HTML) 상태 코드로만 판단
+  }
+  const err = parseError(status, body);
+  if (!err.message) err.message = fallback;
+  notifyUnauthorized(err);
+  return err;
+}
+
 /**
- * 영상 업로드: 본문 = 파일 bytes 그대로 (AI 서버 POST /api/expert/videos, JSON·multipart 아님).
- * fetch는 업로드 진행률을 주지 않아서 XMLHttpRequest를 쓴다. 파일은 fetch(uri).blob()으로 열어
- * 메모리에 다 읽지 않고 네이티브에서 바로 보낸다.
+ * 웹 업로드: 본문 = Blob(또는 그 조각) bytes 그대로 (JSON·multipart 아님).
+ * fetch는 업로드 진행률을 주지 않아서 XMLHttpRequest를 쓴다. onSent: 지금까지 보낸 bytes.
+ * 휴대폰(iOS·Android)은 src/api/upload.ts가 파일을 디스크에서 바로 보내는 방식을 쓴다.
  */
-export async function uploadFile<T>(
+export function postBlob<T>(
   path: string,
-  fileUri: string,
+  blob: Blob,
   contentType: string,
-  onProgress?: (pct: number) => void,
+  onSent?: (bytes: number) => void,
   signal?: AbortSignal,
 ): Promise<T> {
-  if (signal?.aborted) throw new ApiError('CANCELLED', '업로드를 멈췄어요.');
-  let blob: Blob;
-  try {
-    blob = await (await fetch(fileUri)).blob();
-  } catch {
-    throw new ApiError('FILE', '영상 파일을 열지 못했어요.');
-  }
+  if (signal?.aborted) return Promise.reject(new ApiError('CANCELLED', '업로드를 멈췄어요.'));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     // [업로드 멈추기]: 전송을 끊고 CANCELLED로 끝낸다
-    signal?.addEventListener('abort', () => xhr.abort());
-    xhr.onabort = () => reject(new ApiError('CANCELLED', '업로드를 멈췄어요.'));
+    const abort = () => xhr.abort();
+    signal?.addEventListener('abort', abort);
+    const done = () => signal?.removeEventListener('abort', abort);
+    xhr.onabort = () => {
+      done();
+      reject(new ApiError('CANCELLED', '업로드를 멈췄어요.'));
+    };
     xhr.open('POST', `${API_BASE_URL}${path}`);
     xhr.timeout = TIMEOUT.upload;
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.setRequestHeader('Content-Type', contentType);
     if (authToken) xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
-    };
+    xhr.upload.onprogress = (e) => onSent?.(e.loaded);
     xhr.onload = () => {
-      let body: any = undefined;
-      try {
-        body = xhr.responseText ? JSON.parse(xhr.responseText) : undefined;
-      } catch {
-        body = undefined;
-      }
-      if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
-      else {
-        const err = parseError(xhr.status, body);
-        if (!err.message) err.message = '업로드에 실패했어요.';
-        notifyUnauthorized(err);
-        reject(err);
-      }
+      done();
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve((xhr.responseText ? JSON.parse(xhr.responseText) : undefined) as T);
+        } catch {
+          resolve(undefined as T);
+        }
+      } else reject(failedResponse(xhr.status, xhr.responseText));
     };
-    xhr.onerror = () => reject(new ApiError('NETWORK', '네트워크 오류'));
-    xhr.ontimeout = () => reject(new ApiError('TIMEOUT', '업로드 시간 초과'));
+    xhr.onerror = () => {
+      done();
+      reject(new ApiError('NETWORK', '네트워크 오류'));
+    };
+    xhr.ontimeout = () => {
+      done();
+      reject(new ApiError('TIMEOUT', '업로드 시간 초과'));
+    };
     xhr.send(blob);
   });
 }
