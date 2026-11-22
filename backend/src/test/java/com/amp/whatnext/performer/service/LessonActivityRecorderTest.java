@@ -4,6 +4,7 @@ import com.amp.whatnext.global.security.AuthUser;
 import com.amp.whatnext.infra.ai.AiResponse;
 import com.amp.whatnext.performer.entity.HelpRequest;
 import com.amp.whatnext.performer.entity.LessonSession;
+import com.amp.whatnext.performer.event.HelpRequestCreatedEvent;
 import com.amp.whatnext.performer.repository.HelpRequestRepository;
 import com.amp.whatnext.performer.repository.LessonSessionRepository;
 import com.amp.whatnext.user.entity.Role;
@@ -12,6 +13,7 @@ import com.amp.whatnext.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
@@ -29,6 +31,7 @@ class LessonActivityRecorderTest {
     private final UserRepository userRepository = mock(UserRepository.class);
     private final LessonSessionRepository lessonSessionRepository = mock(LessonSessionRepository.class);
     private final HelpRequestRepository helpRequestRepository = mock(HelpRequestRepository.class);
+    private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
     private final User user = mock(User.class);
 
     private LessonActivityRecorder recorder;
@@ -36,8 +39,8 @@ class LessonActivityRecorderTest {
     @BeforeEach
     void setUp() {
         when(userRepository.getReferenceById(PERFORMER.userId())).thenReturn(user);
-        recorder = new LessonActivityRecorder(
-                JsonMapper.builder().build(), userRepository, lessonSessionRepository, helpRequestRepository);
+        recorder = new LessonActivityRecorder(JsonMapper.builder().build(),
+                userRepository, lessonSessionRepository, helpRequestRepository, eventPublisher);
     }
 
     @Test
@@ -74,6 +77,29 @@ class LessonActivityRecorderTest {
         assertThat(saved.getValue().getStepId()).isEqualTo("s02");
         assertThat(saved.getValue().getQuestion()).isEqualTo("보증기간은 얼마나 돼요?");
         assertThat(saved.getValue().getUser()).isSameAs(user);
+    }
+
+    @Test
+    void 처음_생긴_도움_요청이면_전수자_알림_이벤트를_발행한다() {
+        when(helpRequestRepository.existsByAiRequestId("q-7d269bbd84")).thenReturn(false);
+
+        recorder.recordEscalation(PERFORMER, ok("""
+                {"status": "NEEDS_EXPERT", "request_id": "q-7d269bbd84", "skill_id": "buds_auto",
+                 "question": "보증기간은 얼마나 돼요?"}"""));
+
+        verify(eventPublisher).publishEvent(new HelpRequestCreatedEvent("q-7d269bbd84", "보증기간은 얼마나 돼요?", 1L));
+    }
+
+    @Test
+    void 다른_수행자가_이미_보낸_요청에_묶이면_기록만_하고_다시_알리지_않는다() {
+        when(helpRequestRepository.existsByAiRequestId("q-7d269bbd84")).thenReturn(true);
+
+        recorder.recordEscalation(PERFORMER, ok("""
+                {"status": "NEEDS_EXPERT", "request_id": "q-7d269bbd84", "skill_id": "buds_auto",
+                 "question": "보증기간은 얼마나 돼요?"}"""));
+
+        verify(helpRequestRepository).save(any());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     @Test
