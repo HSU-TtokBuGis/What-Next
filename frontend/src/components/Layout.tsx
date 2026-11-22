@@ -309,10 +309,6 @@ export function SegmentedTabs<T extends string>({
   );
 }
 
-export function Divider() {
-  return <View style={styles.divider} />;
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     flex: { flex: 1 },
@@ -369,6 +365,5 @@ const styles = themedStyles(() =>
     segmentItem: { flex: 1, paddingTop: space.xs, alignItems: 'stretch' },
     segmentBar: { position: 'absolute', left: 0, right: 0, top: 44, height: 4, backgroundColor: 'transparent' },
     segmentActive: { backgroundColor: colors.lime200 },
-    divider: { height: 1, backgroundColor: colors.line },
   }),
 );

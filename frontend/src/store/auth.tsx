@@ -30,12 +30,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(KEY);
-        if (raw) {
-          const saved = JSON.parse(raw) as Session;
+        const saved = raw ? (JSON.parse(raw) as Session) : null;
+        if (saved?.token && saved.user?.id) {
           setAuthToken(saved.token);
           setStorageUser(saved.user.id);
           setSession(saved);
         }
+      } catch {
+        // 저장된 로그인 정보가 깨졌으면 지우고 로그인 화면부터 (앱이 멈추지 않게)
+        await AsyncStorage.removeItem(KEY).catch(() => undefined);
       } finally {
         setReady(true);
       }

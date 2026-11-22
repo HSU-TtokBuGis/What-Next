@@ -22,30 +22,24 @@ export default function ReceivedHelpScreen() {
   // 테마(라이트·다크)가 바뀌면 이 화면을 새 색으로 다시 그린다
   useTheme();
   const [tab, setTab] = useState<HelpRequestStatus>('UNANSWERED');
-  const { data, error, loading, reload, setData } = useAsync(() => api.listReceivedHelpRequests(), []);
+  const { data, error, loading, reload, refresh, setData } = useAsync(() => api.listReceivedHelpRequests(), []);
 
   // 다른 화면에서 돌아오면 다시 불러온다 (처음 열 때는 위 useAsync가 불러온다)
   const refocused = useRefocus();
   useFocusEffect(
     useCallback(() => {
       if (!refocused()) return;
-      api
-        .listReceivedHelpRequests()
-        .then(setData)
-        .catch(() => undefined);
-    }, [setData, refocused]),
+      refresh();
+    }, [refresh, refocused]),
   );
 
   // 이 화면을 보고 있는 동안 새 도움 요청 알림이 오면 바로 다시 불러온다
   useEffect(
     () =>
       onHelpNotificationReceived(() => {
-        api
-          .listReceivedHelpRequests()
-          .then(setData)
-          .catch(() => undefined);
+        refresh();
       }),
-    [setData],
+    [refresh],
   );
 
   const items = (data ?? []).filter((h) => h.status === tab);

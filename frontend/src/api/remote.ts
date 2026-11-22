@@ -24,7 +24,7 @@ import {
 import { TIMEOUT } from './config';
 import type { WhatNextApi } from './contract';
 import { ApiError } from './errors';
-import { request } from './http';
+import { request, seg } from './http';
 import { uploadVideo } from './upload';
 import { createLesson } from './lesson';
 import type { Equipment, Skill, SkillSummary, StepEdit } from './types';
@@ -84,7 +84,7 @@ function videoType(uri: string) {
 const listWorks = () => request<AiWork[]>('GET', '/api/expert/works');
 
 async function review(id: string): Promise<Skill> {
-  const r = await request<AiReview>('GET', `/api/expert/skills/${id}/review`);
+  const r = await request<AiReview>('GET', `/api/expert/skills/${seg(id)}/review`);
   return skillFromReview(r, null);
 }
 
@@ -101,7 +101,7 @@ function toAiEdit(e: StepEdit) {
 }
 
 async function postEdits(id: string, body: Record<string, unknown>): Promise<Skill> {
-  const r = await request<AiReview>('POST', `/api/expert/skills/${id}/edits`, { body });
+  const r = await request<AiReview>('POST', `/api/expert/skills/${seg(id)}/edits`, { body });
   return skillFromReview(r, null);
 }
 
@@ -186,13 +186,13 @@ export const remoteApi: WhatNextApi = {
   },
   approveSkill: async (id) => {
     // 승인 전에 서버가 자체 검사를 돈다(약 5초). 전수자가 승인 확인에서 완료 기준을 확인했다는 뜻으로 criteria_confirmed를 보낸다
-    await request('POST', `/api/expert/skills/${id}/approve`, { body: { criteria_confirmed: true }, timeout: TIMEOUT.approve });
+    await request('POST', `/api/expert/skills/${seg(id)}/approve`, { body: { criteria_confirmed: true }, timeout: TIMEOUT.approve });
   },
   reanalyzeSkill: async (id) => {
     const work = (await listWorks()).find((w) => w.skillId === id);
     if (!work) throw new ApiError('NOT_FOUND', '다시 분석할 영상을 찾지 못했어요.', 404);
     // 백엔드가 새 job을 내 작업으로 기록한다
-    const next = await request<AiJob>('POST', `/api/expert/jobs/${work.jobId}/retry`);
+    const next = await request<AiJob>('POST', `/api/expert/jobs/${seg(work.jobId)}/retry`);
     return summaryFromJob(next, {
       skillId: id,
       title: work.title ?? '',
@@ -205,10 +205,10 @@ export const remoteApi: WhatNextApi = {
   listApprovedSkills: async (equipmentId) => (await listApproved()).filter((s) => (s.equipment ?? '') === equipmentId).map(summaryFromList),
 
   getLesson: async (skillId) => {
-    const s = await request<AiSkillListItem>('GET', `/api/skills/${skillId}`);
+    const s = await request<AiSkillListItem>('GET', `/api/skills/${seg(skillId)}`);
     // 레슨을 시작할 때 모든 단계를 한 번에 받아 둔다 → 다음 단계는 바로 표시 (NFR-P04)
     const steps = await Promise.all(
-      (s.steps ?? []).map((st) => request<AiLessonStep>('GET', `/api/skills/${skillId}/steps/${st.step_id}`)),
+      (s.steps ?? []).map((st) => request<AiLessonStep>('GET', `/api/skills/${seg(skillId)}/steps/${seg(st.step_id)}`)),
     );
     return {
       ...summaryFromList(s),
@@ -243,7 +243,7 @@ export const remoteApi: WhatNextApi = {
   },
 
   answerHelpRequest: async (h, answer) => {
-    const res = await request<{ request: AiRequest }>('POST', `/api/expert/requests/${h.id}/answer`, {
+    const res = await request<{ request: AiRequest }>('POST', `/api/expert/requests/${seg(h.id)}/answer`, {
       body: { skill_id: h.skillId, answer },
     });
     return {

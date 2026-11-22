@@ -5,7 +5,10 @@ export type AsyncState<T> = {
   data: T | undefined;
   error: unknown;
   loading: boolean;
+  /** 로딩 표시와 함께 다시 불러오기 (처음 열 때 · [다시 시도] · 당겨서 새로고침) */
   reload: () => Promise<void>;
+  /** 화면은 그대로 두고 조용히 다시 불러오기 (화면 복귀 · 주기 갱신 · 알림). 실패하면 이전 데이터를 그대로 둔다 */
+  refresh: () => Promise<void>;
   setData: (d: T) => void;
 };
 
@@ -15,20 +18,40 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList = []): As
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const alive = useRef(true);
+  // 요청 번호: 늦게 도착한 앞 요청의 응답이 더 새로운 응답을 덮어쓰지 않게 마지막 요청의 결과만 쓴다
+  const seq = useRef(0);
+  const reloading = useRef(false);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(fn, deps);
 
   const reload = useCallback(async () => {
+    const my = ++seq.current;
+    reloading.current = true;
     setLoading(true);
     setError(null);
     try {
       const d = await run();
-      if (alive.current) setData(d);
+      if (alive.current && my === seq.current) setData(d);
     } catch (e) {
-      if (alive.current) setError(e);
+      if (alive.current && my === seq.current) setError(e);
     } finally {
-      if (alive.current) setLoading(false);
+      if (my === seq.current) {
+        reloading.current = false;
+        if (alive.current) setLoading(false);
+      }
+    }
+  }, [run]);
+
+  const refresh = useCallback(async () => {
+    // 로딩 표시와 함께 불러오는 중이면 그 결과를 기다린다 (같은 요청을 겹쳐 보내지 않게)
+    if (reloading.current) return;
+    const my = ++seq.current;
+    try {
+      const d = await run();
+      if (alive.current && my === seq.current) setData(d);
+    } catch {
+      // 조용히 실패: 이전 데이터 유지
     }
   }, [run]);
 
@@ -40,7 +63,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList = []): As
     };
   }, [reload]);
 
-  return { data, error, loading, reload, setData };
+  return { data, error, loading, reload, refresh, setData };
 }
 
 /**

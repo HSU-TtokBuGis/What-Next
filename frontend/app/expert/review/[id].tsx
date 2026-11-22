@@ -23,7 +23,7 @@ export default function ReviewScreen() {
   useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const online = useOnline();
-  const { data: skill, error, loading, reload, setData } = useAsync(() => api.getSkill(id), [id]);
+  const { data: skill, error, loading, reload, refresh, setData } = useAsync(() => api.getSkill(id), [id]);
   const [confirm, setConfirm] = useState(false);
   const [approving, setApproving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -119,10 +119,7 @@ export default function ReviewScreen() {
   const focused = useIsFocused();
   useInterval(
     () => {
-      api
-        .getSkill(id)
-        .then(setData)
-        .catch(() => undefined);
+      refresh();
     },
     skill?.status === 'ANALYZING' && online && focused ? POLL_INTERVAL : null,
   );
