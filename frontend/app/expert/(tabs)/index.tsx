@@ -25,7 +25,7 @@ export default function MySkillsScreen() {
   // 테마(라이트·다크)가 바뀌면 이 화면을 새 색으로 다시 그린다
   useTheme();
   const online = useOnline();
-  const { data, error, loading, reload, setData } = useAsync(() => api.listMySkills(), []);
+  const { data, error, loading, reload, refresh } = useAsync(() => api.listMySkills(), []);
 
   // 전송 대기 영상: 업로드 중 앱이 꺼졌거나 [나중에 하기]로 남긴 영상 (UI 설계 2.2)
   const [pending, setPending] = useState<PendingUpload[]>([]);
@@ -37,13 +37,10 @@ export default function MySkillsScreen() {
   useFocusEffect(
     useCallback(() => {
       if (refocused()) {
-        api
-          .listMySkills()
-          .then(setData)
-          .catch(() => undefined);
+        refresh();
       }
       pendingUploads.list().then(setPending);
-    }, [setData, refocused]),
+    }, [refresh, refocused]),
   );
 
   const resume = (u: PendingUpload) =>
@@ -65,10 +62,7 @@ export default function MySkillsScreen() {
   const analyzing = data?.some((s) => s.status === 'ANALYZING');
   useInterval(
     () => {
-      api
-        .listMySkills()
-        .then(setData)
-        .catch(() => undefined);
+      refresh();
     },
     analyzing && online && focused ? POLL_INTERVAL : null,
   );
@@ -77,11 +71,6 @@ export default function MySkillsScreen() {
   // AI 서버에는 작업 삭제·분석 취소가 없고, 승인된 작업은 고칠 수 없다 (ai/AI_API_GUIDE.md §8-6)
   const [menuFor, setMenuFor] = useState<SkillSummary | null>(null);
   const [renameFor, setRenameFor] = useState<SkillSummary | null>(null);
-  const refresh = () =>
-    api
-      .listMySkills()
-      .then(setData)
-      .catch(() => undefined);
 
   const menuActions = (s: SkillSummary): MenuAction[] => {
     if (s.status === 'REVIEW_PENDING') {

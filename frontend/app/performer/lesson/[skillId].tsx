@@ -381,7 +381,7 @@ export default function LessonScreen() {
       if (isCancelled(e)) return;
       setVariant('error');
       setResult({ result: 'RETRY', verifiedBy: 'AI', reason: 'ERROR' });
-      if (!isNetworkError(e)) console.warn('verifyLesson', errorMessage(e));
+      if (__DEV__ && !isNetworkError(e)) console.warn('verifyLesson', errorMessage(e));
     } finally {
       if (verifyCtl.current === controller) verifyCtl.current = null;
       if (!controller.signal.aborted) setVerifying(false);

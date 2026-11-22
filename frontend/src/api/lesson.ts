@@ -15,7 +15,7 @@ import {
 import { TIMEOUT } from './config';
 import type { LessonApi } from './contract';
 import { ApiError } from './errors';
-import { request } from './http';
+import { request, seg } from './http';
 import type { LessonFrame, Skill } from './types';
 
 const withPrefix = (b64: string) => (b64.startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`);
@@ -39,12 +39,12 @@ export function createLesson(skill: Skill): LessonApi {
     }
     // 북마크·이어 하기·‹ › 이동: AI 판정과 무관하게 사용자가 옮긴다
     while (at < index) {
-      const view = await request<AiView>('POST', `/api/sessions/${sid}/next`);
+      const view = await request<AiView>('POST', `/api/sessions/${seg(sid)}/next`);
       if (view.step_index === at) break;
       at = view.step_index;
     }
     while (at > index) {
-      const view = await request<AiView>('POST', `/api/sessions/${sid}/previous`);
+      const view = await request<AiView>('POST', `/api/sessions/${seg(sid)}/previous`);
       if (view.step_index === at) break;
       at = view.step_index;
     }
@@ -92,13 +92,13 @@ export function createLesson(skill: Skill): LessonApi {
   return {
     async baseline(index, frame) {
       await call(index, (s) =>
-        request('POST', `/api/sessions/${s}/baseline`, { body: { image_base64: withPrefix(frame.base64) }, timeout: TIMEOUT.check }),
+        request('POST', `/api/sessions/${seg(s)}/baseline`, { body: { image_base64: withPrefix(frame.base64) }, timeout: TIMEOUT.check }),
       );
     },
 
     async check(index, frame) {
       const res = await call(index, (s) =>
-        request<AiCheck>('POST', `/api/sessions/${s}/check`, {
+        request<AiCheck>('POST', `/api/sessions/${seg(s)}/check`, {
           body: { image_base64: withPrefix(frame.base64), meta: meta(index, frame, false) },
           timeout: TIMEOUT.check,
         }),
@@ -109,7 +109,7 @@ export function createLesson(skill: Skill): LessonApi {
     async verify(index, frame, signal) {
       if (!frame) return { result: 'RETRY', verifiedBy: 'AI', reason: 'ERROR' };
       const res = await call(index, (s) =>
-        request<AiCheck>('POST', `/api/sessions/${s}/check`, {
+        request<AiCheck>('POST', `/api/sessions/${seg(s)}/check`, {
           body: { image_base64: withPrefix(frame.base64), meta: meta(index, frame, true) },
           timeout: TIMEOUT.claim,
           signal,
@@ -120,7 +120,7 @@ export function createLesson(skill: Skill): LessonApi {
 
     async locate(index, frame) {
       const res = await call(index, (s) =>
-        request<AiLocate>('POST', `/api/sessions/${s}/locate`, {
+        request<AiLocate>('POST', `/api/sessions/${seg(s)}/locate`, {
           body: {
             image_base64: withPrefix(frame.base64),
             meta: { step_id: stepAt(index).stepId, client_ts: Date.now(), ...timing(frame) },
@@ -137,19 +137,19 @@ export function createLesson(skill: Skill): LessonApi {
     },
 
     async manualConfirm(index) {
-      await call(index, (s) => request('POST', `/api/sessions/${s}/manual_confirm`, { body: {} }));
+      await call(index, (s) => request('POST', `/api/sessions/${seg(s)}/manual_confirm`, { body: {} }));
     },
 
     async ask(index, question, signal) {
       const res = await call(index, (s) =>
-        request<AiAnswer>('POST', `/api/sessions/${s}/ask`, { body: { question }, timeout: TIMEOUT.ask, signal }),
+        request<AiAnswer>('POST', `/api/sessions/${seg(s)}/ask`, { body: { question }, timeout: TIMEOUT.ask, signal }),
       );
       // 전수자에게 전달된 질문은 백엔드가 '보낸 도움 요청'으로 기록한다
       return answerToResult(res, stepOrderOf);
     },
 
     async escalate(index, question) {
-      const res = await call(index, (s) => request<AiAnswer>('POST', `/api/sessions/${s}/escalate`, { body: { question } }));
+      const res = await call(index, (s) => request<AiAnswer>('POST', `/api/sessions/${seg(s)}/escalate`, { body: { question } }));
       // 전수자에게 전달된 질문은 백엔드가 '보낸 도움 요청'으로 기록한다
       return answerToResult(res, stepOrderOf);
     },
@@ -160,7 +160,7 @@ export function createLesson(skill: Skill): LessonApi {
       const session = sid ? Promise.resolve(sid) : action === 'lesson_quit' ? null : ensure(index);
       session
         ?.then((s) =>
-          request('POST', `/api/sessions/${s}/events`, {
+          request('POST', `/api/sessions/${seg(s)}/events`, {
             body: { type: 'user_action', client_ts: Date.now(), action, step_id: stepAt(index).stepId, ...extra },
             timeout: TIMEOUT.check,
           }),
@@ -170,7 +170,7 @@ export function createLesson(skill: Skill): LessonApi {
 
     async answers() {
       if (!sid) return [];
-      const res = await request<{ answers: AiRequest[] }>('GET', `/api/sessions/${sid}/answers`);
+      const res = await request<{ answers: AiRequest[] }>('GET', `/api/sessions/${seg(sid)}/answers`);
       return (res.answers ?? []).filter((a) => a.answer).map((a) => ({ requestId: a.request_id, answer: a.answer as string }));
     },
   };

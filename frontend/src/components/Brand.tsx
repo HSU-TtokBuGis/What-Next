@@ -1,10 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { LOCKUP_LIGHT, MARK_DARK, MARK_LIGHT, SPLASH_LOGO } from './brandAssets';
+import { LOCKUP_LIGHT, SPLASH_LOGO } from './brandAssets';
 import { colors, getColorScheme, space, themedStyles } from '../theme/tokens';
 import { Txt } from './Txt';
-
-type MarkProps = { size?: number; theme?: 'light' | 'dark' };
 
 /**
  * 다크 테마용 로고: Figma Brand Mark Dark와 같은 규칙으로 색만 바꾼다
@@ -18,11 +16,6 @@ const toDark = (xml: string) =>
 const LOCKUP_DARK = toDark(LOCKUP_LIGHT);
 const SPLASH_LOGO_DARK = toDark(SPLASH_LOGO);
 const isDark = () => getColorScheme() === 'dark';
-
-/** 브랜드 마크 (Figma What-Next / Brand / Mark · Light·Dark) — 원본 SVG 156×104 비율 그대로 */
-export function BrandMark({ size = 28, theme = isDark() ? 'dark' : 'light' }: MarkProps) {
-  return <SvgXml xml={theme === 'light' ? MARK_LIGHT : MARK_DARK} width={(size * 156) / 104} height={size} />;
-}
 
 /** 탭 화면 우상단 로크업 — Figma 화면의 What-Next / Brand / Lockup 인스턴스(90×30) 원본 SVG */
 export function BrandLockup() {

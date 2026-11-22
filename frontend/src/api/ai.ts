@@ -303,7 +303,9 @@ export function stepFromLesson(st: AiLessonStep): Step {
 
 export function stepFromReview(skillId: string, st: AiReviewStep, draft: boolean): Step {
   // 초안(승인 전)의 참고 장면은 전수자용 경로로 받는다 (AI_API_GUIDE §5-9)
-  const ref = draft ? `/api/expert/skills/${skillId}/steps/${st.step_id}/reference.jpg` : st.reference_image_url;
+  const ref = draft
+    ? `/api/expert/skills/${encodeURIComponent(skillId)}/steps/${encodeURIComponent(st.step_id)}/reference.jpg`
+    : st.reference_image_url;
   const lint: CriteriaLint[] = (st.lint ?? []).map((l) => ({ code: l.code, criterion: l.criterion ?? '', message: l.message }));
   return {
     stepId: st.step_id,

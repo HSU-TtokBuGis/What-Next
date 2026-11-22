@@ -19,6 +19,12 @@ function notifyUnauthorized(err: ApiError) {
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /**
+ * 경로 안에 넣는 id 한 칸. 화면 주소(딥 링크)로 받은 값이 '/'·'..'·'?'를 담고 있어도
+ * 다른 API 경로로 바뀌지 않게 인코딩한다 (보통 id는 영문·숫자·_라 그대로 나간다)
+ */
+export const seg = (value: string | number) => encodeURIComponent(String(value));
+
+/**
  * 오류 응답은 두 가지 모양이 온다.
  * - 백엔드: { "isSuccess": false, "code": "...", "message": "..." }
  * - AI 서버(백엔드가 그대로 중계): { "error": "사람이 읽는 설명", "stale"?: true, "code"?: "ACCESS_KEY" }

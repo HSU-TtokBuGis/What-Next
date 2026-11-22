@@ -12,7 +12,7 @@ import { File, FileMode, Paths, UploadType } from 'expo-file-system';
 import type { AiJob } from './ai';
 import { API_BASE_URL, TIMEOUT } from './config';
 import { ApiError } from './errors';
-import { authHeaders, failedResponse, postBlob, request } from './http';
+import { authHeaders, failedResponse, postBlob, request, seg } from './http';
 
 /** 이보다 큰 영상은 나눠 올린다 (AI 가이드: 400 MB를 넘을 수 있으면 나눠 올리기) */
 export const CHUNKED_UPLOAD_OVER = 400 * 1024 * 1024;
@@ -41,7 +41,7 @@ export async function uploadVideo(input: VideoUploadInput, onProgress?: (pct: nu
   try {
     const report = (bytes: number) => onProgress?.(source.size ? Math.min(100, Math.round((bytes / source.size) * 100)) : 0);
     if (source.size > CHUNKED_UPLOAD_OVER) return await uploadInParts(source, input, report, signal);
-    const path = `/api/expert/videos?skill_id=${input.skillId}&title=${enc(input.title)}&equipment=${enc(input.equipmentName)}`;
+    const path = `/api/expert/videos?skill_id=${enc(input.skillId)}&title=${enc(input.title)}&equipment=${enc(input.equipmentName)}`;
     return await source.send<AiJob>(path, 0, source.size, input.contentType, report, signal);
   } finally {
     source.close();
@@ -63,7 +63,7 @@ async function uploadInParts(source: Source, input: VideoUploadInput, report: (b
     for (let attempt = 1; ; attempt++) {
       try {
         await source.send(
-          `/api/expert/uploads/${started.upload_id}/parts/${n}`,
+          `/api/expert/uploads/${seg(started.upload_id)}/parts/${n}`,
           start,
           end,
           'application/octet-stream',
@@ -81,7 +81,11 @@ async function uploadInParts(source: Source, input: VideoUploadInput, report: (b
     report(sent);
   }
   // 서버가 조각을 붙여 분석을 시작한다 (2 GB면 붙이는 데 시간이 걸린다)
-  return request<AiJob>('POST', `/api/expert/uploads/${started.upload_id}/complete`, { body: { parts }, timeout: TIMEOUT.upload, signal });
+  return request<AiJob>('POST', `/api/expert/uploads/${seg(started.upload_id)}/complete`, {
+    body: { parts },
+    timeout: TIMEOUT.upload,
+    signal,
+  });
 }
 
 function retryable(e: unknown) {

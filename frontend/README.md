@@ -47,12 +47,20 @@ app/                         # expo-router 파일 기반 라우팅
   performer/qa/[id].tsx                # S-28 저장된 질문·답변
   performer/requests/[id].tsx          # S-30 요청 상세·답변 보기
 src/
-  api/        # types(화면 데이터) · contract · remote(서버 호출) · ai(AI 서버 응답 → 화면 데이터) · lesson(레슨 세션) · http · config
+  api/        # types(화면 데이터) · contract · remote(서버 호출) · ai(AI 서버 응답 → 화면 데이터) · lesson(레슨 세션) · upload(영상 업로드 · 400 MB 넘으면 나눠 올리기) · http · config
   components/ # 디자인 시스템 컴포넌트 (Button, TextField, Chip, IconButton, SelectCard, TextLink, Sheet, ConfirmDialog …)
-  store/      # 로그인 세션, 단말 저장(북마크·질문답변·임시 저장·이어 하기·내 job·보낸 요청, 계정별)
+  hooks/      # 화면 데이터 로딩 · 탭 배지 · 푸시 알림 · 흔들림 감지 등
+  lib/        # 푸시 알림(push) · 카메라 사진 정리(frames) · 갤러리 영상 고르기 등
+  store/      # 로그인 세션, 단말 저장(북마크·질문답변·임시 저장·이어 하기·숨긴 요청, 계정별). 내 작업 · 보낸 도움 요청은 백엔드가 기록
   theme/      # 색·글자·간격 토큰 (Figma Design System) · 라이트/다크 모드
 docs/API.md   # 앱이 부르는 API · 백엔드에 부탁할 것
 ```
+
+## 푸시 알림
+
+- 로그인하면 이 기기의 Expo 푸시 토큰을 백엔드에 등록하고, 알림을 누르면 역할에 맞는 요청 상세를 연다 (`docs/API.md` 푸시 알림)
+- 토큰을 받으려면 `app.json`에 EAS 프로젝트 id(`extra.eas.projectId`)가 필요하다 (`npx eas init`). 없으면 등록만 건너뛰고 앱은 그대로 동작
+- 원격 푸시는 iPhone · Android **APK/개발 빌드**에서 받는다 (Android Expo Go와 웹은 SDK 53부터 받지 못함)
 
 ## 장비 QR
 

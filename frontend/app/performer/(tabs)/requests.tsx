@@ -21,30 +21,24 @@ import { useTheme } from '../../../src/theme/theme';
 export default function MyRequestsScreen() {
   // 테마(라이트·다크)가 바뀌면 이 화면을 새 색으로 다시 그린다
   useTheme();
-  const { data, error, loading, reload, setData } = useAsync(() => api.listMyHelpRequests(), []);
+  const { data, error, loading, reload, refresh, setData } = useAsync(() => api.listMyHelpRequests(), []);
 
   // 다른 화면에서 돌아오면 다시 불러온다 (처음 열 때는 위 useAsync가 불러온다)
   const refocused = useRefocus();
   useFocusEffect(
     useCallback(() => {
       if (!refocused()) return;
-      api
-        .listMyHelpRequests()
-        .then(setData)
-        .catch(() => undefined);
-    }, [setData, refocused]),
+      refresh();
+    }, [refresh, refocused]),
   );
 
   // 이 화면을 보고 있는 동안 답변 알림이 오면 바로 다시 불러온다
   useEffect(
     () =>
       onHelpNotificationReceived(() => {
-        api
-          .listMyHelpRequests()
-          .then(setData)
-          .catch(() => undefined);
+        refresh();
       }),
-    [setData],
+    [refresh],
   );
 
   // 답변 전: 질문 수정 · 요청 취소 / 답변 후: 목록에서 삭제
