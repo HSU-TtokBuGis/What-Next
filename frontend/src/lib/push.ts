@@ -58,8 +58,11 @@ function requestIdOf(n: Notification): string | null {
   return typeof id === 'string' || typeof id === 'number' ? String(id) : null;
 }
 
-/** 앱을 보고 있는 동안 답변 알림이 도착했을 때 (배지 · 보낸 도움 요청 목록 바로 갱신). 해제 함수를 돌려준다 */
-export function onHelpAnswerReceived(handler: (requestId: string) => void): () => void {
+/**
+ * 앱을 보고 있는 동안 도움 요청 알림이 도착했을 때 (배지 · 목록 바로 갱신). 해제 함수를 돌려준다.
+ * 수행자: 전수자 답변 도착 (백엔드 PR #22) · 전수자: 같은 조직의 새 도움 요청 (백엔드 PR #26). 둘 다 data: { requestId }
+ */
+export function onHelpNotificationReceived(handler: (requestId: string) => void): () => void {
   if (!N) return () => undefined;
   const sub = N.addNotificationReceivedListener((n) => {
     const id = requestIdOf(n);
@@ -72,10 +75,10 @@ export function onHelpAnswerReceived(handler: (requestId: string) => void): () =
 const handled = new Set<string>();
 
 /**
- * 도움 요청 답변 알림을 눌렀을 때. 백엔드가 data: { requestId }로 보낸다.
+ * 도움 요청 알림을 눌렀을 때 (수행자: 답변 도착 · 전수자: 새 요청). 백엔드가 data: { requestId }로 보낸다.
  * 앱이 꺼져 있다가 알림으로 켜진 경우와 켜져 있을 때 모두 handler(requestId)를 부른다. 해제 함수를 돌려준다
  */
-export function onHelpAnswerOpened(handler: (requestId: string) => void): () => void {
+export function onHelpNotificationOpened(handler: (requestId: string) => void): () => void {
   if (!N) return () => undefined;
   const handle = (res: NotificationResponse | null) => {
     if (!res) return;

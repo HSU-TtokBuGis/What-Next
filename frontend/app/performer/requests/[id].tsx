@@ -12,7 +12,7 @@ import { TextLink } from '../../../src/components/TextLink';
 import { Txt } from '../../../src/components/Txt';
 import { useAsync } from '../../../src/hooks/useAsync';
 import { formatDate } from '../../../src/lib/labels';
-import { onHelpAnswerReceived } from '../../../src/lib/push';
+import { onHelpNotificationReceived } from '../../../src/lib/push';
 import { colors, space, themedStyles } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
 
@@ -32,7 +32,7 @@ export default function MyRequestDetailScreen() {
   // 이 요청에 답변 알림이 오면 바로 다시 불러온다
   useEffect(
     () =>
-      onHelpAnswerReceived((rid) => {
+      onHelpNotificationReceived((rid) => {
         if (rid === id) reload();
       }),
     [id, reload],

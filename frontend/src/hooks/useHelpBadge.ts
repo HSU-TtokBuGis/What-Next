@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { usePathname } from 'expo-router';
 import { api, Role } from '../api';
-import { onHelpAnswerReceived } from '../lib/push';
+import { onHelpNotificationReceived } from '../lib/push';
 import { seenAnswers } from '../store/local';
 import { useInterval } from './useAsync';
 import { useOnline } from './useNetwork';
@@ -21,7 +21,7 @@ const TAB_PATHS: Record<Role, string[]> = {
  * 하단 탭 숫자 배지 (FR-06·07 알림 보완, 요구사항 5. 데이터 '푸시가 안 와도 목록에서 확인')
  * - 전수자 [도움 요청]: 아직 답하지 않은 요청 수
  * - 수행자 [보낸 도움 요청]: 도착했지만 아직 보지 않은 답변 수 (탭을 열면 0)
- * 탭 화면에 있을 때만 다시 센다: 탭을 옮길 때 · 앱으로 돌아올 때 · 30초마다(온라인) · 답변 알림이 왔을 때.
+ * 탭 화면에 있을 때만 다시 센다: 탭을 옮길 때 · 앱으로 돌아올 때 · 30초마다(온라인). 도움 요청 알림이 오면 바로 다시 센다.
  * 실패하면 이전 숫자를 그대로 둔다.
  */
 export function useHelpBadge(role: Role) {
@@ -66,8 +66,8 @@ export function useHelpBadge(role: Role) {
     return () => sub.remove();
   }, []);
 
-  // 답변 알림이 왔을 때: 바로 다시 센다 (수행자)
-  useEffect(() => (role === 'PERFORMER' ? onHelpAnswerReceived(() => latest.current.refresh()) : undefined), [role]);
+  // 알림이 왔을 때 바로 다시 센다 (수행자: 답변 도착 · 전수자: 새 도움 요청)
+  useEffect(() => onHelpNotificationReceived(() => latest.current.refresh()), []);
 
   useInterval(refresh, online && onTab ? BADGE_INTERVAL : null);
 
