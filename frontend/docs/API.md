@@ -99,10 +99,10 @@ AI 서버의 응답을 화면 데이터로 바꾸는 일은 앱이 합니다 (`s
 | 장비 선택 · 작업 선택 | `GET /api/skills` — 승인된 작업을 **장비 이름(`equipment`)으로 묶어** 장비 목록을 만든다 (AI 서버에는 장비 id가 없음) |
 | 카메라 장비 인식 | `POST /api/recognize` (`ambiguous`면 후보 장비를 고르게 함, 503이면 목록에서 고르기) |
 | 레슨 시작 | `GET /api/skills/{id}` + 단계마다 `GET /api/skills/{id}/steps/{step}` (모든 단계를 한 번에) |
-| 레슨 진행 | `POST /api/sessions` → `/next` · `/previous`(북마크·이어 하기·‹ ›) · `/baseline` · `/check`(자동 확인 · [다 했어요]) · `/locate` · `/manual_confirm` · `/events`(행동 기록) |
+| 레슨 진행 | `POST /api/sessions` → `/next` · `/previous`(북마크·이어 하기·‹ ›) · `/baseline` · `/check`(자동 확인 · [다 했어요]) · `/locate` · `/manual_confirm` · `/events`(행동 기록). `/check` · `/locate`의 `meta`에 `capture_ms`(사진 찍기 시간) · `frame_age_ms`(찍은 뒤 보내기까지)를 넣는다 (실험 로그용) |
 | 레슨 질문 | `POST /api/sessions/{sid}/ask` · `/escalate` · `GET /api/sessions/{sid}/answers` (4초마다) |
 | 시연 영상 · 사진 | `/api/skills/{id}/clip/{a}-{b}.mp4`, `/api/skills/{id}/steps/{step}/reference.jpg` · `before.jpg`, 초안은 `/api/expert/skills/{id}/steps/{step}/reference.jpg` |
-| 전수자 영상 등록 | `POST /api/expert/videos?skill_id=&title=&equipment=` (`skill_id`는 앱이 만든다) |
+| 전수자 영상 등록 | `POST /api/expert/videos?skill_id=&title=&equipment=` (`skill_id`는 앱이 만든다). **400 MB가 넘으면 나눠 올리기**: `POST /api/expert/uploads` → `/{upload_id}/parts/{n}`(50 MB 조각, 끊기면 그 조각만 3번까지 다시) → `/{upload_id}/complete {parts}` (공용 AI 서버의 무료 터널은 요청 하나에 약 500 MB까지, AI_API_GUIDE §8-1-1). 촬영은 1080p |
 | 분석 진행 · 다시 분석 | `GET /api/expert/jobs/{id}` · `POST /api/expert/jobs/{id}/retry` |
 | 내 작업 | `GET /api/expert/works` (백엔드: 내가 올린 영상만 최신순, 분석 상태 · 작업 정보 포함) |
 | 초안 검토 · 고치기 · 승인 | `GET /api/expert/skills/{id}/review` · `POST …/edits` · `POST …/approve {criteria_confirmed: true}` |

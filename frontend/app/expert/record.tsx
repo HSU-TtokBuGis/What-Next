@@ -125,7 +125,15 @@ export default function RecordScreen() {
   // 카메라 화면 골격(장비 인식 · QR 스캔과 같음): 어두운 앱 바 · 인식 프레임 · 아래 안내와 버튼
   return (
     <View style={styles.root}>
-      <CameraView ref={camera} style={StyleSheet.absoluteFill} mode="video" facing="back" onCameraReady={() => setReady(true)} />
+      {/* 1080p로 찍는다: 4K는 1분에 300~400 MB라 업로드가 길어지고, 화질은 AI 분석에 영향이 작다 (AI_API_GUIDE §8-1-1) */}
+      <CameraView
+        ref={camera}
+        style={StyleSheet.absoluteFill}
+        mode="video"
+        facing="back"
+        videoQuality="1080p"
+        onCameraReady={() => setReady(true)}
+      />
       <SafeAreaView style={styles.flex} edges={['top']}>
         <View style={styles.top}>
           {/* 전체 화면은 × (UI 설계 2.4: S-12·S-21·S-23) */}

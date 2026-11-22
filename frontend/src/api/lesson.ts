@@ -72,12 +72,19 @@ export function createLesson(skill: Skill): LessonApi {
     }
   }
 
+  /** 실기기 속도 기록: 사진 찍기에 걸린 시간 · 찍은 뒤 보내기까지 지난 시간 (AI 서버 실험 로그, 판정과 무관) */
+  const timing = (frame: LessonFrame | null) => ({
+    ...(frame?.captureMs != null ? { capture_ms: frame.captureMs } : null),
+    ...(frame?.capturedAt != null ? { frame_age_ms: Math.max(0, Date.now() - frame.capturedAt) } : null),
+  });
+
   const meta = (index: number, frame: LessonFrame | null, claim: boolean) => ({
     step_id: stepAt(index).stepId,
     trigger_reason: claim ? 'user_claim' : 'stream',
     check_mode: claim ? 'LESSON_CLAIM' : 'LESSON_AUTO',
     client_ts: Date.now(),
     ...(frame?.width && frame?.height ? { frame_w: frame.width, frame_h: frame.height } : null),
+    ...timing(frame),
   });
 
   const stepOrderOf = (stepId: string | undefined) => skill.steps.find((s) => s.stepId === stepId)?.order ?? null;
@@ -114,7 +121,10 @@ export function createLesson(skill: Skill): LessonApi {
     async locate(index, frame) {
       const res = await call(index, (s) =>
         request<AiLocate>('POST', `/api/sessions/${s}/locate`, {
-          body: { image_base64: withPrefix(frame.base64), meta: { step_id: stepAt(index).stepId } },
+          body: {
+            image_base64: withPrefix(frame.base64),
+            meta: { step_id: stepAt(index).stepId, client_ts: Date.now(), ...timing(frame) },
+          },
           timeout: TIMEOUT.check,
         }),
       );
