@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { CardHeader } from '../../../src/components/Menu';
 import { Txt } from '../../../src/components/Txt';
 import { useAsync, useRefocus } from '../../../src/hooks/useAsync';
 import { formatDate } from '../../../src/lib/labels';
+import { onHelpNotificationReceived } from '../../../src/lib/push';
 import { colors, space, themedStyles } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
 
@@ -33,6 +34,18 @@ export default function ReceivedHelpScreen() {
         .then(setData)
         .catch(() => undefined);
     }, [setData, refocused]),
+  );
+
+  // 이 화면을 보고 있는 동안 새 도움 요청 알림이 오면 바로 다시 불러온다
+  useEffect(
+    () =>
+      onHelpNotificationReceived(() => {
+        api
+          .listReceivedHelpRequests()
+          .then(setData)
+          .catch(() => undefined);
+      }),
+    [setData],
   );
 
   const items = (data ?? []).filter((h) => h.status === tab);

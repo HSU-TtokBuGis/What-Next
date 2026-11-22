@@ -49,7 +49,9 @@ export default function HelpDetailScreen() {
     if (t) drafts.set(draftKey, t);
     else drafts.clear(draftKey);
   };
-  const menu = useHelpRequestMenu({ role: 'EXPERT', onChanged: setData, onDeleted: () => router.back() });
+  // 알림으로 바로 들어와 이전 화면이 없으면 받은 도움 요청 목록(S-17)으로 보낸다
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/expert/help'));
+  const menu = useHelpRequestMenu({ role: 'EXPERT', onChanged: setData, onDeleted: back });
 
   const send = async () => {
     if (!data) return;
@@ -69,7 +71,7 @@ export default function HelpDetailScreen() {
 
   if (loading && data === undefined) {
     return (
-      <Screen header={<AppBar title="요청 상세" />}>
+      <Screen header={<AppBar title="요청 상세" onBack={back} />}>
         <Loading />
       </Screen>
     );
@@ -77,20 +79,20 @@ export default function HelpDetailScreen() {
   // 불러오기 실패(네트워크 등)는 '삭제됨'이 아니라 다시 시도로 안내
   if (error && !data) {
     return (
-      <Screen scroll={false} header={<AppBar title="요청 상세" />}>
+      <Screen scroll={false} header={<AppBar title="요청 상세" onBack={back} />}>
         <FullBlockError
           icon={isNetworkError(error) ? 'wifi-off' : 'alert-circle'}
           title={isNetworkError(error) ? '네트워크 연결이 필요합니다' : '요청을 불러오지 못했어요'}
           description="연결을 확인하고 다시 시도해 주세요."
           primary={{ label: '다시 시도', onPress: reload }}
-          secondary={{ label: '목록으로', onPress: () => router.back() }}
+          secondary={{ label: '목록으로', onPress: back }}
         />
       </Screen>
     );
   }
   if (!data) {
     return (
-      <Screen header={<AppBar title="요청 상세" />}>
+      <Screen header={<AppBar title="요청 상세" onBack={back} />}>
         <EmptyState offset={176} title="요청을 찾을 수 없어요" description="이미 삭제됐거나 업무 수행자가 요청을 취소했어요." />
       </Screen>
     );
@@ -99,7 +101,13 @@ export default function HelpDetailScreen() {
   const answered = data.status === 'ANSWERED';
   return (
     <Screen
-      header={<AppBar title="요청 상세" right={answered ? <AppBarMore label="요청 더보기" onPress={() => menu.open(data)} /> : null} />}
+      header={
+        <AppBar
+          title="요청 상세"
+          onBack={back}
+          right={answered ? <AppBarMore label="요청 더보기" onPress={() => menu.open(data)} /> : null}
+        />
+      }
       footer={
         answered ? (
           <Button label="답변 수정" type="secondary" icon="edit-2" onPress={() => menu.edit(data)} />

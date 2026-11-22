@@ -13,7 +13,7 @@ import { CardHeader } from '../../../src/components/Menu';
 import { Txt } from '../../../src/components/Txt';
 import { useAsync, useRefocus } from '../../../src/hooks/useAsync';
 import { formatDate } from '../../../src/lib/labels';
-import { onHelpAnswerReceived } from '../../../src/lib/push';
+import { onHelpNotificationReceived } from '../../../src/lib/push';
 import { colors, radius, space, themedStyles } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
 
@@ -38,7 +38,7 @@ export default function MyRequestsScreen() {
   // 이 화면을 보고 있는 동안 답변 알림이 오면 바로 다시 불러온다
   useEffect(
     () =>
-      onHelpAnswerReceived(() => {
+      onHelpNotificationReceived(() => {
         api
           .listMyHelpRequests()
           .then(setData)
