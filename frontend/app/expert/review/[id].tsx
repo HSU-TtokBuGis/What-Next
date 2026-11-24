@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, BackHandler, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { api, errorMessage, isNetworkError, Skill } from '../../../src/api';
 import { POLL_INTERVAL } from '../../../src/api/config';
 import { Button } from '../../../src/components/Button';
@@ -34,9 +34,6 @@ export default function ReviewScreen() {
   const [edits, setEdits] = useState<Record<number, StepForm>>({});
   const [savingEdits, setSavingEdits] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const pendingLeave = useRef<any>(null);
-  const leaving = useRef(false);
-  const navigation = useNavigation();
 
   // 편집 화면에서 돌아오면 최신 초안과 임시 저장 여부를 다시 읽는다
   useFocusEffect(
@@ -83,16 +80,21 @@ export default function ReviewScreen() {
   const missingSteps = skill ? skill.steps.filter((x) => !x.instruction.trim()) : [];
   const editsFilled = missingSteps.every((st) => (edits[st.order]?.instruction ?? '').trim());
 
-  // Figma 2.5-05: 빈 단계가 남은 채 승인하지 않고 나가려 하면 확인 (입력 내용은 임시 저장)
+  // Figma 2.5-05: 빈 단계가 남은 채 승인하지 않고 ← (안드로이드 뒤로가기)로 나가려 하면 확인 창.
+  // 빈 단계 입력은 칠 때마다 기기에 임시 저장되므로(changeEdit), 아이폰 스와이프로 바로 나가도 다시 들어오면 그대로 채워진다
+  const guardLeave = !!skill && skill.status !== 'APPROVED' && missingSteps.length > 0;
+  const askLeave = useCallback(() => {
+    if (guardLeave) setLeaveOpen(true);
+    else router.back();
+  }, [guardLeave]);
   useEffect(() => {
-    const sub = (navigation as any).addListener('beforeRemove', (e: any) => {
-      if (leaving.current || !skill || skill.status === 'APPROVED' || missingSteps.length === 0) return;
-      e.preventDefault();
-      pendingLeave.current = e.data.action;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!guardLeave) return false;
       setLeaveOpen(true);
+      return true;
     });
-    return sub;
-  }, [navigation, skill, missingSteps.length]);
+    return () => sub.remove();
+  }, [guardLeave]);
 
   /** 검토 화면에서 채운 빈 단계를 저장한 뒤 승인 확인으로 */
   const saveEditsThenConfirm = async () => {
@@ -232,7 +234,7 @@ export default function ReviewScreen() {
 
   return (
     <Screen
-      header={<AppBar title={approved ? '승인된 작업' : '초안 검토'} />}
+      header={<AppBar title={approved ? '승인된 작업' : '초안 검토'} onBack={askLeave} />}
       footer={
         approved ? null : missing ? (
           // Figma 4.2-03: 빈 단계 설명을 채워야 승인할 수 있다
@@ -315,10 +317,7 @@ export default function ReviewScreen() {
         onCancel={() => setLeaveOpen(false)}
         onConfirm={() => {
           setLeaveOpen(false);
-          const action = pendingLeave.current;
-          pendingLeave.current = null;
-          leaving.current = true;
-          if (action) (navigation as any).dispatch(action);
+          router.back();
         }}
       />
 

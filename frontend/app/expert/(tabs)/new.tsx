@@ -18,7 +18,7 @@ import { equipmentSelection } from '../../../src/store/selection';
 import { colors, space } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
 
-/** S-11 새 작업: 작업 이름 + 대상 장비(S-04 목록 선택) → 촬영 시작 또는 갤러리 영상 */
+/** S-11 새 작업: 대상 장비(S-04 목록 선택) → 작업 이름 → 촬영 시작 또는 갤러리 영상 */
 export default function NewSkillScreen() {
   // 테마(라이트·다크)가 바뀌면 이 화면을 새 색으로 다시 그린다
   useTheme();
@@ -96,8 +96,6 @@ export default function NewSkillScreen() {
         </>
       }
     >
-      <TextField label="작업 이름" placeholder="예: 노즐 교체" value={title} onChangeText={changeTitle} returnKeyType="done" />
-
       <View style={styles.group}>
         <View style={styles.labelRow}>
           <Txt variant="caption">대상 장비</Txt>
@@ -142,6 +140,9 @@ export default function NewSkillScreen() {
           helper="같은 이름의 장비끼리 작업이 묶여요."
         />
       </View>
+
+      {/* 장비를 먼저 고른 뒤 작업 이름을 적는다 */}
+      <TextField label="작업 이름" placeholder="예: 노즐 교체" value={title} onChangeText={changeTitle} returnKeyType="done" />
 
       {galleryDenied ? (
         <InlineBanner title="갤러리 접근 권한이 꺼져 있어요" description="설정에서 권한을 허용하거나 카메라로 직접 촬영하세요." />

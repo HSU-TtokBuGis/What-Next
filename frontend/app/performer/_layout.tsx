@@ -14,10 +14,12 @@ export default function PerformerLayout() {
   if (!user) return <Redirect href="/login" />;
   if (user.role !== 'PERFORMER') return <Redirect href={roleHome(user.role)} />;
   return (
+    // ← 버튼 화면은 스와이프로도 이전 화면으로 간다 (기본). 탭(홈)은 스택의 첫 화면이라 스와이프로 갈 곳이 없다.
+    // 레슨은 × 버튼(그만두기 확인) 화면이라 스와이프로 나가지 않는다
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'slide_from_right' }}>
-      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
       <Stack.Screen name="lesson/[skillId]" options={{ gestureEnabled: false }} />
-      <Stack.Screen name="complete" options={{ gestureEnabled: false, animation: 'fade' }} />
+      <Stack.Screen name="complete" options={{ animation: 'fade' }} />
     </Stack>
   );
 }

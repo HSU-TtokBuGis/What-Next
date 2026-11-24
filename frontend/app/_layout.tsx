@@ -58,13 +58,27 @@ function AppRoot() {
       <ThemeProvider value={navTheme}>
         <AuthProvider>
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+          {/* 스와이프 뒤로가기(iOS 가장자리 밀기) 규칙: ← 버튼 화면은 스와이프로도 이전 화면으로 간다.
+              홈(역할별 탭)과 첫 화면(시작 · 역할 선택 · 권한), × 버튼 화면(하던 일을 그만두는 화면)은 스와이프로 나가지 않는다 */}
           <Stack
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: colors.background },
               animation: 'slide_from_right',
             }}
-          />
+          >
+            <Stack.Screen name="index" options={{ gestureEnabled: false }} />
+            {/* 로그인: 역할·소속 선택(1/2)은 첫 화면이라 막고, 이메일·비밀번호(2/2)는 스와이프로 1/2로 돌아간다 */}
+            <Stack.Screen
+              name="login"
+              options={({ route }) => ({ gestureEnabled: (route.params as { step?: string } | undefined)?.step === '2' })}
+            />
+            <Stack.Screen name="permission" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="expert" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="performer" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="identify" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="scan" options={{ gestureEnabled: false }} />
+          </Stack>
           <ToastHost />
           <PushNotifications />
         </AuthProvider>

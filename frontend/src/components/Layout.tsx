@@ -146,15 +146,19 @@ type AppBarProps = {
   dark?: boolean;
   /** 전체 화면에서는 ← 대신 × */
   close?: boolean;
+  /** 왼쪽 위 버튼을 직접 정할 때 (탭 화면의 햄버거 메뉴). 주면 ← · ×는 그리지 않는다 */
+  left?: ReactNode;
 };
 
 /** 화면 헤더 H56: ← 아이콘 버튼(터치 48 · 아이콘 24) · 제목 Heading 18/26 · 우측 요소 (오른쪽 20) */
-export function AppBar({ title, onBack, right, dark, close }: AppBarProps) {
+export function AppBar({ title, onBack, right, dark, close, left }: AppBarProps) {
   const fg = dark ? colors.white : colors.graphite;
   const handleBack = onBack === false ? undefined : (onBack ?? (() => (router.canGoBack() ? router.back() : undefined)));
   return (
     <View style={styles.appBar}>
-      {handleBack ? (
+      {left ? (
+        left
+      ) : handleBack ? (
         <IconButton icon={close ? 'x' : 'arrow-left'} color={fg} onPress={handleBack} label={close ? '닫기' : '뒤로 가기'} />
       ) : (
         <View style={styles.sidePad} />
