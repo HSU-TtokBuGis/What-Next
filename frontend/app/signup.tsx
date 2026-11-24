@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ApiError, isNetworkError } from '../src/api';
@@ -21,6 +21,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
 /**
+ * 회원가입에 적던 내용: 로그인 화면으로 돌아갔다가 다시 와도 이어서 쓰게 한다.
+ * 같은 역할 · 조직으로 다시 들어왔을 때만 채우고, 가입하면 지운다.
+ * 앱이 켜져 있는 동안 메모리에만 두고 휴대폰 저장소에는 쓰지 않는다 (비밀번호가 기기에 남지 않게)
+ */
+type SignupDraft = { key: string; name: string; email: string; password: string; confirm: string; agreed: boolean };
+let draft: SignupDraft | null = null;
+
+/**
  * 회원가입 (로그인 2단계의 [회원가입]에서 진입)
  * 역할·소속 조직은 로그인 1단계에서 고른 값을 그대로 쓰고, 이름·이메일·비밀번호만 받는다. 가입하면 바로 로그인된다.
  */
@@ -29,12 +37,18 @@ export default function SignupScreen() {
   useTheme();
   const p = useLocalSearchParams<{ role: Role; organizationId: string; organizationName: string }>();
   const { signUp } = useAuth();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const draftKey = `${p.role}:${p.organizationId}`;
+  const saved = draft?.key === draftKey ? draft : null;
+  const [name, setName] = useState(saved?.name ?? '');
+  const [email, setEmail] = useState(saved?.email ?? '');
+  const [password, setPassword] = useState(saved?.password ?? '');
+  const [confirm, setConfirm] = useState(saved?.confirm ?? '');
   const [showPw, setShowPw] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(saved?.agreed ?? false);
+  // 적을 때마다 이어 쓰기용으로 기억한다
+  useEffect(() => {
+    draft = { key: draftKey, name, email, password, confirm, agreed };
+  }, [draftKey, name, email, password, confirm, agreed]);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [emailTaken, setEmailTaken] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -57,6 +71,9 @@ export default function SignupScreen() {
     setFailure(null);
     try {
       await signUp({ name: name.trim(), email: email.trim(), password, role: p.role, organizationId: p.organizationId });
+      draft = null;
+      // 로그인 전 화면(로그인 · 회원가입)을 기록에서 지운 뒤 홈으로 → 홈에서 뒤로 가도 로그인 화면이 나오지 않게
+      if (router.canDismiss()) router.dismissAll();
       router.replace('/');
     } catch (e) {
       if (e instanceof ApiError && e.code === 'EMAIL_TAKEN') setEmailTaken(true);

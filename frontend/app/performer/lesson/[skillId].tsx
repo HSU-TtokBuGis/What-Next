@@ -491,17 +491,16 @@ export default function LessonScreen() {
   const outOfView = check.state === 'OUT_OF_VIEW' && !check.target;
   const showingResult = !!result;
 
-  // 레슨 상단바 H56: 왼쪽 비움(앱 바 제목 위치 유지) · 제목 Heading · 북마크 · 닫기 아이콘 버튼
+  // 레슨 상단바 H56: 닫기(레슨 그만두기) 아이콘 버튼은 왼쪽 위 · 제목 Heading · 북마크
   const header = (title: string, dark: boolean, withBookmark: boolean) => {
     const fg = dark ? colors.white : colors.graphite;
     return (
       <View style={styles.header}>
-        <View style={styles.headerSide} />
+        <IconButton icon="x" color={fg} label="레슨 그만두기" onPress={() => setQuitOpen(true)} />
         <Txt variant="heading" color={fg} style={styles.headerTitle} numberOfLines={1}>
           {title}
         </Txt>
         {withBookmark ? <BookmarkButton on={bookmarked} onPress={toggleBookmark} dark={dark} /> : null}
-        <IconButton icon="x" color={fg} label="레슨 그만두기" onPress={() => setQuitOpen(true)} />
       </View>
     );
   };
@@ -720,7 +719,6 @@ function DockButton({ icon, label, onPress }: { icon: IconName; label: string; o
 const styles = themedStyles(() =>
   StyleSheet.create({
     header: { height: size.appBar, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs },
-    headerSide: { width: size.touch, height: size.touch },
     headerTitle: { flex: 1, marginLeft: space.xs },
     group: { gap: space.xs },
     stepMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

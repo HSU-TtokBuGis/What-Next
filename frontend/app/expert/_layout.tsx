@@ -14,10 +14,11 @@ export default function ExpertLayout() {
   if (!user) return <Redirect href="/login" />;
   if (user.role !== 'EXPERT') return <Redirect href={roleHome(user.role)} />;
   return (
+    // ← 버튼 화면은 스와이프로도 이전 화면으로 간다 (기본). 탭(홈)은 스택의 첫 화면이라 스와이프로 갈 곳이 없다.
+    // × 버튼 화면(촬영)과 나가기 전 확인이 있는 화면(촬영 확인·등록)은 스와이프로 나가지 않는다 — 확인 창을 건너뛰지 않게
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'slide_from_right' }}>
-      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
       <Stack.Screen name="record" options={{ animation: 'fade', gestureEnabled: false }} />
-      {/* 촬영 확인·등록: 스와이프로 나가면 '삭제하고 나가기'·'업로드 멈추기' 확인을 건너뛰므로 막는다 (앱 바 ← · 안드로이드 뒤로가기는 확인 창) */}
       <Stack.Screen name="confirm" options={{ gestureEnabled: false }} />
     </Stack>
   );

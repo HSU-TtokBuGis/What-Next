@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import { api, ApiError, isNetworkError } from '../src/api';
 import { isOnline } from '../src/hooks/useNetwork';
 import type { Organization, Role } from '../src/api/types';
 import { Wordmark } from '../src/components/Brand';
 import { Button } from '../src/components/Button';
 import { Chip } from '../src/components/Chip';
-import { IconButton, Screen, SelectCard } from '../src/components/Layout';
-import { Icon } from '../src/components/Icon';
+import { IconButton, Screen } from '../src/components/Layout';
+import { Icon, IconName } from '../src/components/Icon';
 import { FIELD_ICON_INSET, FieldIconButton, TextField } from '../src/components/TextField';
 import { TextLink } from '../src/components/TextLink';
 import { Txt } from '../src/components/Txt';
@@ -16,9 +16,9 @@ import { useAuth } from '../src/store/auth';
 import { colors, iconSize, radius, size, space, themedStyles, type } from '../src/theme/tokens';
 import { useTheme } from '../src/theme/theme';
 
-const ROLES: { role: Role; title: string; desc: string }[] = [
-  { role: 'EXPERT', title: '업무 전수자', desc: '작업을 기록하고 AI 초안을 검토해요' },
-  { role: 'PERFORMER', title: '업무 수행자', desc: '단계별 가이드를 보며 작업해요' },
+const ROLES: { role: Role; title: string; desc: string; icon: IconName }[] = [
+  { role: 'EXPERT', title: '업무 전수자', desc: '작업을 기록하고 AI 초안을 검토해요', icon: 'video' },
+  { role: 'PERFORMER', title: '업무 수행자', desc: '단계별 가이드를 보며 작업해요', icon: 'maximize' },
 ];
 const ROLE_LABEL: Record<Role, string> = { EXPERT: '업무 전수자', PERFORMER: '업무 수행자' };
 
@@ -35,36 +35,50 @@ async function connectionKind(e: unknown): Promise<'network' | 'server'> {
   return 'server';
 }
 
-/** S-01 역할·소속 선택(1/2) → 로그인(2/2) */
+/** 로그인(2/2)에서 적던 이메일: 역할 선택으로 돌아갔다가 다시 와도 이어서 쓰게 (앱이 켜져 있는 동안만, 휴대폰에 저장하지 않음) */
+let rememberedEmail = '';
+
+type LoginParams = { step?: string; role?: string; orgId?: string; orgName?: string };
+
+/**
+ * S-01 역할·소속 선택(1/2) → 로그인(2/2).
+ * 로그인(2/2)은 같은 화면을 한 장 더 쌓아(step=2) 연다 → 왼쪽 위 ← 와 아이폰 스와이프 뒤로가기 · 안드로이드 뒤로가기가
+ * 모두 역할·소속 선택(1/2)으로 돌아가고, 1단계에서 고른 역할 · 조직 코드는 그대로 남아 있다.
+ */
 export default function LoginScreen() {
   // 테마(라이트·다크)가 바뀌면 이 화면을 새 색으로 다시 그린다
   useTheme();
   const { signIn } = useAuth();
-  const [step, setStep] = useState<1 | 2>(1);
+  const params = useLocalSearchParams<LoginParams>();
+  const paramRole = params.role === 'EXPERT' || params.role === 'PERFORMER' ? params.role : null;
+  const step: 1 | 2 = params.step === '2' && paramRole && params.orgId ? 2 : 1;
 
-  // 1단계: 역할 · 소속
-  const [role, setRole] = useState<Role | null>(null);
+  // 1단계: 역할 · 소속 (2단계 화면은 1단계가 넘겨준 값으로 시작)
+  const [role, setRole] = useState<Role | null>(step === 2 ? paramRole : null);
   const [orgCode, setOrgCode] = useState('');
-  const [org, setOrg] = useState<Organization | null>(null);
+  const [org, setOrg] = useState<Organization | null>(
+    step === 2 && params.orgId ? { id: params.orgId, name: params.orgName ?? params.orgId } : null,
+  );
   const [orgError, setOrgError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
 
   // 2단계: 로그인
-  const [email, setEmail] = useState('');
+  const [email, setEmailState] = useState(rememberedEmail);
+  const setEmail = (t: string) => {
+    rememberedEmail = t;
+    setEmailState(t);
+  };
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [status, setStatus] = useState<Status>(null);
 
-  // 안드로이드 뒤로가기: 로그인(2/2)에서는 역할·소속 선택(1/2)으로 돌아간다 (앱이 꺼지지 않게)
-  useEffect(() => {
-    if (step !== 2) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStatus(null);
-      setStep(1);
-      return true;
-    });
-    return () => sub.remove();
-  }, [step]);
+  /** 1단계 [다음]: 로그인(2/2)을 한 장 더 쌓는다 */
+  const goLogin = () => {
+    if (!role || !org) return;
+    router.push({ pathname: '/login', params: { step: '2', role, orgId: org.id, orgName: org.name } });
+  };
+  /** 2단계 ← · [역할 다시 선택]: 역할·소속 선택(1/2)으로 */
+  const backToRoles = () => (router.canGoBack() ? router.back() : router.replace('/login'));
 
   const verifyOrg = async () => {
     if (!orgCode.trim() || verifying) return;
@@ -91,6 +105,8 @@ export default function LoginScreen() {
     setStatus({ kind: 'loading' });
     try {
       await signIn({ email: email.trim(), password, role, organizationId: org.id });
+      // 로그인 전 화면(로그인 · 회원가입)을 기록에서 지운 뒤 홈으로 → 홈에서 뒤로 가도 로그인 화면이 나오지 않게
+      if (router.canDismiss()) router.dismissAll();
       router.replace('/');
     } catch (e) {
       if (e instanceof ApiError && e.code === 'ROLE_MISMATCH') {
@@ -119,7 +135,7 @@ export default function LoginScreen() {
         footerStyle={styles.bottom}
         footer={
           <>
-            <Button label="다음" disabled={!role || !org} onPress={() => setStep(2)} />
+            <Button label="다음" disabled={!role || !org} onPress={goLogin} />
             <Txt variant="caption" color={colors.textSecondary} center>
               계속하면 이용약관 및 개인정보 처리방침에 동의해요.
             </Txt>
@@ -148,9 +164,12 @@ export default function LoginScreen() {
               하나 선택
             </Txt>
           </View>
-          {ROLES.map((r) => (
-            <SelectCard key={r.role} title={r.title} description={r.desc} selected={role === r.role} onPress={() => setRole(r.role)} />
-          ))}
+          {/* 역할 카드 두 개를 나란히: 카드 안은 아이콘 → 제목 → 설명을 세로로 */}
+          <View style={styles.roleRow}>
+            {ROLES.map((r) => (
+              <RoleCard key={r.role} {...r} selected={role === r.role} onPress={() => setRole(r.role)} />
+            ))}
+          </View>
         </View>
 
         {/* 조직 코드: Design System Input(H52) + 오른쪽 [확인] */}
@@ -235,7 +254,7 @@ export default function LoginScreen() {
     <Screen
       header={
         <View style={styles.nav}>
-          <IconButton icon="arrow-left" label="뒤로 가기" onPress={() => setStep(1)} />
+          <IconButton icon="arrow-left" label="뒤로 가기" onPress={backToRoles} />
           <StepProgress current={2} />
         </View>
       }
@@ -259,7 +278,7 @@ export default function LoginScreen() {
               onPress={() =>
                 role && org
                   ? router.push({ pathname: '/signup', params: { role, organizationId: org.id, organizationName: org.name } })
-                  : setStep(1)
+                  : backToRoles()
               }
             />
           </View>
@@ -328,7 +347,7 @@ export default function LoginScreen() {
               label="역할 다시 선택"
               onPress={() => {
                 setStatus(null);
-                setStep(1);
+                backToRoles();
               }}
             />
           ) : null}
@@ -356,6 +375,47 @@ function StepProgress({ current }: { current: 1 | 2 }) {
   );
 }
 
+/**
+ * 역할 선택 카드 (세로형): 아이콘 상자 · 오른쪽 위 '선택됨' → 제목 → 설명.
+ * 선택되면 테두리 graphite 2 · 바탕 lime100 · 아이콘 상자 채움 — 색만이 아니라 '선택됨' 글자로도 상태를 보여 준다.
+ */
+function RoleCard({
+  title,
+  desc,
+  icon,
+  selected,
+  onPress,
+}: {
+  title: string;
+  desc: string;
+  icon: IconName;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${title}, ${desc}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.roleCard, selected && styles.roleCardOn, pressed && !selected && { backgroundColor: colors.lime50 }]}
+    >
+      <View style={styles.roleTop}>
+        <View style={[styles.roleIcon, selected && styles.roleIconOn]}>
+          <Icon name={icon} size={iconSize.sm} color={selected ? colors.onGraphite : colors.textSecondary} />
+        </View>
+        {selected ? <Txt variant="caption">선택됨</Txt> : null}
+      </View>
+      <View style={styles.roleText}>
+        <Txt variant="bodyStrong">{title}</Txt>
+        <Txt variant="caption" color={colors.textSecondary}>
+          {desc}
+        </Txt>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = themedStyles(() =>
   StyleSheet.create({
     // 로그인은 Design System의 '기존 24 예외' 화면: 좌우 24
@@ -371,6 +431,28 @@ const styles = themedStyles(() =>
     headlineRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
     underline: { borderBottomWidth: 2, borderBottomColor: colors.lime200 },
     group: { gap: space.xs },
+    roleRow: { flexDirection: 'row', gap: space.sm },
+    roleCard: {
+      flex: 1,
+      gap: space.md,
+      padding: space.md,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    roleCardOn: { borderWidth: 2, borderColor: colors.graphite, backgroundColor: colors.lime100, padding: space.md - 1 },
+    roleTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+    roleIcon: {
+      width: size.touch - space.xs,
+      height: size.touch - space.xs,
+      borderRadius: radius.input,
+      backgroundColor: colors.lime50,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    roleIconOn: { backgroundColor: colors.graphite },
+    roleText: { gap: space.xxs },
     sectionLabel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     orgBox: { paddingRight: space.xxs },
     verifyBtn: {

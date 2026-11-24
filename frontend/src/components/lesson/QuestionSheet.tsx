@@ -186,12 +186,12 @@ export function QuestionSheet({ visible, onClose, skill, step, lesson, stepIndex
       scrim={colors.overlayLight}
       topBanner={`${skill.equipment.name} · Step ${step.order}/${skill.steps.length} · 레슨 진행 중`}
     >
-      {/* 시트 머리: 제목 Heading + 닫기 아이콘 버튼 */}
+      {/* 시트 머리: 닫기 아이콘 버튼(왼쪽 위) + 제목 Heading */}
       <View style={styles.header}>
+        <IconButton icon="x" label="질문 닫기" onPress={close} />
         <Txt variant="heading" style={{ flex: 1 }}>
           AI에게 질문
         </Txt>
-        <IconButton icon="x" label="질문 닫기" onPress={close} />
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={{ gap: space.xl }} keyboardShouldPersistTaps="handled">
@@ -397,7 +397,8 @@ function ClipButton({ clip }: { clip: Clip }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    header: { flexDirection: 'row', alignItems: 'center', marginRight: -space.sm },
+    // 닫기 버튼(터치 48)을 시트 왼쪽 여백 쪽으로 붙여 아이콘이 본문 글자와 줄을 맞춘다
+    header: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, marginLeft: -space.sm },
     // 답변 영역: 고정 높이 대신 시트 최대 높이(화면의 88%) 안에서 남는 만큼 → 답변 카드 버튼이 잘리지 않게
     scroll: { flexGrow: 0, flexShrink: 1 },
     // 질문 추천 칩: H28 · lime100 · Caption chip/text
