@@ -14,7 +14,7 @@ import { toast } from '../../../src/components/Toast';
 import { PendingUpload, pendingUploads } from '../../../src/store/local';
 import { TextLink } from '../../../src/components/TextLink';
 import { Txt } from '../../../src/components/Txt';
-import { useAsync, useInterval, useRefocus } from '../../../src/hooks/useAsync';
+import { useAsync, useInterval, useRefreshOnFocus } from '../../../src/hooks/useAsync';
 import { useOnline } from '../../../src/hooks/useNetwork';
 import { STATUS_CHIP } from '../../../src/lib/labels';
 import { colors, space, themedStyles } from '../../../src/theme/tokens';
@@ -33,14 +33,11 @@ export default function MySkillsScreen() {
   const [pendingDelete, setPendingDelete] = useState<PendingUpload | null>(null);
 
   // 다른 화면(등록·승인)에서 돌아오면 다시 불러온다 (처음 열 때는 위 useAsync가 불러온다)
-  const refocused = useRefocus();
+  useRefreshOnFocus(refresh);
   useFocusEffect(
     useCallback(() => {
-      if (refocused()) {
-        refresh();
-      }
       pendingUploads.list().then(setPending);
-    }, [refresh, refocused]),
+    }, []),
   );
 
   const resume = (u: PendingUpload) =>

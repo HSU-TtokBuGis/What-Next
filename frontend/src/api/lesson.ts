@@ -18,7 +18,8 @@ import { ApiError } from './errors';
 import { request, seg } from './http';
 import type { LessonFrame, Skill } from './types';
 
-const withPrefix = (b64: string) => (b64.startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`);
+/** 서버로 보낼 JPEG: base64에 data: 접두사가 없으면 붙인다 (웹은 이미 data URL로 온다) */
+export const jpegDataUrl = (b64: string) => (b64.startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`);
 
 /** AI 서버가 다시 켜져 세션이 없어졌다 (백엔드에 경로가 없는 404는 아니다) */
 const isSessionGone = (e: unknown) => e instanceof ApiError && e.status === 404 && e.code !== 'NO_ENDPOINT';
@@ -92,14 +93,14 @@ export function createLesson(skill: Skill): LessonApi {
   return {
     async baseline(index, frame) {
       await call(index, (s) =>
-        request('POST', `/api/sessions/${seg(s)}/baseline`, { body: { image_base64: withPrefix(frame.base64) }, timeout: TIMEOUT.check }),
+        request('POST', `/api/sessions/${seg(s)}/baseline`, { body: { image_base64: jpegDataUrl(frame.base64) }, timeout: TIMEOUT.check }),
       );
     },
 
     async check(index, frame) {
       const res = await call(index, (s) =>
         request<AiCheck>('POST', `/api/sessions/${seg(s)}/check`, {
-          body: { image_base64: withPrefix(frame.base64), meta: meta(index, frame, false) },
+          body: { image_base64: jpegDataUrl(frame.base64), meta: meta(index, frame, false) },
           timeout: TIMEOUT.check,
         }),
       );
@@ -110,7 +111,7 @@ export function createLesson(skill: Skill): LessonApi {
       if (!frame) return { result: 'RETRY', verifiedBy: 'AI', reason: 'ERROR' };
       const res = await call(index, (s) =>
         request<AiCheck>('POST', `/api/sessions/${seg(s)}/check`, {
-          body: { image_base64: withPrefix(frame.base64), meta: meta(index, frame, true) },
+          body: { image_base64: jpegDataUrl(frame.base64), meta: meta(index, frame, true) },
           timeout: TIMEOUT.claim,
           signal,
         }),
@@ -122,7 +123,7 @@ export function createLesson(skill: Skill): LessonApi {
       const res = await call(index, (s) =>
         request<AiLocate>('POST', `/api/sessions/${seg(s)}/locate`, {
           body: {
-            image_base64: withPrefix(frame.base64),
+            image_base64: jpegDataUrl(frame.base64),
             meta: { step_id: stepAt(index).stepId, client_ts: Date.now(), ...timing(frame) },
           },
           timeout: TIMEOUT.check,

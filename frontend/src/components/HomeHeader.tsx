@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { ROLE_LABEL } from '../lib/labels';
 import { roleHome, useAuth } from '../store/auth';
 import { colors, radius, size, space, themedStyles } from '../theme/tokens';
 import { ThemeMode, useTheme } from '../theme/theme';
@@ -63,7 +64,7 @@ export function HomeHeader({ title, isHome }: { title: string; isHome?: boolean 
             {user?.email}
           </Txt>
           <View style={styles.chips}>
-            <Chip label={user?.role === 'EXPERT' ? '업무 전수자' : '업무 수행자'} tone="soft" />
+            <Chip label={user?.role === 'EXPERT' ? ROLE_LABEL.EXPERT : ROLE_LABEL.PERFORMER} tone="soft" />
             <Chip label={user?.organization.name ?? ''} tone="neutral" />
           </View>
         </View>

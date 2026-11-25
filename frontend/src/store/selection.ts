@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import type { Equipment } from '../api/types';
 
 /** QR 스캔 화면에서 고른 장비를 새 작업 화면(전수자)으로 넘기기 위한 한 번짜리 저장소 */
@@ -14,6 +15,19 @@ export const equipmentSelection = {
     return e;
   },
 };
+
+/**
+ * 장비 인식 · QR 스캔으로 장비를 정한 뒤 이동 (두 화면 공용).
+ * 전수자: 새 작업 화면으로 돌아가 그 장비를 고른 상태로 / 수행자: 그 장비의 작업 선택 화면으로
+ */
+export function goWithEquipment(eq: Equipment, target: 'performer' | 'expert' | undefined) {
+  if (target === 'expert') {
+    equipmentSelection.set(eq);
+    router.back();
+  } else {
+    router.replace({ pathname: '/performer/skills/[equipmentId]', params: { equipmentId: eq.id } });
+  }
+}
 
 /**
  * 장비 QR 내용 규칙: `whatnext://equipment/<장비 이름>` (이름은 URL 인코딩해도 된다)

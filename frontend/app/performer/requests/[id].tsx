@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { api, isNetworkError } from '../../../src/api';
+import { api } from '../../../src/api';
 import { Button } from '../../../src/components/Button';
 import { Chip } from '../../../src/components/Chip';
-import { EmptyState, FullBlockError, Loading } from '../../../src/components/Feedback';
+import { EmptyState, Loading, LoadFailed } from '../../../src/components/Feedback';
 import { useHelpRequestMenu } from '../../../src/components/HelpRequestMenu';
 import { AppBar, Card, Screen } from '../../../src/components/Layout';
 import { AppBarMore } from '../../../src/components/Menu';
@@ -54,13 +54,7 @@ export default function MyRequestDetailScreen() {
   if (error && !data) {
     return (
       <Screen scroll={false} header={header}>
-        <FullBlockError
-          icon={isNetworkError(error) ? 'wifi-off' : 'alert-circle'}
-          title={isNetworkError(error) ? '네트워크 연결이 필요합니다' : '요청을 불러오지 못했어요'}
-          description="연결을 확인하고 다시 시도해 주세요."
-          primary={{ label: '다시 시도', onPress: reload }}
-          secondary={{ label: '목록으로', onPress: back }}
-        />
+        <LoadFailed error={error} title="요청을 불러오지 못했어요" onRetry={reload} secondary={{ label: '목록으로', onPress: back }} />
       </Screen>
     );
   }

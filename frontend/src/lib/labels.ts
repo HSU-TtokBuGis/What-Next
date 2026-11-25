@@ -1,5 +1,7 @@
 import type { ChipTone } from '../components/Chip';
-import type { AnswerSourceType, FailureReason, SkillStatus } from '../api/types';
+import type { AnswerSourceType, FailureReason, Role, SkillStatus } from '../api/types';
+
+export const ROLE_LABEL: Record<Role, string> = { EXPERT: '업무 전수자', PERFORMER: '업무 수행자' };
 
 export const STATUS_CHIP: Record<SkillStatus, { label: string; tone: ChipTone }> = {
   UPLOADING: { label: '업로드 중', tone: 'neutral' },

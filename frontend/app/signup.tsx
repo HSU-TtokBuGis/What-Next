@@ -12,11 +12,11 @@ import { FIELD_ICON_INSET, FieldIconButton, TextField } from '../src/components/
 import { TextLink } from '../src/components/TextLink';
 import { Txt } from '../src/components/Txt';
 import { isOnline } from '../src/hooks/useNetwork';
+import { ROLE_LABEL } from '../src/lib/labels';
 import { useAuth } from '../src/store/auth';
 import { colors, iconSize, radius, space, themedStyles, type } from '../src/theme/tokens';
 import { useTheme } from '../src/theme/theme';
 
-const ROLE_LABEL: Record<Role, string> = { EXPERT: '업무 전수자', PERFORMER: '업무 수행자' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 

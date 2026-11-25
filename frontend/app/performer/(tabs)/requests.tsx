@@ -1,6 +1,6 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../../../src/api';
 import { Button } from '../../../src/components/Button';
@@ -11,7 +11,7 @@ import { HomeHeader } from '../../../src/components/HomeHeader';
 import { Card } from '../../../src/components/Layout';
 import { CardHeader } from '../../../src/components/Menu';
 import { Txt } from '../../../src/components/Txt';
-import { useAsync, useRefocus } from '../../../src/hooks/useAsync';
+import { useAsync, useRefreshOnFocus } from '../../../src/hooks/useAsync';
 import { formatDate } from '../../../src/lib/labels';
 import { onHelpNotificationReceived } from '../../../src/lib/push';
 import { colors, radius, space, themedStyles } from '../../../src/theme/tokens';
@@ -24,22 +24,10 @@ export default function MyRequestsScreen() {
   const { data, error, loading, reload, refresh, setData } = useAsync(() => api.listMyHelpRequests(), []);
 
   // 다른 화면에서 돌아오면 다시 불러온다 (처음 열 때는 위 useAsync가 불러온다)
-  const refocused = useRefocus();
-  useFocusEffect(
-    useCallback(() => {
-      if (!refocused()) return;
-      refresh();
-    }, [refresh, refocused]),
-  );
+  useRefreshOnFocus(refresh);
 
   // 이 화면을 보고 있는 동안 답변 알림이 오면 바로 다시 불러온다
-  useEffect(
-    () =>
-      onHelpNotificationReceived(() => {
-        refresh();
-      }),
-    [refresh],
-  );
+  useEffect(() => onHelpNotificationReceived(() => void refresh()), [refresh]);
 
   // 답변 전: 질문 수정 · 요청 취소 / 답변 후: 목록에서 삭제
   const menu = useHelpRequestMenu({

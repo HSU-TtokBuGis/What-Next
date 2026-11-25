@@ -12,15 +12,15 @@ import { Icon, IconName } from '../src/components/Icon';
 import { FIELD_ICON_INSET, FieldIconButton, TextField } from '../src/components/TextField';
 import { TextLink } from '../src/components/TextLink';
 import { Txt } from '../src/components/Txt';
+import { ROLE_LABEL } from '../src/lib/labels';
 import { useAuth } from '../src/store/auth';
 import { colors, iconSize, radius, size, space, themedStyles, type } from '../src/theme/tokens';
 import { useTheme } from '../src/theme/theme';
 
 const ROLES: { role: Role; title: string; desc: string; icon: IconName }[] = [
-  { role: 'EXPERT', title: '업무 전수자', desc: '작업을 기록하고 AI 초안을 검토해요', icon: 'video' },
-  { role: 'PERFORMER', title: '업무 수행자', desc: '단계별 가이드를 보며 작업해요', icon: 'maximize' },
+  { role: 'EXPERT', title: ROLE_LABEL.EXPERT, desc: '작업을 기록하고 AI 초안을 검토해요', icon: 'video' },
+  { role: 'PERFORMER', title: ROLE_LABEL.PERFORMER, desc: '단계별 가이드를 보며 작업해요', icon: 'maximize' },
 ];
-const ROLE_LABEL: Record<Role, string> = { EXPERT: '업무 전수자', PERFORMER: '업무 수행자' };
 
 /** 로그인 상태 박스: 로딩 · 실패 · 역할 불일치 · 네트워크 · 서버 (없으면 기본 안내) */
 type Status =

@@ -1,5 +1,6 @@
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 import { colors, iconSize, space, type } from '../theme/tokens';
 import { Txt, TxtVariant } from './Txt';
 
@@ -8,8 +9,29 @@ export type IconName = keyof typeof Feather.glyphMap;
 /** 재생 삼각형은 무게중심이 왼쪽에 있어 원 안에서 치우쳐 보인다 → 오른쪽으로 살짝 옮긴다 (광학 보정) */
 const OPTICAL_X: Partial<Record<IconName, number>> = { play: 0.08 };
 
-/** 아웃라인 아이콘 (Feather). 크기는 iconSize 토큰만 쓴다 */
-export function Icon({ name, size = iconSize.md, color = colors.graphite }: { name: IconName; size?: number; color?: string }) {
+/** 속을 채운 모양이 있는 아이콘: Feather와 같은 24 격자 · 같은 외곽선(굵기 2)에 속만 채운다 */
+const FILLED_PATH: Partial<Record<IconName, string>> = { bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z' };
+
+/** 아웃라인 아이콘 (Feather). 크기는 iconSize 토큰만 쓴다. filled면 속을 같은 색으로 채운다 (채운 모양이 있는 아이콘만) */
+export function Icon({
+  name,
+  size = iconSize.md,
+  color = colors.graphite,
+  filled,
+}: {
+  name: IconName;
+  size?: number;
+  color?: string;
+  filled?: boolean;
+}) {
+  const path = filled ? FILLED_PATH[name] : undefined;
+  if (path) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path d={path} fill={color} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    );
+  }
   const dx = OPTICAL_X[name];
   return <Feather name={name} size={size} color={color} style={dx ? { transform: [{ translateX: size * dx }] } : undefined} />;
 }
@@ -31,6 +53,7 @@ export function IconLabel({
   variant = 'caption',
   color = colors.graphite,
   iconColor,
+  iconFilled,
   iconEnd,
   numberOfLines,
   flex,
@@ -41,6 +64,8 @@ export function IconLabel({
   variant?: TxtVariant;
   color?: string;
   iconColor?: string;
+  /** 아이콘 속을 채운다 (선택됨 상태 등) */
+  iconFilled?: boolean;
   /** 아이콘을 글자 뒤에 (링크 화살표) */
   iconEnd?: boolean;
   numberOfLines?: number;
@@ -51,7 +76,7 @@ export function IconLabel({
   const m = metrics(variant);
   const box = (
     <View style={[styles.iconBox, { height: type[variant].lineHeight, width: m.size }]}>
-      <Icon name={icon} size={m.size} color={iconColor ?? color} />
+      <Icon name={icon} size={m.size} color={iconColor ?? color} filled={iconFilled} />
     </View>
   );
   return (
