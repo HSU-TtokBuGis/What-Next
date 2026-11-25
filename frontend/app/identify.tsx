@@ -12,8 +12,8 @@ import { AppBar, Screen } from '../src/components/Layout';
 import { Icon } from '../src/components/Icon';
 import { Txt } from '../src/components/Txt';
 import { useFramePictureSize } from '../src/hooks/useFramePictureSize';
-import { discardFrame } from '../src/lib/frames';
-import { equipmentSelection } from '../src/store/selection';
+import { discardFrame, pictureBase64 } from '../src/lib/frames';
+import { goWithEquipment } from '../src/store/selection';
 import { colors, space, themedStyles } from '../src/theme/tokens';
 import { useTheme } from '../src/theme/theme';
 
@@ -62,13 +62,7 @@ export default function IdentifyScreen() {
       setCandidates([]);
       setRecognized(eq.name);
       setTimeout(() => {
-        if (!alive.current) return;
-        if (target === 'expert') {
-          equipmentSelection.set(eq);
-          router.back();
-        } else {
-          router.replace({ pathname: '/performer/skills/[equipmentId]', params: { equipmentId: eq.id } });
-        }
+        if (alive.current) goWithEquipment(eq, target);
       }, delay);
     },
     [target],
@@ -82,8 +76,7 @@ export default function IdentifyScreen() {
     let shot: { uri: string; base64?: string } | undefined;
     try {
       shot = await camera.current.takePictureAsync({ quality: 0.6, base64: true, skipProcessing: true });
-      // 웹은 uri 자체가 data URL로 온다
-      const base64 = shot?.base64 ?? (shot?.uri?.startsWith('data:') ? shot.uri : null);
+      const base64 = pictureBase64(shot);
       if (!base64) throw new Error('capture');
       const res = await api.identifyEquipment({ base64 });
       if (!alive.current) return;

@@ -10,7 +10,7 @@ import { InlineBanner } from '../src/components/Feedback';
 import { AppBar } from '../src/components/Layout';
 import { Txt } from '../src/components/Txt';
 import { useAsync } from '../src/hooks/useAsync';
-import { equipmentSelection, parseEquipmentQr } from '../src/store/selection';
+import { goWithEquipment, parseEquipmentQr } from '../src/store/selection';
 import { colors, space, themedStyles } from '../src/theme/tokens';
 import { useTheme } from '../src/theme/theme';
 
@@ -38,12 +38,7 @@ export default function ScanScreen() {
       return;
     }
     handled.current = true;
-    if (target === 'expert') {
-      equipmentSelection.set(eq);
-      router.back();
-    } else {
-      router.replace({ pathname: '/performer/skills/[equipmentId]', params: { equipmentId: eq.id } });
-    }
+    goWithEquipment(eq, target);
   };
 
   return (

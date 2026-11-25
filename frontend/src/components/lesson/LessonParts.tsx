@@ -33,7 +33,7 @@ export function LessonProgress({ total, index, phase }: { total: number; index: 
   );
 }
 
-/** 상단 북마크 버튼 — 아이콘 16 + Caption (간격 4). 상태는 색만이 아니라 문구('북마크됨')로도 보여 준다 */
+/** 상단 북마크 버튼 — 아이콘 16 + Caption (간격 4). 상태는 색만이 아니라 문구('북마크됨')와 채운 아이콘으로도 보여 준다 */
 export function BookmarkButton({ on, onPress, dark }: { on: boolean; onPress: () => void; dark?: boolean }) {
   const fg = dark ? (on ? colors.lime : colors.white) : on ? colors.success : colors.lime800;
   return (
@@ -45,7 +45,7 @@ export function BookmarkButton({ on, onPress, dark }: { on: boolean; onPress: ()
       accessibilityState={{ selected: on }}
       accessibilityLabel={on ? '북마크 해제' : '이 단계 북마크'}
     >
-      <IconLabel icon="bookmark" label={on ? '북마크됨' : '북마크'} color={fg} />
+      <IconLabel icon="bookmark" iconFilled={on} label={on ? '북마크됨' : '북마크'} color={fg} />
     </Pressable>
   );
 }

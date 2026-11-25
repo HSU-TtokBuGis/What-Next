@@ -15,3 +15,8 @@ export function discardFrame(uri: string | null | undefined) {
     // 지우지 못하면 휴대폰이 나중에 임시 폴더를 비울 때 함께 지워진다
   }
 }
+
+/** 카메라 사진의 base64. 웹은 base64 칸 없이 uri 자체가 data URL로 온다 */
+export function pictureBase64(pic: { uri?: string; base64?: string } | null | undefined): string | null {
+  return pic?.base64 ?? (pic?.uri?.startsWith('data:') ? pic.uri : null);
+}

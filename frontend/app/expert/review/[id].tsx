@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, BackHandler, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { api, errorMessage, isNetworkError, Skill } from '../../../src/api';
+import { api, errorMessage, Skill } from '../../../src/api';
 import { POLL_INTERVAL } from '../../../src/api/config';
 import { Button } from '../../../src/components/Button';
 import { Chip } from '../../../src/components/Chip';
-import { ConfirmDialog, FullBlockError, InlineBanner, Loading } from '../../../src/components/Feedback';
+import { ConfirmDialog, FullBlockError, InlineBanner, Loading, LoadFailed } from '../../../src/components/Feedback';
 import { AppBar, ProgressBar, Screen } from '../../../src/components/Layout';
 import { editFromForm, formFromStep, MissingStepCard, StepForm } from '../../../src/components/MissingStepCard';
 import { StepCard } from '../../../src/components/StepCard';
@@ -168,12 +168,7 @@ export default function ReviewScreen() {
   if (error && !skill) {
     return (
       <Screen scroll={false} header={<AppBar title="초안 검토" />}>
-        <FullBlockError
-          icon={isNetworkError(error) ? 'wifi-off' : 'alert-circle'}
-          title={isNetworkError(error) ? '네트워크 연결이 필요합니다' : '초안을 불러오지 못했어요'}
-          description={errorMessage(error)}
-          primary={{ label: '다시 시도', onPress: reload }}
-        />
+        <LoadFailed error={error} title="초안을 불러오지 못했어요" description={errorMessage(error)} onRetry={reload} />
       </Screen>
     );
   }

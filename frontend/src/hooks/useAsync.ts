@@ -1,5 +1,6 @@
 import { DependencyList, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 
 export type AsyncState<T> = {
   data: T | undefined;
@@ -83,16 +84,18 @@ export function useInterval(callback: () => void, ms: number | null) {
 }
 
 /**
- * 화면에 다시 돌아왔을 때만 true를 돌려주는 판별 함수.
- * useAsync가 처음 불러오는 것과 useFocusEffect의 첫 실행이 겹쳐 같은 요청을 두 번 보내지 않게 한다.
+ * 다른 화면에서 이 화면으로 돌아올 때마다 refresh를 부른다 (조용히 다시 불러오기).
+ * 처음 열 때는 부르지 않는다: useAsync가 이미 불러오므로 같은 요청을 두 번 보내지 않게.
  */
-export function useRefocus() {
+export function useRefreshOnFocus(refresh: () => unknown) {
   const first = useRef(true);
-  return useCallback(() => {
-    if (first.current) {
-      first.current = false;
-      return false;
-    }
-    return true;
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      refresh();
+    }, [refresh]),
+  );
 }

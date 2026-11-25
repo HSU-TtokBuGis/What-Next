@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isNetworkError } from '../api/errors';
 import { colors, iconSize, radius, space, themedStyles, type } from '../theme/tokens';
 import { Icon, IconName } from './Icon';
 import { Button } from './Button';
@@ -165,6 +166,34 @@ export function FullBlockError({ title, description, primary, secondary, icon = 
         {secondary ? <Button label={secondary.label} onPress={secondary.onPress} type="secondary" /> : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * 화면 데이터를 불러오지 못했을 때 (오류 패턴 A): 네트워크 문제면 연결 안내, 그 밖에는 '…을 불러오지 못했어요' + [다시 시도]
+ */
+export function LoadFailed({
+  error,
+  title,
+  description = '연결을 확인하고 다시 시도해 주세요.',
+  onRetry,
+  secondary,
+}: {
+  error: unknown;
+  title: string;
+  description?: string;
+  onRetry: () => void;
+  secondary?: ErrorProps['secondary'];
+}) {
+  const offline = isNetworkError(error);
+  return (
+    <FullBlockError
+      icon={offline ? 'wifi-off' : 'alert-circle'}
+      title={offline ? '네트워크 연결이 필요합니다' : title}
+      description={description}
+      primary={{ label: '다시 시도', onPress: onRetry }}
+      secondary={secondary}
+    />
   );
 }
 

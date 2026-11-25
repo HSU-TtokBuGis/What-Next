@@ -18,7 +18,7 @@ import {
 import { LESSON_CHECK_INTERVAL, LOCATE_INTERVAL } from '../../../src/api/config';
 import { Button } from '../../../src/components/Button';
 import { Chip } from '../../../src/components/Chip';
-import { ConfirmDialog, FullBlockError, InlineBanner, Loading } from '../../../src/components/Feedback';
+import { ConfirmDialog, FullBlockError, InlineBanner, Loading, LoadFailed } from '../../../src/components/Feedback';
 import { AppBar, IconButton, Screen } from '../../../src/components/Layout';
 import {
   BookmarkButton,
@@ -44,7 +44,7 @@ import { useAsync } from '../../../src/hooks/useAsync';
 import { useDeviceStill } from '../../../src/hooks/useDeviceStill';
 import { useFramePictureSize } from '../../../src/hooks/useFramePictureSize';
 import { useOnline } from '../../../src/hooks/useNetwork';
-import { discardFrame } from '../../../src/lib/frames';
+import { discardFrame, pictureBase64 } from '../../../src/lib/frames';
 import { bookmarks, lessonProgress } from '../../../src/store/local';
 import { colors, iconSize, radius, size, space, themedStyles } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
@@ -195,8 +195,7 @@ export default function LessonScreen() {
         // 화면은 세로 고정 → 사진이 가로로 저장돼도 세로로 세운 크기로 맞춘다
         frameSize.current = { w: Math.min(pic.width, pic.height), h: Math.max(pic.width, pic.height) };
       }
-      // 웹은 uri 자체가 data URL로 온다
-      const base64 = pic.base64 ?? (pic.uri?.startsWith('data:') ? pic.uri : null);
+      const base64 = pictureBase64(pic);
       if (!base64) return null;
       return {
         uri: pic.uri,
@@ -476,11 +475,10 @@ export default function LessonScreen() {
   if ((error && !skill) || !skill || !step) {
     return (
       <Screen scroll={false} header={<AppBar title="레슨" close />}>
-        <FullBlockError
-          icon={isNetworkError(error) ? 'wifi-off' : 'alert-circle'}
-          title={isNetworkError(error) ? '네트워크 연결이 필요합니다' : '레슨을 불러오지 못했어요'}
-          description="연결을 확인하고 다시 시도해 주세요."
-          primary={{ label: '다시 시도', onPress: reload }}
+        <LoadFailed
+          error={error}
+          title="레슨을 불러오지 못했어요"
+          onRetry={reload}
           secondary={{ label: '돌아가기', onPress: () => router.back() }}
         />
       </Screen>

@@ -26,7 +26,7 @@ import type { WhatNextApi } from './contract';
 import { ApiError } from './errors';
 import { request, seg } from './http';
 import { uploadVideo } from './upload';
-import { createLesson } from './lesson';
+import { createLesson, jpegDataUrl } from './lesson';
 import type { Equipment, Skill, SkillSummary, StepEdit } from './types';
 import { hiddenRequests } from '../store/local';
 
@@ -116,9 +116,8 @@ export const remoteApi: WhatNextApi = {
   listEquipments: async () => groupEquipments(await listApproved()),
 
   identifyEquipment: async (frame) => {
-    const image = frame.base64.startsWith('data:') ? frame.base64 : `data:image/jpeg;base64,${frame.base64}`;
     const [res, skills] = await Promise.all([
-      request<AiRecognize>('POST', '/api/recognize', { body: { image_base64: image }, timeout: TIMEOUT.recognize }),
+      request<AiRecognize>('POST', '/api/recognize', { body: { image_base64: jpegDataUrl(frame.base64) }, timeout: TIMEOUT.recognize }),
       listApproved(),
     ]);
     const equipments = groupEquipments(skills);
