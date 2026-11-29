@@ -36,3 +36,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Local H2 file database ###
+/data/
