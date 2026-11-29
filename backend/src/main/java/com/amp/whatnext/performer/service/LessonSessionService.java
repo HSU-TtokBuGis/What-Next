@@ -5,6 +5,9 @@ import com.amp.whatnext.infra.ai.AiClient;
 import com.amp.whatnext.infra.ai.AiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
 
@@ -16,8 +19,11 @@ public class LessonSessionService {
 
     private final AiClient aiClient;
     private final LessonActivityRecorder lessonActivityRecorder;
+    private final SkillAccessPolicy skillAccessPolicy;
+    private final ObjectMapper objectMapper;
 
     public AiResponse start(AuthUser authUser, byte[] body) {
+        skillAccessPolicy.requireAccessible(authUser, requestedSkillId(body));
         AiResponse response = aiClient.postJson("/api/sessions", body);
         lessonActivityRecorder.recordSessionStart(authUser, response);
         return response;
@@ -70,6 +76,15 @@ public class LessonSessionService {
 
     public AiResponse getAnswers(String sessionId) {
         return aiClient.get(SESSION_PATH + "/answers", sessionId);
+    }
+
+    private String requestedSkillId(byte[] body) {
+        try {
+            JsonNode skillId = objectMapper.readTree(body).path("skill_id");
+            return skillId.isString() ? skillId.asString() : null;
+        } catch (JacksonException exception) {
+            return null;
+        }
     }
 
     private AiResponse postToSession(String sessionId, String action, byte[] body) {

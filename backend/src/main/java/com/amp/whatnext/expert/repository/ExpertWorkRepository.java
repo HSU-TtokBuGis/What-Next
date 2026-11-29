@@ -13,8 +13,14 @@ public interface ExpertWorkRepository extends JpaRepository<ExpertWork, Long> {
 
     boolean existsBySkillIdAndOrganizationId(String skillId, Long organizationId);
 
+    boolean existsBySkillId(String skillId);
+
     @Query("select distinct work.skillId from ExpertWork work where work.organization.id = :organizationId")
     List<String> findSkillIdsByOrganizationId(Long organizationId);
+
+    @Query("select distinct work.skillId from ExpertWork work "
+            + "where work.skillId is not null and work.organization.id <> :organizationId")
+    List<String> findSkillIdsRegisteredByOtherOrganizations(Long organizationId);
 
     List<ExpertWork> findAllByUserIdOrderByCreatedAtDescIdDesc(Long userId);
 }
