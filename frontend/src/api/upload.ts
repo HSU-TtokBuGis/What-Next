@@ -165,7 +165,8 @@ async function nativeUpload<T>(
       uploadType: UploadType.BINARY_CONTENT,
       mimeType: contentType,
       headers: { Accept: 'application/json', 'Content-Type': contentType, ...authHeaders() },
-      onProgress: ({ bytesSent }) => onSent(bytesSent),
+      // 아이폰은 보낸 바이트 수를 BigInt로 넘겨준다 (타입은 number) → 숫자로 바꿔야 진행률 계산에서 오류가 나지 않는다
+      onProgress: ({ bytesSent }) => onSent(Number(bytesSent)),
       signal,
     });
   } catch {
