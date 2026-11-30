@@ -209,7 +209,7 @@ AI 서버는 평범한 HTTP + JSON 서버라서 **개발 도구와 상관없이*
 | 필드 | 뜻 |
 |---|---|
 | `equipment` | 장비 이름. 영어일 수 있다 (분석 데이터 그대로) |
-| `status` | 보통 `approved`. 예전 방식 Skill은 `approved_prototype`이다 (진짜 서버에만 1개 있음) |
+| `status` | 보통 `approved`. 예전 방식 Skill은 `approved_prototype`이다 (AI 서버를 `--legacy-skills`로 켰을 때만 있음) |
 | `coverage.ai_check_coverage` | AI가 확인할 수 있는 Step 비율. 레슨 소개 화면의 "AI 확인 n단계"에 쓸 수 있다 |
 
 `GET /api/skills/{skill_id}`는 같은 모양으로 하나를 준다(레슨 소개 화면). `GET /api/skills/{skill_id}/steps/{step_id}`는 Step 하나의 상세를 준다.
@@ -666,12 +666,11 @@ job에 붙는 `payload.upload`(업로드 크기·속도)와 `timing`(분석 시�
 초안을 포함한 전체 목록과 Skill별 미답변 질문 수를 준다.
 ```json
 [
- {"skill_id": "buds_auto", "title": "Samsung Buds Charging Procedure", "status": "approved", "n_steps": 5, "open_requests": 3},
- {"skill_id": "dyson_auto", "title": "다이슨 드라이기 사용방법", "status": "draft", "n_steps": 7, "open_requests": 0},
- {"skill_id": "nespresso_coffee", "title": "네스프레소 캡슐 커피 추출", "status": "approved_prototype", "n_steps": 12, "open_requests": 0, "legacy": true}
+ {"skill_id": "buds_auto", "title": "Samsung Buds Charging Procedure", "status": "approved", "n_steps": 5, "open_requests": 3, "legacy": false},
+ {"skill_id": "dyson_auto", "title": "다이슨 드라이기 사용방법", "status": "draft", "n_steps": 7, "open_requests": 0, "legacy": false}
 ]
 ```
-`legacy: true`는 예전 방식 Skill이다. 검토할 수 없으므로 '내 작업'에서 숨긴다.
+`legacy`는 항상 온다. 보통 `false`다. `true`는 예전 방식 Skill이고(AI 서버를 `--legacy-skills`로 켰을 때만), 검토할 수 없으므로 '내 작업'에서 숨긴다.
 
 ### 8-4. 초안 검토 `GET /api/expert/skills/{id}/review`
 

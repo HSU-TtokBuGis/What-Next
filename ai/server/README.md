@@ -110,6 +110,7 @@ GPU가 8 GB라서 서버는 **실시간 모델과 전수자 분석 모델(Qwen3-
 | `--store` | `server/data/store` | 레슨·질문·작업을 저장할 폴더. 시연할 때는 `prepare_mobile_store.py`로 만든 폴더를 써요 |
 | `--access-key` | 환경 변수 `WHATNEXT_ACCESS_KEY` | 공용 서버 접속 키. 설정하면 `X-Access-Key`가 맞는 요청만 받아요 |
 | `--experiment-log [폴더]` | 끔 | 판정·질문 기록(JSONL)을 남겨요 |
+| `--legacy-skills` | 끔 | 예전 방식 레슨(`nespresso_coffee`)도 목록에 실어요. 실험할 때만 써요 |
 | `--save-frames` | 끔 | 기록에 판정한 화면(jpg)도 저장해요. 실기기 결과를 다시 돌려 볼 수 있어요 (참가자 동의 필요) |
 | `--qa-llm` | `local` | 질문 답 작성 모델: `local`(Qwen3.5-2B) · `lfm3` · `gemini` · `none` |
 | `--selfcal` | `on` | 작업 전 화면 대비 변화로 판정을 돕는 자기 보정 |
@@ -172,7 +173,7 @@ GPU가 8 GB라서 서버는 **실시간 모델과 전수자 분석 모델(Qwen3-
 | 폴더 | 내용 | git |
 |---|---|---|
 | `data/store/skills/` | 자동 생성 레슨. **시연 레슨 4개**(`buds_auto`, `nespresso_auto`, `printer_auto`, `dyson_auto`)만 올려요. 사진(reference_frames·recognition)은 빼고 올려요(가짜 서버는 대체 이미지를 써요). 가짜 서버·공용 서버·테스트가 이걸로 시작해요 | 4개만 (작업 파일 `work/` 제외) |
-| `data/skills/` | 예전 방식 레슨(`nespresso_coffee`) + 지식 | ✅ |
+| `data/skills/` | 예전 방식 레슨(`nespresso_coffee`, 서버는 `--legacy-skills`일 때만 실음) + 지식 | ✅ |
 | `data/eval/`, `data/benchmark/`, `data/dev/` | 평가 세트 (정답 단계, 질문 세트, 판정용 사진 목록) | ✅ (사진 원본 일부 제외) |
 | `data/procedures/`, `data/verification_specs/` | v2에서 온 절차·판정 기준 | ✅ |
 | `data/uploads/` | 업로드된 전수자 영상 | ❌ |

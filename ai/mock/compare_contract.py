@@ -19,9 +19,6 @@ from pathlib import Path
 ALLOWED = {
     "ask.grounded": "진짜는 LLM이 전수자 발화로 답을 만들고(ANSWERED), 가짜는 LLM이 없어 전수자에게 전달(NEEDS_EXPERT)할 수 있다",
     "recognize": "진짜 인식 결과에 따라 후보 수가 다르다",
-    "skills.list": "진짜 서버는 예전 방식 Skill(nespresso_coffee, legacy)을 하나 더 싣는다",
-    "skills.list_after_approve": "진짜 서버는 예전 방식 Skill(nespresso_coffee, legacy)을 하나 더 싣는다",
-    "expert.skills": "진짜 서버는 예전 방식 Skill에 legacy=true를 붙인다",
     "expert.job_finished": "진짜 분석 결과(report)는 파이프라인 단계별 상세를 담는다 (가짜는 요약만). 앱·백엔드는 status·progress·error·result.skill_id만 쓴다",
     "expert.approve": "자체 검사(selftest)는 진짜 판정 모델이 있을 때만 결과를 붙인다",
 }

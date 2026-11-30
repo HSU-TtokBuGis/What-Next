@@ -457,7 +457,7 @@ class WhatNextApp:
         for sid in self.store.skill_ids():
             d = self.store.read_json(sid, "skill.json")
             out.append({"skill_id": sid, "title": d.get("title"), "status": d.get("status"), "n_steps": len(d.get("steps", {})),
-                        "open_requests": len(self.store.requests(sid, status="open"))})
+                        "open_requests": len(self.store.requests(sid, status="open")), "legacy": False})
         for s in self.performer.skills.values():
             if not any(o["skill_id"] == s.skill_id for o in out):
                 out.append({"skill_id": s.skill_id, "title": s.title, "status": s.status, "n_steps": len(s.steps),

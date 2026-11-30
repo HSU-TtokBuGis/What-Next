@@ -28,6 +28,7 @@ from whatnext.performer import ExperimentLog, build_real_check_service  # noqa: 
 from whatnext.store import Store  # noqa: E402
 from whatnext.verifiers.router import SpecRegistry  # noqa: E402
 
+# 예전 방식 레슨(nespresso_coffee). 앱 목록에 싣지 않는다. 실험할 때만 --legacy-skills로 켠다
 LEGACY = sorted((AI / "server/data/skills").glob("*.json"))
 
 
@@ -111,6 +112,8 @@ def main():
                     help="원격으로 돌릴 모델: analysis(전수자 분석 Qwen3-VL-8B만, 권장) · all(모든 llama 모델) · 이름,이름")
     ap.add_argument("--https", action="store_true",
                     help="자체 서명 인증서로 HTTPS (같은 Wi-Fi 휴대폰 카메라용, 인증서는 runs/certs에 자동 생성)")
+    ap.add_argument("--legacy-skills", action="store_true",
+                    help="예전 방식 레슨(server/data/skills, nespresso_coffee)도 싣는다. 실험용, 기본 끔")
     a = ap.parse_args()
     if a.remote_gpu:
         from whatnext import remote
@@ -174,7 +177,7 @@ def main():
     from whatnext.qa import D1Answerability
     app = WhatNextApp(store, check_service=check, qa_llm=qa_llm, qa_verifier=D1Answerability(D1ServerClient(model_server.url("d1-2b"), timeout_s=2.0)),
                       detector=det, pipeline_factory=pipeline_factory,
-                      legacy_skill_files=LEGACY, experiment_log=log, recognizer_factory=recognizer_factory,
+                      legacy_skill_files=LEGACY if a.legacy_skills else (), experiment_log=log, recognizer_factory=recognizer_factory,
                       collect_examples=a.collect_examples, qa_glossary=a.qa_glossary,
                       qa_manual_reference=a.qa_manual_reference, selfcal=selfcal, target_matcher=matcher)
     print("warmup:", app.warmup(), flush=True)
