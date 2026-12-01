@@ -132,6 +132,10 @@ export type PendingUpload = {
   durationSec: string;
   /** 앱에서 촬영한 영상 / 갤러리에서 고른 영상 (예전 기록에는 없음 → 촬영으로 본다) */
   source?: 'camera' | 'gallery';
+  /** 연결되면 자동으로 올릴지. true일 때만 자동 · false·없음(예전 기록): 사용자가 미뤘거나 자동 전송이 실패해 직접 [다시 올리기] */
+  auto?: boolean;
+  /** 자동 전송이 실패한 이유 (카드에 보여 준다) */
+  lastError?: string;
   createdAt: string;
 };
 

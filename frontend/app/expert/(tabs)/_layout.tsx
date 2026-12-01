@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { TabBar } from '../../../src/components/TabBar';
 import { useHelpBadge } from '../../../src/hooks/useHelpBadge';
+import { useUploadQueue } from '../../../src/store/uploadQueue';
 import { colors } from '../../../src/theme/tokens';
 import { useTheme } from '../../../src/theme/theme';
 
@@ -10,6 +11,8 @@ export default function ExpertTabs() {
   useTheme();
   // 아직 답하지 않은 도움 요청 수
   const unanswered = useHelpBadge('EXPERT');
+  // 전송 대기 영상: 연결되면 자동으로 올린다 (오프라인에서 등록한 영상 · 업로드 중 끊긴 영상)
+  useUploadQueue();
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}

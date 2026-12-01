@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,10 +8,11 @@ import { Button } from '../../../src/components/Button';
 import { Chip } from '../../../src/components/Chip';
 import { ConfirmDialog, EmptyState, InlineBanner, Loading } from '../../../src/components/Feedback';
 import { HomeHeader } from '../../../src/components/HomeHeader';
-import { Card } from '../../../src/components/Layout';
+import { Card, ProgressBar } from '../../../src/components/Layout';
 import { ActionSheet, CardHeader, EditTextSheet, MenuAction } from '../../../src/components/Menu';
 import { toast } from '../../../src/components/Toast';
 import { PendingUpload, pendingUploads } from '../../../src/store/local';
+import { uploadQueue } from '../../../src/store/uploadQueue';
 import { TextLink } from '../../../src/components/TextLink';
 import { Txt } from '../../../src/components/Txt';
 import { useAsync, useInterval, useRefreshOnFocus } from '../../../src/hooks/useAsync';
@@ -38,6 +39,18 @@ export default function MySkillsScreen() {
     useCallback(() => {
       pendingUploads.list().then(setPending);
     }, []),
+  );
+
+  // 자동 전송: 지금 올리는 영상의 진행률을 카드에 보여 주고, 다 올리면 목록을 새로 불러온다
+  const [sending, setSending] = useState(uploadQueue.state().sending);
+  useEffect(
+    () =>
+      uploadQueue.subscribe((e) => {
+        setSending(uploadQueue.state().sending);
+        pendingUploads.list().then(setPending);
+        if (e.type === 'sent') void refresh();
+      }),
+    [refresh],
   );
 
   const resume = (u: PendingUpload) =>
@@ -97,7 +110,7 @@ export default function MySkillsScreen() {
           <InlineBanner
             tone="offline"
             title="오프라인 · 연결되면 상태가 갱신돼요"
-            description="새 작업 등록과 AI 분석은 네트워크가 필요해요."
+            description="새 작업은 기기에 저장해 두었다가 연결되면 자동으로 올려요."
           />
         ) : null}
 
@@ -110,24 +123,40 @@ export default function MySkillsScreen() {
           />
         ) : null}
 
-        {pending.map((u) => (
-          <Card key={u.id} onPress={() => resume(u)}>
-            <CardHeader onMore={() => setPendingMenu(u)} moreLabel={`${u.title} 더보기`}>
-              <Txt variant="bodyStrong" numberOfLines={1}>
-                {u.title}
-              </Txt>
-            </CardHeader>
-            <View style={styles.cardRow}>
-              <Chip label="전송 대기" tone="muted" fixed />
-              <View style={styles.cardRight}>
-                <TextLink label="다시 올리기" color={colors.textSecondary} />
+        {pending.map((u) => {
+          const now = sending?.videoUri === u.videoUri ? sending : null;
+          const auto = u.auto === true;
+          return (
+            // 올리는 중에는 누르거나 메뉴를 열 수 없다 (같은 영상을 두 번 올리지 않게)
+            <Card key={u.id} onPress={now ? undefined : () => resume(u)}>
+              <CardHeader onMore={now ? undefined : () => setPendingMenu(u)} moreLabel={`${u.title} 더보기`}>
+                <Txt variant="bodyStrong" numberOfLines={1}>
+                  {u.title}
+                </Txt>
+              </CardHeader>
+              <View style={styles.cardRow}>
+                <Chip label={now ? '보내는 중' : '전송 대기'} tone={now ? 'soft' : 'muted'} fixed />
+                <View style={styles.cardRight}>
+                  {now ? (
+                    <Txt variant="caption" color={colors.textSecondary}>
+                      {now.progress}%
+                    </Txt>
+                  ) : auto ? null : (
+                    <TextLink label="다시 올리기" color={colors.textSecondary} />
+                  )}
+                </View>
               </View>
-            </View>
-            <Txt variant="caption" color={colors.textSecondary}>
-              영상을 아직 올리지 못했어요 · {u.equipmentName}
-            </Txt>
-          </Card>
-        ))}
+              {now ? <ProgressBar value={now.progress} height={4} /> : null}
+              <Txt variant="caption" color={colors.textSecondary}>
+                {now
+                  ? `연결돼서 자동으로 올리는 중이에요 · ${u.equipmentName}`
+                  : auto
+                    ? `${online ? '곧 자동으로 올려요' : '연결되면 자동으로 올려요'} · ${u.equipmentName}`
+                    : `${u.lastError ? `올리지 못했어요 (${u.lastError})` : '영상을 아직 올리지 못했어요'} · ${u.equipmentName}`}
+              </Txt>
+            </Card>
+          );
+        })}
 
         {data && data.length === 0 && pending.length === 0 ? (
           <EmptyState

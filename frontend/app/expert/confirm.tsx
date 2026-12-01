@@ -12,6 +12,7 @@ import { toast } from '../../src/components/Toast';
 import { Txt } from '../../src/components/Txt';
 import { isOnline } from '../../src/hooks/useNetwork';
 import { DRAFT_KEYS, drafts, pendingUploads } from '../../src/store/local';
+import { uploadQueue } from '../../src/store/uploadQueue';
 import { formatDuration } from '../../src/lib/labels';
 import { colors, iconSize, radius, space, themedStyles } from '../../src/theme/tokens';
 import { useTheme } from '../../src/theme/theme';
@@ -37,6 +38,8 @@ export default function ConfirmScreen() {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // 업로드가 끊겨서 실패했는가 → [연결되면 자동으로 올리기]를 보여 준다
+  const [networkFailed, setNetworkFailed] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
   const upload = useRef<AbortController | null>(null);
@@ -49,6 +52,11 @@ export default function ConfirmScreen() {
     },
     [],
   );
+  // 이 화면이 열려 있는 동안은 이 화면이 직접 올린다 → 자동 전송이 같은 영상을 함께 올리지 않게 잡아 둔다
+  useEffect(() => {
+    uploadQueue.hold(p.videoUri);
+    return () => uploadQueue.release(p.videoUri);
+  }, [p.videoUri]);
   const pending = {
     title: p.title,
     equipmentId: p.equipmentId,
@@ -68,16 +76,28 @@ export default function ConfirmScreen() {
     return () => sub.remove();
   }, [askBack]);
 
+  /** 내 작업으로 돌아간다 (전송 대기 카드가 맨 위에 보인다) */
+  const goHome = () => {
+    player.pause();
+    router.dismissAll();
+    router.navigate('/expert');
+  };
+
   const register = async () => {
     setError(null);
+    setNetworkFailed(false);
+    // 오프라인 등록: 오류 대신 전송 대기로 저장하고 돌아간다 → 연결되면 자동으로 올린다 (12주차 시나리오 ③·④)
     if (!(await isOnline())) {
-      setError('인터넷 연결이 끊겼어요.\n영상은 기기에 그대로 있어요.');
+      await pendingUploads.save({ ...pending, auto: true });
+      await drafts.clear(DRAFT_KEYS.newSkillTitle);
+      toast.show('오프라인이라 전송 대기로 저장했어요. 연결되면 자동으로 올려요.', 3500);
+      goHome();
       return;
     }
     setUploading(true);
     setProgress(0);
-    // 업로드 도중 앱이 꺼져도 '전송 대기'로 남아 내 작업(S-10)에서 다시 올릴 수 있게 먼저 기록
-    await pendingUploads.save(pending);
+    // 업로드 도중 앱이 꺼져도 '전송 대기'로 남아, 다음에 앱을 열면 자동으로 다시 올리게 먼저 기록
+    await pendingUploads.save({ ...pending, auto: true });
     const controller = new AbortController();
     upload.current = controller;
     try {
@@ -91,6 +111,7 @@ export default function ConfirmScreen() {
     } catch (e) {
       // [업로드 멈추기]: 오류가 아니라 등록 전 상태로 돌아간다
       if (isCancelled(e) || !alive.current) return;
+      setNetworkFailed(isNetworkError(e));
       setError(
         isNetworkError(e)
           ? '인터넷 연결이 끊겼어요.\n영상은 기기에 그대로 있어요.'
@@ -105,6 +126,8 @@ export default function ConfirmScreen() {
   const stopUpload = () => {
     setConfirmStop(false);
     upload.current?.abort();
+    // 사용자가 멈춘 영상은 자동으로 다시 올리지 않는다 (내 작업의 [다시 올리기]로 직접)
+    void pendingUploads.save({ ...pending, auto: false });
     toast.show('업로드를 멈췄어요. 영상은 기기에 그대로 있어요.');
   };
 
@@ -124,17 +147,28 @@ export default function ConfirmScreen() {
           // FR01-E3 업로드 실패
           <>
             <Button label="다시 올리기" onPress={register} />
-            <Button
-              label="나중에 하기"
-              type="secondary"
-              onPress={async () => {
-                // 내 작업 맨 위에 '전송 대기' 카드로 남는다
-                await pendingUploads.save(pending);
-                player.pause();
-                router.dismissAll();
-                router.navigate('/expert');
-              }}
-            />
+            {networkFailed ? (
+              // 연결이 끊겨 실패: 전송 대기로 두면 연결이 돌아올 때 자동으로 올린다
+              <Button
+                label="연결되면 자동으로 올리기"
+                type="secondary"
+                onPress={async () => {
+                  await pendingUploads.save({ ...pending, auto: true });
+                  toast.show('전송 대기로 저장했어요. 연결되면 자동으로 올려요.', 3500);
+                  goHome();
+                }}
+              />
+            ) : (
+              <Button
+                label="나중에 하기"
+                type="secondary"
+                onPress={async () => {
+                  // 내 작업 맨 위에 '전송 대기' 카드로 남는다 (직접 [다시 올리기]로 올린다)
+                  await pendingUploads.save({ ...pending, auto: false });
+                  goHome();
+                }}
+              />
+            )}
           </>
         ) : (
           <>
