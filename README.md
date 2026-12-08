@@ -129,14 +129,19 @@ What-Next는 전수자가 한 번 찍은 시범 영상으로 단계별 레슨을
 
 ## 사용 방법
 
-```mermaid
-flowchart LR
-    A["작업 촬영<br>(전수자)"] --> B["AI 단계 생성"]
-    B --> C["검토·승인<br>(전수자)"]
-    C --> D["단계별 레슨<br>(수행자)"]
-    D -- "답하지 못한 질문" --> E["도움 요청 답변<br>(전수자)"]
-    E -- "답변 저장" --> D
-```
+<table>
+<tr>
+<td align="center"><b>① 작업 촬영</b><br><sub>전수자</sub></td>
+<td align="center">→</td>
+<td align="center"><b>② 단계 생성</b><br><sub>AI</sub></td>
+<td align="center">→</td>
+<td align="center"><b>③ 검토·승인</b><br><sub>전수자</sub></td>
+<td align="center">→</td>
+<td align="center"><b>④ 단계별 레슨</b><br><sub>수행자</sub></td>
+<td align="center">→</td>
+<td align="center"><b>⑤ 질문·도움 요청</b><br><sub>수행자 → AI · 전수자</sub></td>
+</tr>
+</table>
 
 **전수자**
 
@@ -156,11 +161,7 @@ flowchart LR
 
 ## 시스템 구성
 
-```mermaid
-flowchart LR
-    P["모바일 앱<br>frontend"] --> S["서버<br>backend"]
-    S --> A["AI 서버<br>ai"]
-```
+**모바일 앱 → 서버 → AI 서버** 순서로 연결된다. 앱은 서버만 호출하고, AI 서버 주소와 접속 키는 서버만 가진다.
 
 | 구성 | 역할 |
 |---|---|
@@ -224,13 +225,6 @@ npm install
 cp .env.example .env      # EXPO_PUBLIC_API_BASE_URL에 서버 주소 입력 (예: http://192.168.0.10:8080)
 npx expo start            # Expo Go로 QR 코드 스캔
 ```
-
-**테스트 계정** (비밀번호 `1234`)
-
-| 조직 | 전수자 | 수행자 |
-|---|---|---|
-| HSU-LAB01 | `expert@hsu.ac.kr` | `performer@hsu.ac.kr` |
-| OTHER-LAB01 | `expert@other.ac.kr` | `performer@other.ac.kr` |
 
 실제 AI 서버 실행은 [ai/README.md](ai/README.md)를 참고한다.
 
